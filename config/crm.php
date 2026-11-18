@@ -160,7 +160,7 @@ return [
                 - Botón directo a su WhatsApp y su ubicación en Google Maps
                 - Un diseño que se ve bien en el celular
 
-                El costo es de $4,900 de arranque y $450 al mes, que cubren el hospedaje, el dominio, el correo y los cambios que necesiten.
+                Es un solo pago de $5,900, que incluye el primer año de dominio, hospedaje y correo. A partir del segundo año, la renovación es de $1,800 al año.
 
                 Si les interesa, con gusto les preparo una muestra de cómo se vería la suya, sin compromiso.
 
