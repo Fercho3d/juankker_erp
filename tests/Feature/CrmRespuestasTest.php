@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Mail\RespuestaProspectoMail;
 use App\Models\CrmActivity;
 use App\Models\CrmStage;
 use App\Models\Lead;
 use App\Models\User;
 use App\Support\RespuestasDeProspectos;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
@@ -82,6 +84,42 @@ class CrmRespuestasTest extends TestCase
         $lead->update(['ultimo_contacto_at' => null]);
 
         $this->assertFalse($this->registrar($lead, 'gerente@nunca-contactado.test', 'msg-nunca@prueba'));
+    }
+
+    public function test_una_respuesta_de_persona_avisa_y_pide_contestar(): void
+    {
+        Mail::fake();
+        config(['services.avisos.respuestas' => 'yo@ejemplo.com']);
+        $lead = $this->contactado('compras@pintureria.test');
+
+        RespuestasDeProspectos::registrar($lead->organization_id, 'compras@pintureria.test', '=?iso-8859-1?Q?Re:_Juancker_=B7_Software?=',
+            "Me interesa, ¿cuándo podemos vernos?\n\nEl lun escribió:\n> hola", 'msg-persona@prueba', now());
+
+        Mail::assertSent(RespuestaProspectoMail::class, fn ($m) => $m->hasTo('yo@ejemplo.com') && $m->asunto === 'Re: Juancker · Software');
+        $this->assertSame('Contestar su correo', $lead->fresh()->proxima_accion);
+    }
+
+    public function test_un_fuera_de_oficina_se_registra_sin_avisar_ni_pedir_contestar(): void
+    {
+        Mail::fake();
+        $lead = $this->contactado('gerencia@bebidas.test');
+        $lead->update(['proxima_accion' => 'Llamar', 'proxima_accion_at' => now()->addDays(3)]);
+
+        RespuestasDeProspectos::registrar($lead->organization_id, 'gerencia@bebidas.test', 'Respuesta automática: Juancker',
+            'Hola, el día de hoy me encuentro fuera de la oficina sin acceso a mi correo.', 'msg-auto@prueba', now());
+
+        Mail::assertNothingSent();
+        $this->assertSame('Llamar', $lead->fresh()->proxima_accion);
+        $this->assertStringStartsWith('Respuesta automática', CrmActivity::where('mensaje_id', 'msg-auto@prueba')->value('descripcion'));
+    }
+
+    public function test_reconoce_respuestas_automaticas_reales(): void
+    {
+        $this->assertTrue(RespuestasDeProspectos::esAutomatica('postmaster@teklas.com.tr', 'Undeliverable: **SPAM**', ''));
+        $this->assertTrue(RespuestasDeProspectos::esAutomatica('contacto.mexico@decathlon.com', '[Solicitud recibida]', 'Hemos recibido su solicitud (49623)'));
+        $this->assertTrue(RespuestasDeProspectos::esAutomatica('ana@empresa.test', 'Re: Juancker', 'Gracias', "Auto-Submitted: auto-replied\r\n"));
+        $this->assertFalse(RespuestasDeProspectos::esAutomatica('mastercoat.ferz@gmail.com', 'Re: Juancker', 'Gusto en saludarte, probablemente la próxima semana podríamos acordar una reunión'));
+        $this->assertFalse(RespuestasDeProspectos::esAutomatica('p_aguirre@kidscolors.com', 'Re: Juancker', 'Agradezco tu correo, pero ya trabajamos con un ERP'));
     }
 
     public function test_un_prospecto_de_otra_empresa_no_se_toca(): void

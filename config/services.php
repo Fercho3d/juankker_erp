@@ -51,6 +51,8 @@ return [
     // Aviso interno cuando una empresa se registra en el ERP.
     'avisos' => [
         'registro' => env('ADMIN_NOTIFY_EMAIL'),
+        // Cuando un prospecto contesta en persona; sin valor, va al mismo de registro.
+        'respuestas' => env('AVISO_RESPUESTAS_EMAIL'),
     ],
 
     // API del DENUE (INEGI) para los comandos de prospección.

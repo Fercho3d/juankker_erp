@@ -48,6 +48,7 @@ class CrmLeerRespuestas extends Command
             $m->getTextBody() ?: strip_tags($m->getHTMLBody()),
             (string) ($m->getMessageId()->first() ?: Str::uuid()),
             $m->getDate()->toDate(),
+            (string) $m->getHeader()?->raw,
         ))->count();
 
         $this->info("Respuestas registradas: {$registradas} de {$mensajes->count()} correos revisados.");
