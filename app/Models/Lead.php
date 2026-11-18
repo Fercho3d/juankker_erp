@@ -209,6 +209,14 @@ class Lead extends Model
                 ->where(fn ($q) => collect(self::CORREOS_GRATUITOS)->each(fn ($d) => $q->whereRaw('LOWER(leads.email) NOT LIKE ?', ["%@{$d}.%"])))));
     }
 
+    /** Lo contrario de `conPresenciaWeb`: sin página y con correo gratuito (o sin correo). */
+    public function scopeSinPresenciaWeb($query)
+    {
+        return $query->whereNull('leads.sitio_web')
+            ->where(fn ($q) => $q->whereNull('leads.email')
+                ->orWhere(fn ($q) => collect(self::CORREOS_GRATUITOS)->each(fn ($d) => $q->orWhereRaw('LOWER(leads.email) LIKE ?', ["%@{$d}.%"]))));
+    }
+
     public function scopePendientes($query)
     {
         return $query->abiertos()

@@ -30,7 +30,8 @@ class CrmEnviarDiarioTest extends TestCase
             'services.crm_envio.remitente' => 'contacto@empresa.test',
             'mail.mailers.prospeccion' => ['transport' => 'array', 'password' => 'secreta'],
             'crm.envio_diario.pausa_segundos' => 0,
-            'crm.envio_diario.por_dia' => 50,
+            'crm.campanas.whatsapp.por_dia' => 50,
+            'crm.campanas.pagina_web.por_dia' => 50,
             'services.crm_envio.por_dia' => 50,
         ]);
         RateLimiter::clear('crm-envio:'.$this->org);
@@ -51,19 +52,39 @@ class CrmEnviarDiarioTest extends TestCase
 
         $this->artisan('crm:enviar-diario')->assertSuccessful();
 
-        $this->assertStringContainsString('compras, producción, inventario', CrmBorrador::where('lead_id', $lead->id)->whereNotNull('enviado_at')->value('cuerpo'));
+        $correo = CrmBorrador::where('lead_id', $lead->id)->whereNotNull('enviado_at')->first();
+        $this->assertSame('whatsapp', $correo->campana);
+        $this->assertStringContainsString('cotizaciones, estatus de pedidos', $correo->cuerpo);
+        $this->assertStringContainsString("comentarios.\n\nSaludos,\nFernando Salas", $correo->cuerpo);
     }
 
-    public function test_solo_escribe_a_empresas_con_pagina_o_dominio_propio(): void
+    public function test_a_quien_no_tiene_pagina_le_ofrece_una_y_a_quien_si_whatsapp(): void
     {
         $sinWeb = $this->prospecto('Changarro');
-        $sinWeb->update(['email' => 'changarro@gmail.com']);
+        $sinWeb->update(['email' => 'changarro@gmail.com', 'sector' => 'Restaurantes y hoteles']);
         $conWeb = $this->prospecto('Taller');
         $conWeb->update(['email' => 'taller@hotmail.com', 'sitio_web' => 'www.taller.mx']);
 
         $this->artisan('crm:enviar-diario');
 
-        $this->assertSame([$conWeb->id], CrmBorrador::whereIn('lead_id', [$sinWeb->id, $conWeb->id])->pluck('lead_id')->all());
+        $correos = CrmBorrador::whereIn('lead_id', [$sinWeb->id, $conWeb->id])->get()->keyBy('lead_id');
+        $this->assertSame('pagina_web', $correos[$sinWeb->id]->campana);
+        $this->assertSame('Una página web para Changarro', $correos[$sinWeb->id]->asunto);
+        $this->assertStringContainsString('su menú, sus horarios y cómo reservar', $correos[$sinWeb->id]->cuerpo);
+        $this->assertSame('whatsapp', $correos[$conWeb->id]->campana);
+    }
+
+    public function test_cada_campana_respeta_su_cupo(): void
+    {
+        config(['crm.campanas.pagina_web.por_dia' => 1]);
+        $uno = $this->prospecto('Uno');
+        $uno->update(['email' => 'uno@gmail.com']);
+        $dos = $this->prospecto('Dos');
+        $dos->update(['email' => 'dos@gmail.com']);
+
+        $this->artisan('crm:enviar-diario');
+
+        $this->assertSame(1, CrmBorrador::whereIn('lead_id', [$uno->id, $dos->id])->count());
     }
 
     public function test_salta_los_correos_de_reclutamiento(): void

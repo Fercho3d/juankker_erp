@@ -48,6 +48,12 @@ organización, y las rutas se protegen con `premium:<modulo>`.
 - **Prospección:** `denue:prospectar` (API del INEGI, requiere `DENUE_TOKEN`) y
   `denue:csv` (archivos descargados, sin token).
 - `Lead.client_id` enlaza al `Client` del ERP cuando el prospecto se gana.
+- **Campañas:** `config/crm.php` → `campanas`. Cada una tiene público (`con_web`
+  o `sin_web`, ver `Lead::conPresenciaWeb`/`sinPresenciaWeb`), cupo diario, textos
+  por sector y su propio seguimiento. `crm_borradores.campana` guarda con cuál salió
+  el primer correo (vacío = `software`, la original) y `App\Support\Campanas` arma
+  los textos. Una campaña con `por_dia` en 0 ya no escribe a nadie nuevo, pero su
+  seguimiento sigue saliendo.
 - **Secuencia de correo:** `crm:enviar-diario` (09:30) manda el primer correo;
   `crm:seguimiento` (09:45) el segundo a los 3 días y el tercero a los 7, en el
   mismo hilo (`crm_borradores.toque`, `message_id`, `responde_a`). Se detiene si

@@ -178,4 +178,15 @@ class CrmSeguimientoTest extends TestCase
         $this->assertSame([$viejo->lead_id], $ids);
         $this->assertNotContains($nuevo->lead_id, $ids);
     }
+
+    public function test_el_seguimiento_habla_de_la_misma_campana_que_el_primer_correo(): void
+    {
+        $web = $this->contactadoHace(3, 'web@seguimiento.test');
+        $web->update(['campana' => 'pagina_web']);
+        $antiguo = $this->contactadoHace(3, 'antiguo@seguimiento.test');
+
+        $this->assertStringContainsString('página web sencilla', SeguimientoDeProspectos::preparar($web, 2, 1)->cuerpo);
+        $this->assertSame('pagina_web', SeguimientoDeProspectos::preparar($web, 2, 1)->campana);
+        $this->assertStringContainsString('compras, producción, inventario', SeguimientoDeProspectos::preparar($antiguo, 2, 1)->cuerpo);
+    }
 }

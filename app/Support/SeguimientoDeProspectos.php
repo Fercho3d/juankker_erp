@@ -67,7 +67,6 @@ class SeguimientoDeProspectos
     public static function preparar(CrmBorrador $primero, int $toque, ?int $userId): CrmBorrador
     {
         $lead = $primero->lead;
-        $lista = config('crm.envio_diario.listas')[$lead->sector] ?? 'la administración';
         $ultimo = CrmBorrador::where('lead_id', $lead->id)->whereNotNull('message_id')->latest('enviado_at')->first();
 
         // Si el toque ya existe sin enviar, se reutiliza en vez de duplicarlo.
@@ -76,7 +75,8 @@ class SeguimientoDeProspectos
             'organization_id' => $lead->organization_id,
             'user_id' => $userId,
             'asunto' => Str::startsWith($primero->asunto, 'Re: ') ? $primero->asunto : 'Re: '.$primero->asunto,
-            'cuerpo' => strtr(config("crm.seguimiento.cuerpos.$toque"), [':lista' => $lista, ':empresa' => $lead->nombreParaSaludo()]),
+            'campana' => $primero->campana,
+            'cuerpo' => Campanas::seguimiento($primero, $toque),
             'responde_a' => $ultimo?->message_id,
         ])->save();
 
