@@ -160,7 +160,7 @@ return [
                 - Botón directo a su WhatsApp y su ubicación en Google Maps
                 - Un diseño que se ve bien en el celular
 
-                Es un solo pago de $5,900, que incluye el primer año de dominio, hospedaje y correo. A partir del segundo año, la renovación es de $1,800 al año.
+                Es un solo pago de $4,500, que incluye el primer año de dominio, hospedaje y correo. A partir del segundo año, la renovación es de $1,500 al año.
 
                 Si les interesa, con gusto les preparo una muestra de cómo se vería la suya, sin compromiso.
 
