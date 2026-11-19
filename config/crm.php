@@ -205,6 +205,65 @@ return [
     ],
 
     /*
+    | Muestra de página web (`crm:muestra-web`) para quien contesta a la campaña
+    | `pagina_web`. Contenido de ejemplo por sector; lo demás sale del prospecto.
+    */
+    'muestra_web' => [
+        'sectores' => [
+            'Comercio al por menor' => ['color' => '#2563eb', 'titular' => 'Lo que necesita, en un solo lugar', 'servicios' => [
+                ['Surtido completo', 'Encuentre lo que busca sin dar vueltas.'],
+                ['Precios justos', 'Calidad al precio correcto, todos los días.'],
+                ['Pedidos por WhatsApp', 'Pregunte, aparte y pase a recoger.'],
+                ['Atención personalizada', 'Le orientamos para que se lleve lo correcto.'],
+            ]],
+            'Comercio al por mayor' => ['color' => '#0f766e', 'titular' => 'Surtimos a su negocio', 'servicios' => [
+                ['Precios de mayoreo', 'Mejores condiciones mientras más compra.'],
+                ['Entregas programadas', 'Llevamos su pedido hasta su negocio.'],
+                ['Pedidos por WhatsApp', 'Mande su lista y se la cotizamos.'],
+                ['Cotizaciones rápidas', 'Respuesta el mismo día.'],
+            ]],
+            'Manufactura' => ['color' => '#334155', 'titular' => 'Fabricamos con calidad y a tiempo', 'servicios' => [
+                ['Producción a la medida', 'Adaptamos cada pedido a lo que necesita.'],
+                ['Control de calidad', 'Revisamos cada pieza antes de entregar.'],
+                ['Cotizaciones rápidas', 'Envíenos sus especificaciones y le respondemos.'],
+                ['Entregas puntuales', 'Cumplimos los tiempos que acordamos.'],
+            ]],
+            'Restaurantes y hoteles' => ['color' => '#b91c1c', 'titular' => 'Lo esperamos con la mesa puesta', 'servicios' => [
+                ['Nuestro menú', 'Platillos preparados al momento.'],
+                ['Para llevar', 'Haga su pedido por WhatsApp y pase por él.'],
+                ['Reservaciones', 'Aparte su mesa para usted y los suyos.'],
+                ['Eventos', 'Celebre con nosotros: cotice su evento.'],
+            ]],
+            'Talleres y reparación' => ['color' => '#c2410c', 'titular' => 'Lo dejamos funcionando como nuevo', 'servicios' => [
+                ['Diagnóstico', 'Le decimos qué tiene y cuánto cuesta antes de empezar.'],
+                ['Reparación y mantenimiento', 'Trabajo garantizado.'],
+                ['Refacciones', 'Conseguimos la pieza que necesita.'],
+                ['Presupuesto sin compromiso', 'Pídalo por WhatsApp.'],
+            ]],
+            'Construcción' => ['color' => '#a16207', 'titular' => 'Construimos lo que imagina', 'servicios' => [
+                ['Obra nueva', 'Del proyecto a la entrega de llaves.'],
+                ['Remodelaciones', 'Renovamos casas, locales y oficinas.'],
+                ['Proyectos a la medida', 'Diseñamos según su espacio y presupuesto.'],
+                ['Presupuesto sin compromiso', 'Visitamos su obra y le cotizamos.'],
+            ]],
+            'Transporte' => ['color' => '#1d4ed8', 'titular' => 'Su carga, a tiempo y segura', 'servicios' => [
+                ['Fletes locales y foráneos', 'Llevamos su mercancía a donde la necesite.'],
+                ['Carga y descarga', 'Personal y equipo para maniobras.'],
+                ['Seguimiento del envío', 'Le avisamos en cada etapa del viaje.'],
+                ['Cotización inmediata', 'Díganos origen y destino.'],
+            ]],
+        ],
+        'otro' => ['color' => '#4338ca', 'titular' => 'Atención directa y de confianza', 'servicios' => [
+            ['Atención personalizada', 'Le atendemos como se merece.'],
+            ['Cotizaciones rápidas', 'Respuesta el mismo día.'],
+            ['Pedidos por WhatsApp', 'Escríbanos y le ayudamos.'],
+            ['Experiencia', 'Conocemos bien nuestro oficio.'],
+        ]],
+        // Prefijos del giro del DENUE que sobran en un titular.
+        'prefijos_giro' => ['Comercio al por menor de ', 'Comercio al por mayor de ', 'Comercio al por menor en ', 'Fabricación de ', 'Elaboración de ', 'Reparación y mantenimiento de ', 'Servicios de '],
+    ],
+
+    /*
     | Seguimiento automático (`crm:seguimiento`) a quien recibió el primer correo
     | y no contestó: sale en el mismo hilo, con el texto de la campaña con la que
     | salió el primero. Se detiene si el prospecto responde, cambia de etapa o

@@ -23,3 +23,4 @@ yarn-error.log
 
 # Marca del último commit desplegado (la escribe scripts/desplegar.sh en el servidor)
 .deployed-commit
+/public/muestras
