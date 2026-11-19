@@ -60,6 +60,30 @@ class DenueMunicipio extends Command
         return $resultado;
     }
 
+    /**
+     * Una página de resultados. El DENUE contesta "No hay resultados." cuando
+     * se acabaron, y a veces se cae o tarda: eso se reintenta. null = no respondió.
+     */
+    private function pagina(string $url): ?array
+    {
+        for ($intento = 1; $intento <= 6; $intento++) {
+            try {
+                $respuesta = Http::timeout(180)->get($url);
+                if (is_array($filas = $respuesta->json())) {
+                    return $filas;
+                }
+                if (str_contains($respuesta->body(), 'No hay resultados')) {
+                    return [];
+                }
+            } catch (\Throwable) {
+                // Se reintenta abajo.
+            }
+            sleep($intento * 5);
+        }
+
+        return null;
+    }
+
     /** Escribe al CSV los negocios de un estrato, en lotes; devuelve cuántos fueron. */
     private function volcar($archivo, string $token, int $estrato): int
     {
@@ -69,8 +93,12 @@ class DenueMunicipio extends Command
         for ($inicio = 1; ; $inicio += self::LOTE) {
             $url = "https://www.inegi.org.mx/app/api/denue/v1/consulta/BuscarAreaActEstr/{$e}/{$m}/0/0/0/0/0/0/0/0/{$inicio}/"
                 .($inicio + self::LOTE - 1)."/0/{$estrato}/{$token}";
-            $filas = Http::timeout(120)->retry(2, 2000, throw: false)->get($url)->json();
-            if (! is_array($filas) || ! $filas) {
+            $filas = $this->pagina($url);
+            if ($filas === null) {
+                $this->warn("Estrato {$estrato}: el DENUE no respondió desde el registro {$inicio}; vuelve a correrlo (los ya dados de alta se omiten).");
+                break;
+            }
+            if (! $filas) {
                 break;
             }
 
