@@ -30,7 +30,8 @@ class CrmEnviarDiarioTest extends TestCase
             'services.crm_envio.remitente' => 'contacto@empresa.test',
             'mail.mailers.prospeccion' => ['transport' => 'array', 'password' => 'secreta'],
             'crm.envio_diario.pausa_segundos' => 0,
-            'crm.campanas.whatsapp.por_dia' => 50,
+            'crm.campanas.software.por_dia' => 50,
+            'crm.campanas.whatsapp.por_dia' => 0,
             'crm.campanas.pagina_web.por_dia' => 50,
             'services.crm_envio.por_dia' => 50,
         ]);
@@ -53,12 +54,12 @@ class CrmEnviarDiarioTest extends TestCase
         $this->artisan('crm:enviar-diario')->assertSuccessful();
 
         $correo = CrmBorrador::where('lead_id', $lead->id)->whereNotNull('enviado_at')->first();
-        $this->assertSame('whatsapp', $correo->campana);
-        $this->assertStringContainsString('cotizaciones, estatus de pedidos', $correo->cuerpo);
+        $this->assertSame('software', $correo->campana);
+        $this->assertStringContainsString('compras, producción, inventario', $correo->cuerpo);
         $this->assertStringContainsString("comentarios.\n\nSaludos,\nFernando Salas", $correo->cuerpo);
     }
 
-    public function test_a_quien_no_tiene_pagina_le_ofrece_una_y_a_quien_si_whatsapp(): void
+    public function test_a_quien_no_tiene_pagina_le_ofrece_una_y_a_quien_si_software(): void
     {
         $sinWeb = $this->prospecto('Changarro');
         $sinWeb->update(['email' => 'changarro@gmail.com', 'sector' => 'Restaurantes y hoteles']);
@@ -71,7 +72,19 @@ class CrmEnviarDiarioTest extends TestCase
         $this->assertSame('pagina_web', $correos[$sinWeb->id]->campana);
         $this->assertSame('Una página web para Changarro', $correos[$sinWeb->id]->asunto);
         $this->assertStringContainsString('su menú, sus horarios y cómo reservar', $correos[$sinWeb->id]->cuerpo);
-        $this->assertSame('whatsapp', $correos[$conWeb->id]->campana);
+        $this->assertSame('software', $correos[$conWeb->id]->campana);
+        $this->assertStringNotContainsString('$', $correos[$sinWeb->id]->cuerpo);
+    }
+
+    public function test_cada_job_manda_solo_su_campana(): void
+    {
+        $sinWeb = $this->prospecto('Changarro');
+        $sinWeb->update(['email' => 'changarro@gmail.com']);
+        $conWeb = $this->prospecto('Fabrica');
+
+        $this->artisan('crm:enviar-diario', ['--campana' => ['pagina_web']])->assertSuccessful();
+
+        $this->assertSame([$sinWeb->id], CrmBorrador::whereIn('lead_id', [$sinWeb->id, $conWeb->id])->pluck('lead_id')->all());
     }
 
     public function test_cada_campana_respeta_su_cupo(): void

@@ -12,7 +12,9 @@ use Illuminate\Support\Collection;
 
 class CrmEnviarDiario extends Command
 {
-    protected $signature = 'crm:enviar-diario {--simular : Sólo muestra a quién le escribiría}';
+    protected $signature = 'crm:enviar-diario
+        {--campana=* : Sólo estas campañas (por omisión, todas las que tienen cupo)}
+        {--simular : Sólo muestra a quién le escribiría}';
 
     protected $description = 'Escribe a los mejores prospectos nuevos de cada campaña activa, desde el buzón de la empresa';
 
@@ -26,13 +28,15 @@ class CrmEnviarDiario extends Command
             ->orderBy('id')
             ->first();
 
-        if (! $dueno || ! EnvioDeCorreos::conBuzonPropio($dueno) || ! Campanas::activas()) {
+        $campanas = array_filter(Campanas::activas(), fn ($c, $clave) => ! $this->option('campana') || in_array($clave, $this->option('campana')), ARRAY_FILTER_USE_BOTH);
+
+        if (! $dueno || ! EnvioDeCorreos::conBuzonPropio($dueno) || ! $campanas) {
             $this->warn('Envío diario apagado: falta el buzón propio o no hay campañas con cupo.');
 
             return self::SUCCESS;
         }
 
-        foreach (Campanas::activas() as $clave => $campana) {
+        foreach ($campanas as $clave => $campana) {
             $leads = $this->prospectos($dueno->organization_id, $campana);
             $this->info("Campaña {$clave}: {$leads->count()} prospectos.");
             if (! $this->escribir($clave, $leads, $dueno)) {
@@ -41,7 +45,8 @@ class CrmEnviarDiario extends Command
         }
 
         if ($this->resumen) {
-            EnvioDeCorreos::avisarResumen($dueno, 'Envío diario', 'Hoy se les escribió a estas empresas:', $this->resumen);
+            $titulo = 'Envío diario · '.implode(', ', array_keys($campanas));
+            EnvioDeCorreos::avisarResumen($dueno, $titulo, 'Hoy se les escribió a estas empresas:', $this->resumen);
         }
 
         return self::SUCCESS;

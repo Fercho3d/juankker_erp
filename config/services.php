@@ -43,7 +43,7 @@ return [
         'organizacion' => env('CRM_ENVIO_ORGANIZACION'),
         'remitente' => env('CRM_MAIL_USERNAME'),
         'nombre' => env('CRM_MAIL_NOMBRE'),
-        'por_dia' => env('CRM_ENVIOS_POR_DIA', 20),
+        'por_dia' => env('CRM_ENVIOS_POR_DIA', 40),
         'imap_host' => env('CRM_IMAP_HOST', 'imap.migadu.com'),
         'imap_password' => env('CRM_MAIL_PASSWORD'),
     ],

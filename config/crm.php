@@ -29,10 +29,9 @@ return [
     ],
 
     'campanas' => [
-        // La primera campaña. Ya no escribe a nadie nuevo, pero su seguimiento
-        // sigue saliendo a quien la recibió.
+        // La primera campaña: empresas con página o dominio propio.
         'software' => [
-            'por_dia' => 0,
+            'por_dia' => (int) env('CRM_AUTOENVIO_POR_DIA', 10),
             'publico' => 'con_web',
             'asunto' => 'Juancker · Desarrollo de software a la medida',
             'cuerpo' => <<<'TXT'
@@ -87,9 +86,9 @@ return [
             ],
         ],
 
-        // Empresas con página o dominio propio: ya invierten en lo digital.
+        // Mismo público que la de software. Apagada hasta tener el demo listo.
         'whatsapp' => [
-            'por_dia' => (int) env('CRM_WHATSAPP_POR_DIA', 5),
+            'por_dia' => (int) env('CRM_WHATSAPP_POR_DIA', 0),
             'publico' => 'con_web',
             'asunto' => 'Juancker · Atención por WhatsApp con inteligencia artificial',
             'cuerpo' => <<<'TXT'
@@ -142,9 +141,10 @@ return [
             ],
         ],
 
-        // Negocios sin página propia y con correo gratuito.
+        // Negocios sin página propia y con correo gratuito. Sale en su propio
+        // horario (ver Kernel), aparte del envío de las 09:30.
         'pagina_web' => [
-            'por_dia' => (int) env('CRM_PAGINA_WEB_POR_DIA', 5),
+            'por_dia' => (int) env('CRM_PAGINA_WEB_POR_DIA', 10),
             'publico' => 'sin_web',
             'asunto' => 'Una página web para :empresa',
             'cuerpo' => <<<'TXT'
@@ -154,13 +154,13 @@ return [
 
                 Por lo que vi en el directorio de empresas, su negocio aún no tiene página web propia. Hoy la mayoría de los clientes buscan en Google antes de llamar o visitar, y ahí esperan encontrar :lista.
 
-                Hacemos páginas web sencillas y profesionales, listas en una semana, que incluyen:
+                Les podemos ayudar con:
 
-                - Su propio dominio y correo con el nombre de su negocio (por ejemplo, ventas@sunegocio.com)
+                - Una página web sencilla y profesional, que se ve bien en el celular
+                - Correo institucional con el nombre de su negocio (por ejemplo, ventas@sunegocio.com), en lugar de una cuenta gratuita
                 - Botón directo a su WhatsApp y su ubicación en Google Maps
-                - Un diseño que se ve bien en el celular
 
-                Es un solo pago de $4,500, que incluye el primer año de dominio, hospedaje y correo. A partir del segundo año, la renovación es de $1,500 al año.
+                Queda lista en pocos días y nosotros nos encargamos de todo: el dominio, el hospedaje y el correo.
 
                 Si les interesa, con gusto les preparo una muestra de cómo se vería la suya, sin compromiso.
 
@@ -179,7 +179,7 @@ return [
                 2 => <<<'TXT'
                     Buen día, equipo :empresa:
 
-                    Les escribí hace unos días para ofrecerles una página web sencilla para su negocio, con su propio dominio, correo con su nombre y botón directo a WhatsApp.
+                    Les escribí hace unos días para ofrecerles una página web sencilla para su negocio, con correo institucional a su nombre y botón directo a WhatsApp.
 
                     Mi oferta de prepararles una muestra sin compromiso sigue en pie. ¿Se las mando?
 
@@ -211,7 +211,7 @@ return [
     | alguien lo atiende.
     */
     'seguimiento' => [
-        'por_dia' => (int) env('CRM_SEGUIMIENTO_POR_DIA', 10),
+        'por_dia' => (int) env('CRM_SEGUIMIENTO_POR_DIA', 20),
 
         // Días desde el primer correo para cada toque.
         'dias' => [2 => 3, 3 => 7],

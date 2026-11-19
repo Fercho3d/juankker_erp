@@ -54,7 +54,8 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   el primer correo (vacío = `software`, la original) y `App\Support\Campanas` arma
   los textos. Una campaña con `por_dia` en 0 ya no escribe a nadie nuevo, pero su
   seguimiento sigue saliendo.
-- **Secuencia de correo:** `crm:enviar-diario` (09:30) manda el primer correo;
+- **Secuencia de correo:** `crm:enviar-diario` manda el primer correo (09:30
+  `software`/`whatsapp`; 10:15 `pagina_web`, con `--campana=`);
   `crm:seguimiento` (09:45) el segundo a los 3 días y el tercero a los 7, en el
   mismo hilo (`crm_borradores.toque`, `message_id`, `responde_a`). Se detiene si
   el prospecto contesta, cambia de etapa o alguien registra una actividad.
