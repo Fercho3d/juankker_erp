@@ -18,7 +18,7 @@
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <a href="{{ route('crm.leads.show', $respuesta->lead) }}" class="text-base font-bold text-gray-900 no-underline hover:text-indigo-600">{{ $respuesta->lead->empresa ?: $respuesta->lead->nombre }}</a>
-                    <p class="text-xs text-gray-500 m-0 mt-0.5 break-all">{{ strtolower($respuesta->lead->email) }} · {{ $respuesta->completada_at?->format('d/m/Y H:i') }}</p>
+                    <p class="text-xs text-gray-500 m-0 mt-0.5 break-all">{{ strtolower($respuesta->lead->email) }}{{ $respuesta->lead->municipio ? ' · '.$respuesta->lead->municipio : '' }} · {{ $respuesta->completada_at?->format('d/m/Y H:i') }}</p>
                 </div>
                 @if ($nueva)
                     <span class="shrink-0 text-[11px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold uppercase tracking-wide">{{ __('Nueva') }}</span>

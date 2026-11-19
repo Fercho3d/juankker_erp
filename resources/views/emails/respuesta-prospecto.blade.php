@@ -2,6 +2,7 @@
 
 @section('content')
     <h1 style="font-size:20px;margin:0 0 6px;">{{ $lead->empresa ?: $lead->nombre }} te contestó</h1>
+    @if ($lead->municipio)<p style="margin:0 0 12px;color:#64748b;font-size:14px;">{{ $lead->municipio }}</p>@endif
     <p style="margin:0 0 18px;color:#64748b;font-size:14px;">Entre más rápido respondas, mejor.</p>
     <table role="presentation" cellpadding="6" style="font-size:14px;color:#334155;margin-bottom:16px;">
         <tr><td style="color:#64748b;">De:</td><td>{{ $de }}</td></tr>

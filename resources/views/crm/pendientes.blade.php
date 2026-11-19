@@ -52,7 +52,7 @@
                    class="flex items-center gap-4 flex-1 min-w-0 px-4 py-3.5 no-underline">
                     <span class="shrink-0 w-2 h-2 rounded-full {{ $lead->estaVencido() ? 'bg-rose-500' : 'bg-amber-400' }}"></span>
                     <div class="min-w-0 flex-1">
-                        <span class="block text-sm font-semibold text-gray-900 truncate">{{ $lead->empresa ?: $lead->nombre }}</span>
+                        <span class="block text-sm font-semibold text-gray-900 truncate">{{ $lead->empresa ?: $lead->nombre }}@if ($lead->municipio)<span class="font-normal text-gray-400"> · {{ $lead->municipio }}</span>@endif</span>
                         <span class="block text-xs text-gray-500 truncate">{{ $lead->proxima_accion ?: __('Dar seguimiento') }}</span>
                     </div>
                     <span class="shrink-0 text-xs font-medium {{ $lead->estaVencido() ? 'text-rose-600' : 'text-gray-500' }} tabular-nums">
@@ -84,7 +84,7 @@
                 <div class="flex items-center gap-4 px-4 py-3 {{ !$loop->last ? 'border-b border-gray-100' : '' }}">
                     <span class="shrink-0 text-[11px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold uppercase tracking-wide">{{ \App\Models\CrmActivity::TIPOS[$actividad->tipo] ?? $actividad->tipo }}</span>
                     <div class="min-w-0 flex-1">
-                        <a href="{{ route('crm.leads.show', $actividad->lead_id) }}" class="text-sm font-semibold text-gray-900 no-underline hover:text-indigo-600">{{ $actividad->lead->empresa ?: $actividad->lead->nombre }}</a>
+                        <a href="{{ route('crm.leads.show', $actividad->lead_id) }}" class="text-sm font-semibold text-gray-900 no-underline hover:text-indigo-600">{{ $actividad->lead->empresa ?: $actividad->lead->nombre }}</a>@if ($actividad->lead->municipio)<span class="text-xs text-gray-400"> · {{ $actividad->lead->municipio }}</span>@endif
                         <span class="block text-xs text-gray-500 truncate">{{ $actividad->descripcion }}</span>
                     </div>
                     <span class="shrink-0 text-xs text-gray-400 tabular-nums">{{ $actividad->programada_at?->format('d/m H:i') }}</span>
@@ -107,7 +107,7 @@
                 <a href="{{ route('crm.leads.show', $lead) }}"
                    class="flex items-center gap-4 flex-1 min-w-0 px-4 py-3 no-underline">
                     <div class="min-w-0 flex-1">
-                        <span class="block text-sm font-semibold text-gray-900 truncate">{{ $lead->empresa ?: $lead->nombre }}</span>
+                        <span class="block text-sm font-semibold text-gray-900 truncate">{{ $lead->empresa ?: $lead->nombre }}@if ($lead->municipio)<span class="font-normal text-gray-400"> · {{ $lead->municipio }}</span>@endif</span>
                     </div>
                     <span class="shrink-0 hidden sm:inline text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 font-medium">{{ __($lead->stage->nombre ?? '') }}</span>
                     @if ($lead->diasSinContacto() !== null)

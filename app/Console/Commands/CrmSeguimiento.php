@@ -70,7 +70,7 @@ class CrmSeguimiento extends Command
         if ($enviado) {
             EnvioDeCorreos::registrarEnviado($borrador, $dueno);
         }
-        $this->resumen[] = ($enviado ? '✓ ' : '✗ ')."toque {$toque} · {$primero->lead->empresa}\n  "
+        $this->resumen[] = ($enviado ? '✓ ' : '✗ ')."toque {$toque} · {$primero->lead->empresa} · {$primero->lead->municipio}\n  "
             .strtolower($primero->lead->email)."\n  ".route('crm.leads.show', $primero->lead);
 
         return true;

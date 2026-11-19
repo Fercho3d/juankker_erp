@@ -14,6 +14,9 @@
                 <h1 class="text-2xl font-bold text-gray-900">{{ $lead->empresa ?: $lead->nombre }}</h1>
                 <p class="text-sm text-gray-500 mt-0.5">
                     {{ $lead->empresa ? $lead->nombre.' · ' : '' }}{{ __(\App\Models\Lead::ORIGENES[$lead->origen] ?? ($lead->origen ?? '')) }}
+                    @if ($lead->municipio)
+                        <span class="ml-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium {{ $lead->esLocal() ? 'bg-gray-100 text-gray-600' : 'bg-indigo-50 text-indigo-700' }}"><svg class="inline w-3.5 h-3.5 -mt-0.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18s6-5.3 6-10A6 6 0 0 0 4 8c0 4.7 6 10 6 10Zm0-7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" clip-rule="evenodd"/></svg>{{ $lead->municipio }}</span>
+                    @endif
                 </p>
             </div>
             <div class="flex items-center gap-2">

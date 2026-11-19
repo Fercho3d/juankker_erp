@@ -95,7 +95,7 @@ class CrmEnviarDiario extends Command
             if ($enviado) {
                 EnvioDeCorreos::registrarEnviado($borrador, $dueno);
             }
-            $this->resumen[] = ($enviado ? '✓ ' : '✗ ')."{$lead->empresa} · {$clave} · {$lead->sector}\n  "
+            $this->resumen[] = ($enviado ? '✓ ' : '✗ ')."{$lead->empresa} · {$lead->municipio} · {$clave} · {$lead->sector}\n  "
                 .strtolower($lead->email)."\n  ".route('crm.leads.show', $lead);
             sleep((int) config('crm.envio_diario.pausa_segundos'));
         }
