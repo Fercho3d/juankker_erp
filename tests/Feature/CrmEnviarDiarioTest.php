@@ -140,4 +140,31 @@ class CrmEnviarDiarioTest extends TestCase
 
         $this->assertFalse(CrmBorrador::where('lead_id', $lead->id)->exists());
     }
+
+    public function test_fuera_de_aguascalientes_no_promete_estar_aqui_mismo(): void
+    {
+        $lead = $this->prospecto('Leonesa');
+        $lead->update(['municipio' => 'León']);
+
+        $this->artisan('crm:enviar-diario');
+
+        $cuerpo = CrmBorrador::where('lead_id', $lead->id)->value('cuerpo');
+        $this->assertStringContainsString('Trabajamos con empresas de León en línea', $cuerpo);
+        $this->assertStringNotContainsString('aquí mismo', $cuerpo);
+    }
+
+    public function test_software_escribe_primero_en_aguascalientes_y_no_a_vallarta(): void
+    {
+        config(['crm.campanas.software.por_dia' => 1]);
+        $lejos = $this->prospecto('Vallarta');
+        $lejos->update(['municipio' => 'Puerto Vallarta', 'personal_min' => 500]);
+        $leon = $this->prospecto('Leon');
+        $leon->update(['municipio' => 'León', 'personal_min' => 500]);
+        $local = $this->prospecto('Local');
+        $local->update(['municipio' => 'Aguascalientes', 'personal_min' => 6]);
+
+        $this->artisan('crm:enviar-diario', ['--campana' => ['software']]);
+
+        $this->assertSame([$local->id], CrmBorrador::whereIn('lead_id', [$lejos->id, $leon->id, $local->id])->pluck('lead_id')->all());
+    }
 }

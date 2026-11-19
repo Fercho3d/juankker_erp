@@ -63,6 +63,10 @@ class CrmEnviarDiario extends Command
             ->whereNull('ultimo_contacto_at')
             ->whereDoesntHave('activities')
             ->whereNotExists(fn ($q) => $q->from('crm_borradores')->whereColumn('crm_borradores.lead_id', 'leads.id'))
+            ->when($campana['excluir_municipios'] ?? [], fn ($q, $fuera) => $q->where(fn ($q) => $q->whereNull('municipio')->orWhereNotIn('municipio', $fuera)))
+            ->when($campana['locales_primero'] ?? false, fn ($q) => $q->orderByRaw(
+                'CASE WHEN municipio IS NULL OR municipio IN ('.implode(',', array_fill(0, count(Lead::MUNICIPIOS_LOCALES), '?')).') THEN 0 ELSE 1 END',
+                Lead::MUNICIPIOS_LOCALES))
             ->mejoresPrimero($organizationId)
             ->limit($campana['por_dia'])
             ->get();

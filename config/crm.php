@@ -33,6 +33,10 @@ return [
         'software' => [
             'por_dia' => (int) env('CRM_AUTOENVIO_POR_DIA', 10),
             'publico' => 'con_web',
+            // Se ofrece atención en persona: primero Aguascalientes, y no a donde
+            // queda demasiado lejos para ir.
+            'locales_primero' => true,
+            'excluir_municipios' => ['Puerto Vallarta'],
             'asunto' => 'Juancker · Desarrollo de software a la medida',
             'cuerpo' => <<<'TXT'
                 Buen día, equipo :empresa:
@@ -41,7 +45,7 @@ return [
 
                 Desarrollamos sistemas que concentran :lista en un solo lugar, ya sea partiendo de un ERP que tenemos en producción o construyéndolos a la medida de su forma de trabajar. La idea es automatizar su operación para que el equipo deje de capturar lo mismo dos veces.
 
-                Al estar aquí mismo en Aguascalientes, la atención es directa y en persona.
+                :atencion
 
                 Me gustaría agendar una reunión breve, en sus oficinas o en línea, para conocer cómo trabajan hoy y ver en qué les podemos ayudar.
 
@@ -94,7 +98,7 @@ return [
             'cuerpo' => <<<'TXT'
                 Buen día, equipo :empresa:
 
-                Soy Fernando Salas, desarrollador de software; actualmente estoy liderando mi empresa Juancker, aquí en Aguascalientes.
+                Soy Fernando Salas, desarrollador de software; actualmente estoy liderando mi empresa Juancker, :cerca.
 
                 Instalamos asistentes de WhatsApp con inteligencia artificial que contestan a sus clientes al momento, a cualquier hora: :lista. Cuando la conversación necesita a una persona, se la pasan a su equipo con todo el contexto.
 
@@ -150,7 +154,7 @@ return [
             'cuerpo' => <<<'TXT'
                 Buen día, equipo :empresa:
 
-                Soy Fernando Salas, desarrollador de software; actualmente estoy liderando mi empresa Juancker, aquí en Aguascalientes.
+                Soy Fernando Salas, desarrollador de software; actualmente estoy liderando mi empresa Juancker, :cerca.
 
                 Por lo que vi en el directorio de empresas, su negocio aún no tiene página web propia. Hoy la mayoría de los clientes buscan en Google antes de llamar o visitar, y ahí esperan encontrar :lista.
 
@@ -270,7 +274,7 @@ return [
     | alguien lo atiende.
     */
     'seguimiento' => [
-        'por_dia' => (int) env('CRM_SEGUIMIENTO_POR_DIA', 20),
+        'por_dia' => (int) env('CRM_SEGUIMIENTO_POR_DIA', 40),
 
         // Días desde el primer correo para cada toque.
         'dias' => [2 => 3, 3 => 7],

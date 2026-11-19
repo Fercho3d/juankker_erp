@@ -42,6 +42,11 @@ class Campanas
         return [
             ':lista' => $campana['listas'][$lead->sector] ?? 'la administración',
             ':empresa' => $lead->nombreParaSaludo(),
+            // Fuera de Aguascalientes no se promete atención "aquí mismo".
+            ':cerca' => $lead->esLocal() ? 'aquí en Aguascalientes' : 'con base en Aguascalientes',
+            ':atencion' => $lead->esLocal()
+                ? 'Al estar aquí mismo en Aguascalientes, la atención es directa y en persona.'
+                : "Trabajamos con empresas de {$lead->municipio} en línea y, cuando hace falta, vamos en persona.",
         ];
     }
 }

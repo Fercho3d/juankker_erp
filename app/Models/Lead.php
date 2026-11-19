@@ -47,6 +47,10 @@ class Lead extends Model
     ];
 
     /** Dominios de correo gratuito: quien escribe desde uno de estos no tiene dominio propio. */
+    /** Municipios de Aguascalientes: ahí la atención puede ser en persona. */
+    public const MUNICIPIOS_LOCALES = ['Aguascalientes', 'Jesús María', 'San Francisco de los Romo', 'Calvillo', 'Rincón de Romos',
+        'Pabellón de Arteaga', 'Asientos', 'Tepezalá', 'San José de Gracia', 'El Llano', 'Cosío'];
+
     public const CORREOS_GRATUITOS = ['gmail', 'hotmail', 'yahoo', 'outlook', 'live', 'icloud', 'prodigy', 'msn', 'aol'];
 
     /**
@@ -249,6 +253,11 @@ class Lead extends Model
      * Nombre de la empresa como se escribe en un saludo: el DENUE lo trae en
      * mayúsculas y con razón social ("REAL DE ACEROS SUR S.A. DE C.V.").
      */
+    public function esLocal(): bool
+    {
+        return $this->municipio === null || in_array($this->municipio, self::MUNICIPIOS_LOCALES, true);
+    }
+
     public function nombreParaSaludo(): string
     {
         $menores = ['de', 'del', 'y', 'e', 'en', 'para', 'por', 'con'];

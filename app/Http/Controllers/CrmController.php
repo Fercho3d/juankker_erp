@@ -56,18 +56,24 @@ class CrmController extends Controller
         $orgId = $user->organization_id;
         $filtros = self::filtrosDe($request);
 
-        $leads = Lead::visiblesPara($user)
-            ->filtrar($filtros)
+        $etapas = CrmStage::paraOrganizacion($orgId);
+        $base = fn () => Lead::visiblesPara($user)->filtrar($filtros);
+        // Con miles de prospectos sólo se cargan las tarjetas que se ven; los
+        // totales de cada columna salen de la base.
+        $conteos = $base()->selectRaw('stage_id, COUNT(*) as n, COALESCE(SUM(valor_estimado), 0) as valor')
+            ->groupBy('stage_id')->get()->keyBy('stage_id');
+        $leads = $etapas->mapWithKeys(fn ($etapa) => [$etapa->id => $base()->where('stage_id', $etapa->id)
             ->with('owner:id,name')
             ->orderBy('orden')
             ->orderByDesc('valor_estimado')
             ->orderByDesc('personal_min')
-            ->get()
-            ->groupBy('stage_id');
+            ->limit(self::TOPE_POR_LISTA)
+            ->get()]);
 
         return view('crm.tablero', [
-            'etapas' => CrmStage::paraOrganizacion($orgId),
+            'etapas' => $etapas,
             'leadsPorEtapa' => $leads,
+            'conteos' => $conteos,
             'filtros' => $filtros,
             'opciones' => $this->opcionesDeFiltro($user),
             'tope' => self::TOPE_POR_LISTA,
@@ -190,7 +196,12 @@ class CrmController extends Controller
      */
     public static function resumen(\App\Models\User $user): array
     {
-        $abiertos = Lead::visiblesPara($user)->abiertos()->get();
+        // Sumas en la base: con miles de prospectos no se cargan uno por uno.
+        $abiertos = Lead::visiblesPara($user)->abiertos()->toBase()->selectRaw(
+            'COUNT(*) as n, COALESCE(SUM(valor_estimado), 0) as valor, COALESCE(SUM(valor_estimado * probabilidad / 100), 0) as ponderado,'
+            .' COALESCE(SUM(valor_mensual), 0) as mrr, SUM(proxima_accion_at IS NULL) as sin_accion,'
+            .' SUM(proxima_accion_at < ?) as vencidos', [today()]
+        )->first();
 
         $inicioMes = now()->startOfMonth();
         $ganadosMes = Lead::visiblesPara($user)
@@ -206,12 +217,12 @@ class CrmController extends Controller
         $cerradosMes = $ganadosMes->count() + $perdidosMes;
 
         return [
-            'leads_abiertos' => $abiertos->count(),
-            'valor_en_mesa' => round((float) $abiertos->sum('valor_estimado'), 2),
-            'valor_ponderado' => round($abiertos->sum(fn ($l) => $l->valorPonderado()), 2),
-            'mrr_en_mesa' => round((float) $abiertos->sum('valor_mensual'), 2),
-            'vencidos' => $abiertos->filter(fn ($l) => $l->estaVencido())->count(),
-            'sin_proxima_accion' => $abiertos->whereNull('proxima_accion_at')->count(),
+            'leads_abiertos' => (int) $abiertos->n,
+            'valor_en_mesa' => round((float) $abiertos->valor, 2),
+            'valor_ponderado' => round((float) $abiertos->ponderado, 2),
+            'mrr_en_mesa' => round((float) $abiertos->mrr, 2),
+            'vencidos' => (int) $abiertos->vencidos,
+            'sin_proxima_accion' => (int) $abiertos->sin_accion,
             'ganados_mes' => $ganadosMes->count(),
             'ganado_mes_monto' => round((float) $ganadosMes->sum('valor_estimado'), 2),
             'mrr_ganado_mes' => round((float) $ganadosMes->sum('valor_mensual'), 2),

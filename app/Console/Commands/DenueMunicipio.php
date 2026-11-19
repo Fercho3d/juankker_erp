@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Console\Commands;
+
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * Trae todos los negocios de un municipio desde la API del DENUE (por área y
+ * estrato de personal) y los pasa por `denue:csv`, que filtra, deduplica y da
+ * de alta igual que con una descarga masiva.
+ *
+ * Claves (estado/municipio): León 11/020, Guanajuato 11/015, Zacatecas 32/056,
+ * San Luis Potosí 24/028, Guadalajara 14/039, Zapopan 14/120, Puerto Vallarta 14/067.
+ */
+class DenueMunicipio extends Command
+{
+    protected $signature = 'denue:municipio
+                            {entidad : Clave del estado, p. ej. 11}
+                            {municipio : Clave del municipio, p. ej. 020}
+                            {--min-estrato=2 : Estrato mínimo de personal (2 = 6 a 10 personas)}
+                            {--importar : Da de alta los resultados en el CRM}
+                            {--usuario= : Correo del dueño de los leads}';
+
+    protected $description = 'Carga al CRM los negocios de un municipio desde la API del DENUE';
+
+    private const LOTE = 5000;
+
+    public function handle(): int
+    {
+        $token = config('services.denue.token');
+        if (! $token) {
+            $this->error('Falta DENUE_TOKEN en .env.');
+
+            return self::FAILURE;
+        }
+
+        $ruta = tempnam(sys_get_temp_dir(), 'denue').'.csv';
+        $archivo = fopen($ruta, 'w');
+        fputcsv($archivo, ['nom_estab', 'clase_actividad', 'estrato', 'telefono', 'correo_e', 'sitio_internet',
+            'municipio', 'colonia', 'calle', 'num_exterior', 'cp', 'codigo_act']);
+
+        $total = 0;
+        foreach (range((int) $this->option('min-estrato'), 7) as $estrato) {
+            $total += $this->volcar($archivo, $token, $estrato);
+        }
+        fclose($archivo);
+        $this->info("El DENUE trajo {$total} negocios.");
+
+        $resultado = $this->call('denue:csv', array_filter([
+            'archivo' => $ruta,
+            '--solo-con-contacto' => true,
+            '--limite' => 100000,
+            '--importar' => $this->option('importar'),
+            // Por omisión, al usuario del buzón que manda la prospección.
+            '--usuario' => $this->option('usuario') ?: config('services.crm_envio.remitente'),
+        ]));
+        unlink($ruta);
+
+        return $resultado;
+    }
+
+    /** Escribe al CSV los negocios de un estrato, en lotes; devuelve cuántos fueron. */
+    private function volcar($archivo, string $token, int $estrato): int
+    {
+        [$e, $m] = [$this->argument('entidad'), $this->argument('municipio')];
+        $n = 0;
+
+        for ($inicio = 1; ; $inicio += self::LOTE) {
+            $url = "https://www.inegi.org.mx/app/api/denue/v1/consulta/BuscarAreaActEstr/{$e}/{$m}/0/0/0/0/0/0/0/0/{$inicio}/"
+                .($inicio + self::LOTE - 1)."/0/{$estrato}/{$token}";
+            $filas = Http::timeout(120)->retry(2, 2000, throw: false)->get($url)->json();
+            if (! is_array($filas) || ! $filas) {
+                break;
+            }
+
+            foreach ($filas as $r) {
+                fputcsv($archivo, [
+                    $r['Nombre'] ?? '', $r['Clase_actividad'] ?? '', $r['Estrato'] ?? '', $r['Telefono'] ?? '',
+                    $r['Correo_e'] ?? '', $r['Sitio_internet'] ?? '', explode(',', $r['Ubicacion'] ?? '')[1] ?? '',
+                    $r['Colonia'] ?? '', trim(($r['Tipo_vialidad'] ?? '').' '.($r['Calle'] ?? '')), $r['Num_Exterior'] ?? '',
+                    $r['CP'] ?? '', substr($r['CLEE'] ?? '', 5, 6),
+                ]);
+            }
+            $n += count($filas);
+
+            if (count($filas) < self::LOTE) {
+                break;
+            }
+        }
+
+        return $n;
+    }
+}

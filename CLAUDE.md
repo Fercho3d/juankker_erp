@@ -46,7 +46,13 @@ organización, y las rutas se protegen con `premium:<modulo>`.
 - **API:** `/api/crm/*` con tokens de Sanctum. Genera uno con
   `php artisan crm:token <correo>`.
 - **Prospección:** `denue:prospectar` (API del INEGI, requiere `DENUE_TOKEN`) y
-  `denue:csv` (archivos descargados, sin token).
+  `denue:csv` (archivos descargados, sin token). `denue:municipio <estado> <municipio>`
+  trae un municipio entero por la API (por área y estrato) y lo pasa por `denue:csv`.
+  Fuera de Aguascalientes (`Lead::MUNICIPIOS_LOCALES`) los correos no prometen
+  atención "aquí mismo" (`:cerca`, `:atencion`), y la campaña de software escribe
+  primero a los locales.
+- **Volumen:** el tablero y `CrmController::resumen` no cargan todos los leads:
+  totales por SQL y sólo `TOPE_POR_LISTA` tarjetas por columna.
 - `Lead.client_id` enlaza al `Client` del ERP cuando el prospecto se gana.
 - **Campañas:** `config/crm.php` → `campanas`. Cada una tiene público (`con_web`
   o `sin_web`, ver `Lead::conPresenciaWeb`/`sinPresenciaWeb`), cupo diario, textos

@@ -95,7 +95,7 @@
         @endif
     </form>
     <p class="text-xs text-gray-500 mb-5">
-        @php $totalProspectos = number_format($leadsPorEtapa->sum(fn ($g) => $g->count())); @endphp
+        @php $totalProspectos = number_format($conteos->sum('n')); @endphp
         {{ $filtros ? __(':n prospectos con estos filtros.', ['n' => $totalProspectos]) : __(':n prospectos.', ['n' => $totalProspectos]) }}
         {{ __('Los más grandes van primero; cada columna muestra hasta :tope.', ['tope' => $tope]) }}
     </p>
@@ -126,7 +126,8 @@
         @foreach ($etapas as $etapa)
             @php
                 $items = $leadsPorEtapa[$etapa->id] ?? collect();
-                $total = $items->sum('valor_estimado');
+                $cuantos = (int) ($conteos[$etapa->id]->n ?? 0);
+                $total = (float) ($conteos[$etapa->id]->valor ?? 0);
             @endphp
             <div class="flex-shrink-0 w-[290px] bg-gray-100 rounded-xl border border-gray-200 flex flex-col max-h-[calc(100vh-330px)]"
                  data-etapa="{{ $etapa->id }}"
@@ -138,7 +139,7 @@
                     <span class="text-sm font-semibold text-gray-900 flex items-center gap-2">
                         <span class="w-2 h-2 rounded-full {{ $etapa->es_ganada ? 'bg-emerald-500' : ($etapa->es_perdida ? 'bg-rose-400' : 'bg-indigo-400') }}"></span>
                         {{ __($etapa->nombre) }}
-                        <span class="text-gray-400 font-medium">{{ $items->count() }}</span>
+                        <span class="text-gray-400 font-medium">{{ number_format($cuantos) }}</span>
                     </span>
                     <span class="text-xs font-semibold text-gray-500 tabular-nums">${{ number_format($total, 0) }}</span>
                 </div>
@@ -191,8 +192,8 @@
                     @empty
                         <p class="text-xs text-gray-400 text-center py-6 m-0">{{ __('Vacío') }}</p>
                     @endforelse
-                    @if ($items->count() > $tope)
-                        <p class="text-[11px] text-gray-500 text-center py-2 m-0">{{ __('y :n más — afina los filtros', ['n' => number_format($items->count() - $tope)]) }}</p>
+                    @if ($cuantos > $tope)
+                        <p class="text-[11px] text-gray-500 text-center py-2 m-0">{{ __('y :n más — afina los filtros', ['n' => number_format($cuantos - $tope)]) }}</p>
                     @endif
                 </div>
             </div>
