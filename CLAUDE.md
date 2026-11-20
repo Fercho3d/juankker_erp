@@ -44,7 +44,13 @@ organización, y las rutas se protegen con `premium:<modulo>`.
 - **Pantallas:** `/crm` pendientes del día, `/crm/tablero` Kanban,
   `/crm/leads/{id}` ficha con bitácora, `/crm/importar` alta masiva.
 - **API:** `/api/crm/*` con tokens de Sanctum. Genera uno con
-  `php artisan crm:token <correo>`.
+  `php artisan crm:token <correo>`; con `--solo-lectura` el token consulta pero
+  las rutas de cambios (middleware `crm.escritura`) lo rechazan.
+- **MCP:** `POST /api/mcp` (JSON-RPC, HTTP sin SSE ni sesión, mismo token).
+  `App\Mcp\HerramientasCrm` define las herramientas y cada una llama al método
+  de la API que ya existe, así que hereda el alcance por organización y
+  `visiblesPara`. Ninguna manda correos. Una herramienta nueva va ahí, sobre un
+  método de la API, con su prueba en `tests/Feature/CrmMcpTest.php`.
 - **Prospección:** `denue:prospectar` (API del INEGI, requiere `DENUE_TOKEN`) y
   `denue:csv` (archivos descargados, sin token). `denue:municipio <estado> <municipio>`
   trae un municipio entero por la API (por área y estrato) y lo pasa por `denue:csv`.

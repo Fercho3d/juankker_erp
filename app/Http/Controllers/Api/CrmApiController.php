@@ -22,6 +22,8 @@ use Illuminate\Validation\Rule;
  */
 class CrmApiController extends Controller
 {
+    private const TOPE_SIN_ACCION = 50;
+
     private function orgId(Request $request): int
     {
         return (int) $request->user()->organization_id;
@@ -61,7 +63,7 @@ class CrmApiController extends Controller
     {
         $query = Lead::visiblesPara($request->user())
             ->with('stage')
-            ->search($request->input('search'));
+            ->filtrar($request->only(['search', 'sector', 'municipio']));
 
         if ($request->filled('stage_id')) {
             $query->where('stage_id', $request->integer('stage_id'));
@@ -90,7 +92,8 @@ class CrmApiController extends Controller
         $leads = $query
             ->when($request->input('orden') === 'mejores', fn ($q) => $q->mejoresPrimero($this->orgId($request)))
             ->orderByDesc('valor_estimado')
-            ->paginate(min($request->integer('per_page', 50), 200));
+            // La página va explícita: el MCP llama a este método por dentro.
+            ->paginate(min(max($request->integer('per_page', 50), 1), 200), ['*'], 'page', max($request->integer('page', 1), 1));
 
         return response()->json([
             'data' => collect($leads->items())->map(fn ($l) => $this->serializar($l)),
@@ -315,6 +318,7 @@ class CrmApiController extends Controller
     {
         $orgId = $this->orgId($request);
 
+        $sinAccion = Lead::visiblesPara($request->user())->abiertos()->whereNull('proxima_accion_at');
         $leads = Lead::visiblesPara($request->user())->pendientes()->with('stage')
             ->orderBy('proxima_accion_at')->get();
 
@@ -323,9 +327,11 @@ class CrmApiController extends Controller
                 ->map(fn ($l) => $this->serializar($l))->values(),
             'hoy' => $leads->filter(fn ($l) => $l->proxima_accion_at?->isToday())
                 ->map(fn ($l) => $this->serializar($l))->values(),
-            'sin_proxima_accion' => Lead::visiblesPara($request->user())->abiertos()
-                ->whereNull('proxima_accion_at')->with('stage')->get()
+            // Con miles de prospectos importados, sólo los mejores y el total.
+            'sin_proxima_accion' => (clone $sinAccion)->with('stage')->mejoresPrimero($orgId)
+                ->limit(self::TOPE_SIN_ACCION)->get()
                 ->map(fn ($l) => $this->serializar($l))->values(),
+            'total_sin_proxima_accion' => $sinAccion->count(),
         ]);
     }
 

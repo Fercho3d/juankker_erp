@@ -3,14 +3,12 @@
 namespace App\Console\Commands;
 
 use App\Models\Lead;
+use App\Support\MuestraWeb;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
 
 /**
- * Arma una página de muestra con los datos del prospecto para contestarle a
- * quien pidió "una muestra de cómo se vería la suya". Queda pública (sin
- * indexar) en /muestras/<nombre>.html.
+ * Arma la página de muestra para contestarle a quien pidió "una muestra de
+ * cómo se vería la suya". La lógica vive en App\Support\MuestraWeb.
  */
 class CrmMuestraWeb extends Command
 {
@@ -30,57 +28,10 @@ class CrmMuestraWeb extends Command
             return self::FAILURE;
         }
 
-        $datos = $this->datos($lead);
-        $archivo = public_path("muestras/{$datos['slug']}.html");
-        File::ensureDirectoryExists(dirname($archivo));
-        File::put($archivo, view('muestras.pagina-web', $datos)->render());
-
+        $url = MuestraWeb::generar($lead, $this->option('dominio'), $this->option('horario'));
         $this->info("Muestra lista: {$lead->nombreParaSaludo()}");
-        $this->line(url("muestras/{$datos['slug']}.html"));
+        $this->line($url);
 
         return self::SUCCESS;
-    }
-
-    private function datos(Lead $lead): array
-    {
-        $nombre = $lead->nombreParaSaludo();
-        $sector = config("crm.muestra_web.sectores.{$lead->sector}") ?? config('crm.muestra_web.otro');
-        $telefono = preg_replace('/\D/', '', (string) $lead->telefono);
-        $direccion = preg_match('/^Dirección:\s*(.+)$/mu', (string) $lead->notas, $m) ? trim($m[1]) : $lead->municipio;
-        $dominio = $this->option('dominio') ?: $this->dominio($nombre);
-
-        return $sector + [
-            'nombre' => $nombre,
-            'slug' => Str::slug($nombre).'-'.$lead->id,
-            'giro' => $this->giro((string) $lead->giro),
-            'telefono' => strlen($telefono) === 10 ? $telefono : null,
-            'direccion' => $direccion ? Str::title(mb_strtolower($direccion)) : null,
-            'dominio' => $dominio,
-            'correo' => 'contacto@'.$dominio,
-            'horario' => $this->option('horario') ?: 'Lunes a viernes de 9:00 a 18:00 · Sábado de 9:00 a 14:00',
-        ];
-    }
-
-    /** "Comercio al por menor de refacciones…" → "Refacciones…". */
-    private function giro(string $giro): ?string
-    {
-        foreach (config('crm.muestra_web.prefijos_giro') as $prefijo) {
-            if (Str::startsWith($giro, $prefijo)) {
-                $giro = Str::after($giro, $prefijo);
-                break;
-            }
-        }
-
-        return $giro !== '' ? Str::ucfirst($giro) : null;
-    }
-
-    /** Dos primeras palabras con sentido del nombre: "El Súper Baratero" → superbaratero.com */
-    private function dominio(string $nombre): string
-    {
-        $palabras = collect(preg_split('/\s+/', Str::lower(Str::ascii($nombre))))
-            ->map(fn ($p) => preg_replace('/[^a-z0-9]/', '', $p))
-            ->reject(fn ($p) => $p === '' || in_array($p, ['el', 'la', 'los', 'las', 'de', 'del', 'y', 'e', 'grupo', 'sa', 'cv']));
-
-        return ($palabras->take(2)->implode('') ?: 'sunegocio').'.com';
     }
 }

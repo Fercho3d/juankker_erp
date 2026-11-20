@@ -33,12 +33,31 @@ Route::middleware(['auth:sanctum', 'acceso:crm'])->prefix('crm')->name('api.crm.
     Route::get('pendientes', [$crm, 'pendientes'])->name('pendientes');
 
     Route::get('leads', [$crm, 'index'])->name('leads.index');
-    Route::post('leads', [$crm, 'store'])->name('leads.store');
-    Route::post('leads/importar', [$crm, 'importar'])->name('leads.importar');
     Route::get('leads/{lead}', [$crm, 'show'])->whereNumber('lead')->name('leads.show');
-    Route::put('leads/{lead}', [$crm, 'update'])->whereNumber('lead')->name('leads.update');
-    Route::post('leads/{lead}/mover', [$crm, 'mover'])->whereNumber('lead')->name('leads.mover');
-    Route::put('borradores/{borrador}', [$crm, 'actualizarBorrador'])->whereNumber('borrador')->name('borradores.update');
-    Route::post('leads/{lead}/borradores', [$crm, 'borrador'])->whereNumber('lead')->name('leads.borrador');
-    Route::post('leads/{lead}/actividades', [$crm, 'actividad'])->whereNumber('lead')->name('leads.actividad');
+
+    $prospeccion = \App\Http\Controllers\Api\CrmProspeccionApiController::class;
+    Route::get('respuestas', [$prospeccion, 'respuestas'])->name('respuestas');
+    Route::get('estadisticas', [$prospeccion, 'estadisticas'])->name('estadisticas');
+
+    // Un token de solo lectura (crm:token --solo-lectura) no pasa de aquí.
+    Route::middleware('crm.escritura')->group(function () use ($crm, $prospeccion) {
+        Route::post('leads', [$crm, 'store'])->name('leads.store');
+        Route::post('leads/importar', [$crm, 'importar'])->name('leads.importar');
+        Route::put('leads/{lead}', [$crm, 'update'])->whereNumber('lead')->name('leads.update');
+        Route::post('leads/{lead}/mover', [$crm, 'mover'])->whereNumber('lead')->name('leads.mover');
+        Route::put('borradores/{borrador}', [$crm, 'actualizarBorrador'])->whereNumber('borrador')->name('borradores.update');
+        Route::post('leads/{lead}/borradores', [$crm, 'borrador'])->whereNumber('lead')->name('leads.borrador');
+        Route::post('leads/{lead}/actividades', [$crm, 'actividad'])->whereNumber('lead')->name('leads.actividad');
+        Route::post('leads/{lead}/muestra-web', [$prospeccion, 'muestraWeb'])->whereNumber('lead')->name('leads.muestra-web');
+    });
+});
+
+/* ==================== MCP del CRM ====================
+ | Las mismas operaciones, como herramientas para Claude:
+ |   claude mcp add --transport http juancker-crm https://erp.juancker.com/api/mcp \
+ |     --header "Authorization: Bearer <token de crm:token>"
+ */
+Route::middleware(['auth:sanctum', 'acceso:crm'])->group(function () {
+    Route::post('mcp', \App\Http\Controllers\Api\McpController::class)->name('api.mcp');
+    Route::get('mcp', [\App\Http\Controllers\Api\McpController::class, 'sinFlujo']);
 });
