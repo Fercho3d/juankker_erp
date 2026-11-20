@@ -148,7 +148,7 @@ return [
         // Negocios sin página propia y con correo gratuito. Sale en su propio
         // horario (ver Kernel), aparte del envío de las 09:30.
         'pagina_web' => [
-            'por_dia' => (int) env('CRM_PAGINA_WEB_POR_DIA', 10),
+            'por_dia' => (int) env('CRM_PAGINA_WEB_POR_DIA', 20),
             'publico' => 'sin_web',
             'asunto' => 'Una página web para :empresa',
             'cuerpo' => <<<'TXT'
@@ -274,7 +274,7 @@ return [
     | alguien lo atiende.
     */
     'seguimiento' => [
-        'por_dia' => (int) env('CRM_SEGUIMIENTO_POR_DIA', 40),
+        'por_dia' => (int) env('CRM_SEGUIMIENTO_POR_DIA', 60),
 
         // Días desde el primer correo para cada toque.
         'dias' => [2 => 3, 3 => 7],
