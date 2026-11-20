@@ -51,6 +51,15 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   de la API que ya existe, así que hereda el alcance por organización y
   `visiblesPara`. Ninguna manda correos. Una herramienta nueva va ahí, sobre un
   método de la API, con su prueba en `tests/Feature/CrmMcpTest.php`.
+- **OAuth del MCP** (para Claude web/escritorio/celular como conector
+  personalizado): `App\Support\OAuth\ServidorOAuth` con registro dinámico
+  (`/api/oauth/register`, sólo redirecciones a claude.ai/claude.com o localhost),
+  pantalla de permiso en `/oauth/authorize` (sesión del ERP), PKCE S256 y
+  `/api/oauth/token`. El token de acceso es uno de Sanctum que caduca
+  (`crm.mcp.oauth`), nombrado `oauth:<cliente>`; el refresco rota y borra el
+  anterior. El 401 de `/api/mcp` lleva `WWW-Authenticate` con los metadatos
+  (`/.well-known/oauth-protected-resource`). `crm:oauth-revocar <correo>`
+  desconecta a Claude de una cuenta.
 - **Prospección:** `denue:prospectar` (API del INEGI, requiere `DENUE_TOKEN`) y
   `denue:csv` (archivos descargados, sin token). `denue:municipio <estado> <municipio>`
   trae un municipio entero por la API (por área y estrato) y lo pasa por `denue:csv`.

@@ -244,3 +244,16 @@ Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmi
     Route::post('/beta/{betaRequest}/invitar', [SuperadminController::class, 'inviteBeta'])->name('beta.invite');
     Route::post('/beta/{betaRequest}/descartar', [SuperadminController::class, 'dismissBeta'])->name('beta.dismiss');
 });
+
+/* ==================== OAuth del MCP del CRM ====================
+ | Para conectar el CRM desde Claude (web, escritorio, celular) como conector
+ | personalizado con sólo la dirección https://erp.juancker.com/api/mcp.
+ | Metadatos aquí; registro y tokens en routes/api.php.
+ */
+Route::get('/.well-known/oauth-protected-resource', [\App\Http\Controllers\OAuthController::class, 'recursoProtegido']);
+Route::get('/.well-known/oauth-protected-resource/api/mcp', [\App\Http\Controllers\OAuthController::class, 'recursoProtegido']);
+Route::get('/.well-known/oauth-authorization-server', [\App\Http\Controllers\OAuthController::class, 'servidorAutorizacion']);
+Route::middleware(['auth', 'acceso:crm'])->group(function () {
+    Route::get('/oauth/authorize', [\App\Http\Controllers\OAuthAutorizacionController::class, 'mostrar'])->name('oauth.autorizar');
+    Route::post('/oauth/authorize', [\App\Http\Controllers\OAuthAutorizacionController::class, 'decidir'])->name('oauth.decidir');
+});

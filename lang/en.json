@@ -799,5 +799,15 @@
     "Te contestaron un correo": "A lead replied to your email",
     "Todavía no contesta nadie. Aquí aparecerán las respuestas en cuanto lleguen.": "No replies yet. They will show up here as soon as they arrive.",
     "Ver ficha y contestar": "Open lead and reply",
-    "Con página web o dominio propio": "With website or own domain"
+    "Con página web o dominio propio": "With website or own domain",
+    "Conectar :app con tu CRM": "Connect :app to your CRM",
+    "Entraste como :nombre. :app podrá usar el CRM de tu empresa con tus mismos permisos.": "Signed in as :nombre. :app will be able to use your company's CRM with your same permissions.",
+    "Consultar y hacer cambios": "View and make changes",
+    "Ver prospectos y respuestas, anotar actividades, mover de etapa, dejar borradores y armar muestras web.": "View leads and replies, log activities, move stages, leave drafts and build sample websites.",
+    "Sólo consultar": "View only",
+    "Ver el embudo, los prospectos y las respuestas, sin cambiar nada.": "View the pipeline, leads and replies without changing anything.",
+    "Nunca manda correos. Al terminar te regresa a :destino.": "It never sends emails. When done, you'll go back to :destino.",
+    "La aplicación que te mandó aquí no está registrada o su dirección de regreso no coincide.": "The app that sent you here isn't registered or its return address doesn't match.",
+    "La solicitud de autorización está incompleta (falta PKCE S256).": "The authorization request is incomplete (PKCE S256 is missing).",
+    "Permitir": "Allow"
 }

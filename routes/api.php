@@ -61,3 +61,8 @@ Route::middleware(['auth:sanctum', 'acceso:crm'])->group(function () {
     Route::post('mcp', \App\Http\Controllers\Api\McpController::class)->name('api.mcp');
     Route::get('mcp', [\App\Http\Controllers\Api\McpController::class, 'sinFlujo']);
 });
+
+Route::middleware('throttle:20,1')->prefix('oauth')->name('oauth.')->group(function () {
+    Route::post('register', [\App\Http\Controllers\OAuthController::class, 'registrar'])->name('registrar');
+    Route::post('token', [\App\Http\Controllers\OAuthController::class, 'token'])->name('token');
+});

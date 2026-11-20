@@ -279,4 +279,16 @@ return [
         // Días desde el primer correo para cada toque.
         'dias' => [2 => 3, 3 => 7],
     ],
+
+    /*
+    | MCP del CRM por OAuth (Claude en la web, escritorio y celular). Sólo se
+    | aceptan redirecciones a estos hosts por https, y a localhost por http.
+    */
+    'mcp' => [
+        'oauth' => [
+            'hosts' => ['claude.ai', 'claude.com'],
+            'acceso_minutos' => (int) env('MCP_OAUTH_ACCESO_MINUTOS', 480),
+            'refresco_dias' => (int) env('MCP_OAUTH_REFRESCO_DIAS', 60),
+        ],
+    ],
 ];
