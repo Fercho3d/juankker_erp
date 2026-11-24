@@ -7,7 +7,8 @@ use Illuminate\Support\Carbon;
 
 /**
  * Reparte llamadas en los días y horas de citas (crm.llamadas): martes,
- * miércoles y viernes desde las 11, sin pasar de `por_semana`.
+ * miércoles y viernes desde las 11, sin pasar de `por_semana`, sin horas que
+ * ya pasaron ni días de `sin_llamadas`.
  */
 class AgendaDeLlamadas
 {
@@ -23,11 +24,12 @@ class AgendaDeLlamadas
     {
         $dia = Carbon::instance($this->desde)->startOfDay();
         while (true) {
-            if ($this->esDiaDeLlamadas($dia) && ($n = $this->ocupados[$dia->toDateString()] ?? 0) < $this->cupoDelDia($dia)) {
+            while ($this->esDiaDeLlamadas($dia) && ($n = $this->ocupados[$dia->toDateString()] ?? 0) < $this->cupoDelDia($dia)) {
                 $this->ocupados[$dia->toDateString()] = $n + 1;
-                [$h, $m] = explode(':', config('crm.llamadas.horas')[$n % count(config('crm.llamadas.horas'))]);
-
-                return $dia->copy()->setTime((int) $h, (int) $m);
+                $hora = $this->hora($dia, $n);
+                if ($hora->isFuture()) {
+                    return $hora;
+                }
             }
             $dia->addDay();
         }
@@ -39,9 +41,20 @@ class AgendaDeLlamadas
         return (new self($fecha))->siguiente();
     }
 
+    /** La n-ésima llamada del día (las horas se repiten si el cupo es mayor). */
+    private function hora(CarbonInterface $dia, int $n): Carbon
+    {
+        $horas = config('crm.llamadas.horas');
+        [$h, $m] = explode(':', $horas[$n % count($horas)]);
+
+        return Carbon::instance($dia)->setTime((int) $h, (int) $m);
+    }
+
     private function esDiaDeLlamadas(CarbonInterface $dia): bool
     {
-        return in_array($dia->dayOfWeekIso, config('crm.llamadas.dias'), true) && $dia->gte(today());
+        return in_array($dia->dayOfWeekIso, config('crm.llamadas.dias'), true)
+            && ! in_array($dia->format('m-d'), config('crm.llamadas.sin_llamadas', []), true)
+            && $dia->gte(today());
     }
 
     /** 10 a la semana en 3 días: 4, 3 y 3. */

@@ -57,6 +57,17 @@ class CrmLlamadasTest extends TestCase
         Carbon::setTestNow();
     }
 
+    public function test_salta_las_horas_que_ya_pasaron_y_los_feriados(): void
+    {
+        Carbon::setTestNow('2026-11-24 11:45'); // martes, ya pasaron las 11:00 y las 11:30
+        $agenda = new AgendaDeLlamadas(today());
+        $this->assertSame('2026-11-24 12:00', $agenda->siguiente()->format('Y-m-d H:i'));
+
+        Carbon::setTestNow('2026-12-24 08:00'); // jueves 24; el viernes 25 no se llama
+        $this->assertSame('2026-12-29 11:00', AgendaDeLlamadas::primerDiaDesde(today())->format('Y-m-d H:i'));
+        Carbon::setTestNow();
+    }
+
     public function test_al_enviar_solo_agenda_llamada_a_quien_vale_la_pena(): void
     {
         Carbon::setTestNow('2026-11-24 09:30'); // martes

@@ -292,6 +292,7 @@ return [
         'dias' => [2, 3, 5],          // martes, miércoles y viernes (ISO)
         'horas' => ['11:00', '11:30', '12:00', '12:30'],
         'por_semana' => 10,
+        'sin_llamadas' => ['12-24', '12-25', '12-31', '01-01'], // mes-día
         'dias_habiles_despues' => 10, // tras el primer correo: ya salieron los 3
     ],
 
