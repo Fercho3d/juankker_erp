@@ -286,6 +286,9 @@ return [
     | llamada. Las llamadas van en los días y horas libres para citas.
     */
     'llamadas' => [
+        // Apagado: por ahora todo es por correo y sólo se llama a quien ya
+        // confirmó una reunión (eso se agenda a mano).
+        'activas' => (bool) env('CRM_LLAMADAS', false),
         'sectores' => ['Transporte', 'Comercio al por mayor', 'Construcción'],
         'personal_min' => 31,
         'personal_max' => 250,

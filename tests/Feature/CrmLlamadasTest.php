@@ -22,7 +22,7 @@ class CrmLlamadasTest extends TestCase
     {
         parent::setUp();
         $this->org = User::find(1)->organization_id;
-        config(['services.crm_envio.organizacion' => $this->org]);
+        config(['services.crm_envio.organizacion' => $this->org, 'crm.llamadas.activas' => true]);
         Lead::where('organization_id', $this->org)->where('proxima_accion', EnvioDeCorreos::LLAMAR)->update(['proxima_accion' => null, 'proxima_accion_at' => null]);
     }
 
@@ -99,5 +99,22 @@ class CrmLlamadasTest extends TestCase
         $this->assertContains($buena->fresh()->proxima_accion_at->dayOfWeekIso, [2, 3, 5]);
         $this->assertNull($otra->fresh()->proxima_accion);
         $this->assertSame('Mandar cotización', $ajena->fresh()->proxima_accion);
+    }
+
+    public function test_con_las_llamadas_apagadas_no_agenda_y_depurar_quita_todas(): void
+    {
+        config(['crm.llamadas.activas' => false]);
+        $usuario = User::find(1);
+        $nuevo = $this->lead();
+        EnvioDeCorreos::registrarEnviado(CrmBorrador::create(['organization_id' => $this->org, 'lead_id' => $nuevo->id,
+            'user_id' => $usuario->id, 'asunto' => 'Hola', 'cuerpo' => '…']), $usuario);
+        $agendada = $this->lead(['proxima_accion' => EnvioDeCorreos::LLAMAR, 'proxima_accion_at' => now()->addWeek()]);
+        $reunion = $this->lead(['proxima_accion' => 'Reunión confirmada: llamar para confirmar', 'proxima_accion_at' => now()->addDay()]);
+
+        $this->artisan('crm:depurar-llamadas')->assertSuccessful();
+
+        $this->assertNull($nuevo->fresh()->proxima_accion);
+        $this->assertNull($agendada->fresh()->proxima_accion_at);
+        $this->assertNotNull($reunion->fresh()->proxima_accion_at);
     }
 }

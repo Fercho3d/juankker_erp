@@ -145,7 +145,7 @@ class EnvioDeCorreos
         ]);
         // Sólo a quien vale la pena llamar se le agenda, y ya que salieron los 3
         // correos: si no, se juntan cientos de llamadas vencidas.
-        $llamar = ! $lead->proxima_accion_at && $lead->esParaLlamar();
+        $llamar = config('crm.llamadas.activas') && ! $lead->proxima_accion_at && $lead->esParaLlamar();
         $lead->update(['ultimo_contacto_at' => now()] + (! $llamar ? [] : [
             'proxima_accion' => self::LLAMAR,
             'proxima_accion_at' => AgendaDeLlamadas::primerDiaDesde(now()->addWeekdays((int) config('crm.llamadas.dias_habiles_despues'))),
