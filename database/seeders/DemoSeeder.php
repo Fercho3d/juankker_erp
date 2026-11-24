@@ -42,6 +42,13 @@ class DemoSeeder extends Seeder
 {
     public function run(): void
     {
+        // La contraseña está en este archivo: en producción sería una puerta abierta.
+        if (app()->isProduction()) {
+            $this->command?->error('DemoSeeder no se corre en producción: su contraseña es pública.');
+
+            return;
+        }
+
         mt_srand(2026);
 
         $org = Organization::updateOrCreate(
