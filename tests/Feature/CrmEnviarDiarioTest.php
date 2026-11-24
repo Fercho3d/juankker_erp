@@ -33,6 +33,8 @@ class CrmEnviarDiarioTest extends TestCase
             'crm.campanas.software.por_dia' => 50,
             'crm.campanas.whatsapp.por_dia' => 0,
             'crm.campanas.pagina_web.por_dia' => 50,
+            'crm.campanas.transporte_carga.por_dia' => 50,
+            'crm.campanas.agentes_carga.por_dia' => 50,
             'services.crm_envio.por_dia' => 50,
         ]);
         RateLimiter::clear('crm-envio:'.$this->org);
@@ -166,5 +168,29 @@ class CrmEnviarDiarioTest extends TestCase
         $this->artisan('crm:enviar-diario', ['--campana' => ['software']]);
 
         $this->assertSame([$local->id], CrmBorrador::whereIn('lead_id', [$lejos->id, $leon->id, $local->id])->pluck('lead_id')->all());
+    }
+
+    public function test_a_cada_tipo_de_transporte_le_toca_su_oferta(): void
+    {
+        $base = ['organization_id' => $this->org, 'stage_id' => CrmStage::paraOrganizacion($this->org)->first()->id,
+            'sector' => 'Transporte', 'personal_min' => 51, 'origen' => 'prospeccion', 'probabilidad' => 10, 'sitio_web' => 'www.ejemplo.mx'];
+        $fletes = Lead::create($base + ['nombre' => 'Fletes', 'empresa' => 'FLETES PRUEBA', 'email' => 'viajes@fletesprueba.mx',
+            'giro' => 'Otro autotransporte foráneo de carga general']);
+        $agente = Lead::create($base + ['nombre' => 'Agente', 'empresa' => 'AGENTE PRUEBA', 'email' => 'ops@agenteprueba.mx',
+            'giro' => 'Otros servicios de intermediación para el transporte de carga']);
+        $camiones = Lead::create($base + ['nombre' => 'Camiones', 'empresa' => 'CAMIONES PRUEBA', 'email' => 'admin@camionesprueba.mx',
+            'giro' => 'Transporte colectivo urbano y suburbano de pasajeros en autobuses de ruta fija']);
+        $gmail = Lead::create($base + ['nombre' => 'Grúas', 'empresa' => 'GRUAS PRUEBA', 'email' => 'gruasprueba@gmail.com', 'sitio_web' => null,
+            'giro' => 'Servicios de grúa']);
+
+        $this->artisan('crm:enviar-diario')->assertSuccessful();
+
+        $campana = fn (Lead $l) => CrmBorrador::where('lead_id', $l->id)->value('campana');
+        $this->assertSame('transporte_carga', $campana($fletes));
+        $this->assertSame('transporte_carga', $campana($gmail), 'Al transportista se le escribe aunque use Gmail.');
+        $this->assertSame('agentes_carga', $campana($agente));
+        $this->assertSame('software', $campana($camiones), 'Pasajeros sigue con la oferta genérica.');
+        $this->assertStringContainsString('liquidación de cada operador', CrmBorrador::where('lead_id', $fletes->id)->value('cuerpo'));
+        $this->assertStringContainsString('Embarques y contenedores', CrmBorrador::where('lead_id', $agente->id)->value('cuerpo'));
     }
 }

@@ -14,7 +14,7 @@ class Kernel extends ConsoleKernel
     {
         $schedule->command('crm:leer-respuestas')->everyTenMinutes()->withoutOverlapping();
         // De lunes a sábado: en Aguascalientes la mayoría de las empresas abre los sábados.
-        $schedule->command('crm:enviar-diario --campana=software --campana=whatsapp')
+        $schedule->command('crm:enviar-diario --campana=software --campana=whatsapp --campana=transporte_carga --campana=agentes_carga')
             ->days([Schedule::MONDAY, Schedule::TUESDAY, Schedule::WEDNESDAY, Schedule::THURSDAY, Schedule::FRIDAY, Schedule::SATURDAY])
             ->at('09:30')->timezone('America/Mexico_City')->withoutOverlapping();
         // Páginas web a negocios sin página propia, después del seguimiento.

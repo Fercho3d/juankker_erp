@@ -74,7 +74,10 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   por sector y su propio seguimiento. `crm_borradores.campana` guarda con cuál salió
   el primer correo (vacío = `software`, la original) y `App\Support\Campanas` arma
   los textos. Una campaña con `por_dia` en 0 ya no escribe a nadie nuevo, pero su
-  seguimiento sigue saliendo.
+  seguimiento sigue saliendo. Público `todos` no filtra por web; `giros` /
+  `excluir_giros` segmentan por el giro del DENUE: `transporte_carga` y
+  `agentes_carga` (ofertas de CargoSuite) se llevan esos giros y las genéricas
+  ya no les escriben.
 - **Secuencia de correo:** `crm:enviar-diario` manda el primer correo (09:30
   `software`/`whatsapp`; 10:15 `pagina_web`, con `--campana=`);
   `crm:seguimiento` (09:45) el segundo a los 3 días y el tercero a los 7, en el

@@ -57,8 +57,12 @@ class CrmEnviarDiario extends Command
     {
         return Lead::deOrganizacion($organizationId)->abiertos()
             ->conCorreoValido()
-            ->when($campana['publico'] === 'sin_web', fn ($q) => $q->sinPresenciaWeb(), fn ($q) => $q->conPresenciaWeb())
+            ->when($campana['publico'] === 'sin_web', fn ($q) => $q->sinPresenciaWeb())
+            ->when($campana['publico'] === 'con_web', fn ($q) => $q->conPresenciaWeb())
             ->whereIn('sector', array_keys($campana['listas']))
+            ->when($campana['giros'] ?? [], fn ($q, $giros) => $q->where(fn ($q) => collect($giros)->each(fn ($g) => $q->orWhere('giro', 'like', "%{$g}%"))))
+            ->when($campana['excluir_giros'] ?? [], fn ($q, $giros) => $q->where(fn ($q) => $q->whereNull('giro')
+                ->orWhere(fn ($q) => collect($giros)->each(fn ($g) => $q->where('giro', 'not like', "%{$g}%")))))
             ->where(fn ($q) => collect(config('crm.envio_diario.omitir_correos'))->each(fn ($p) => $q->whereRaw('LOWER(email) NOT LIKE ?', ["%{$p}%"])))
             ->whereNull('ultimo_contacto_at')
             ->whereDoesntHave('activities')

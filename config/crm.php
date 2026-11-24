@@ -6,9 +6,17 @@
 | activa escribe a su público con su propio cupo; `:lista` se reemplaza según
 | el sector del prospecto y `:empresa` con su nombre como va en un saludo.
 |
-| Públicos: `con_web` (página propia o correo con dominio propio) y `sin_web`
-| (sin página y con correo de Gmail, Hotmail, etc.).
+| Públicos: `con_web` (página propia o correo con dominio propio), `sin_web`
+| (sin página y con correo de Gmail, Hotmail, etc.) y `todos`. `giros` acota a
+| esos giros y `excluir_giros` los deja fuera.
 */
+
+/*
+| Segmentos por giro (texto del DENUE, se compara con LIKE): cada uno tiene su
+| campaña con su propia oferta, y las genéricas no les escriben.
+*/
+$girosAutotransporte = ['autotransporte', 'mudanzas', 'grúa'];
+$girosAgentesDeCarga = ['intermediación para el transporte de carga', 'agencias aduanales'];
 
 /** Firma del primer correo: se sustituye en `:firma`. */
 $firma = <<<'TXT'
@@ -31,8 +39,9 @@ return [
     'campanas' => [
         // La primera campaña: empresas con página o dominio propio.
         'software' => [
-            'por_dia' => (int) env('CRM_AUTOENVIO_POR_DIA', 10),
+            'por_dia' => (int) env('CRM_AUTOENVIO_POR_DIA', 5),
             'publico' => 'con_web',
+            'excluir_giros' => [...$girosAutotransporte, ...$girosAgentesDeCarga],
             // Se ofrece atención en persona: primero Aguascalientes, y no a donde
             // queda demasiado lejos para ir.
             'locales_primero' => true,
@@ -144,12 +153,137 @@ return [
                     TXT,
             ],
         ],
+        // Transportistas: lo terrestre de CargoSuite (viajes, operadores, flota).
+        'transporte_carga' => [
+            'por_dia' => (int) env('CRM_TRANSPORTE_POR_DIA', 3),
+            'publico' => 'todos',
+            'giros' => $girosAutotransporte,
+            'locales_primero' => true,
+            'asunto' => 'Juancker · Sistema para empresas de autotransporte',
+            'cuerpo' => <<<'TXT'
+                Buen día, equipo :empresa:
+
+                Soy Fernando Salas, desarrollador de software; actualmente estoy liderando mi empresa Juancker.
+
+                Tenemos en producción un sistema hecho para empresas de autotransporte. En un solo lugar llevan :lista:
+
+                - Viajes y cotizaciones sobre sus rutas, con tarifa, costos y diésel
+                - Operadores, tractores y cajas, con la liquidación de cada operador
+                - Mantenimiento de las unidades en taller
+                - La factura CFDI 4.0 de cada viaje y su cobranza
+
+                Lo adaptamos a su forma de trabajar, sin que tengan que cambiar todo de golpe.
+
+                :atencion
+
+                ¿Les parece una reunión breve, en sus oficinas o en línea, para enseñarles cómo funciona con un viaje de ejemplo?
+
+                Quedo atento a sus comentarios.
+
+                :firma
+                TXT,
+            'listas' => [
+                'Transporte' => 'viajes, operadores, diésel y facturación',
+            ],
+            'seguimiento' => [
+                2 => <<<'TXT'
+                    Buen día, equipo :empresa:
+
+                    Les escribí hace unos días: soy Fernando Salas, de Juancker. Tenemos un sistema para empresas de autotransporte que concentra :lista en un solo lugar, y lo adaptamos a cómo trabajan.
+
+                    ¿Tendrían un espacio esta semana o la siguiente para enseñárselo con un viaje de ejemplo, en persona o en línea?
+
+                    Quedo atento a sus comentarios.
+
+                    Saludos,
+                    Fernando Salas
+                    Juancker · Software a la medida
+                    Tel. 449 932 6936
+                    TXT,
+                3 => <<<'TXT'
+                    Buen día, equipo :empresa:
+
+                    Este es mi último correo, no quiero ser insistente.
+
+                    Si más adelante quieren llevar :lista en un solo sistema, con gusto se lo enseño: basta con responder este correo o llamar al 449 932 6936.
+
+                    Que tengan buena semana.
+
+                    Fernando Salas
+                    Juancker · Software a la medida
+                    TXT,
+            ],
+        ],
+
+        // Agentes de carga y agencias aduanales: para lo que nació CargoSuite.
+        'agentes_carga' => [
+            'por_dia' => (int) env('CRM_AGENTES_CARGA_POR_DIA', 2),
+            'publico' => 'todos',
+            'giros' => $girosAgentesDeCarga,
+            'locales_primero' => true,
+            'asunto' => 'Juancker · Sistema para agentes de carga',
+            'cuerpo' => <<<'TXT'
+                Buen día, equipo :empresa:
+
+                Soy Fernando Salas, desarrollador de software; actualmente estoy liderando mi empresa Juancker.
+
+                Tenemos en producción un sistema para agentes de carga y agencias aduanales. En un solo lugar llevan :lista:
+
+                - Embarques y contenedores, con su lista de continuidad
+                - Costos por proveedor y utilidad de cada embarque
+                - Facturación CFDI 4.0 con timbrado, solicitudes de pago y cobranza
+                - Un portal donde sus clientes y proveedores consultan lo suyo
+
+                Lo adaptamos a su forma de trabajar, sin que tengan que cambiar todo de golpe.
+
+                :atencion
+
+                ¿Les parece una reunión breve, en sus oficinas o en línea, para enseñarles cómo funciona con un embarque de ejemplo?
+
+                Quedo atento a sus comentarios.
+
+                :firma
+                TXT,
+            'listas' => [
+                'Transporte' => 'embarques, costos por proveedor y facturación',
+            ],
+            'seguimiento' => [
+                2 => <<<'TXT'
+                    Buen día, equipo :empresa:
+
+                    Les escribí hace unos días: soy Fernando Salas, de Juancker. Tenemos un sistema para agentes de carga que concentra :lista en un solo lugar, y lo adaptamos a cómo trabajan.
+
+                    ¿Tendrían un espacio esta semana o la siguiente para enseñárselo con un embarque de ejemplo, en persona o en línea?
+
+                    Quedo atento a sus comentarios.
+
+                    Saludos,
+                    Fernando Salas
+                    Juancker · Software a la medida
+                    Tel. 449 932 6936
+                    TXT,
+                3 => <<<'TXT'
+                    Buen día, equipo :empresa:
+
+                    Este es mi último correo, no quiero ser insistente.
+
+                    Si más adelante quieren llevar :lista en un solo sistema, con gusto se lo enseño: basta con responder este correo o llamar al 449 932 6936.
+
+                    Que tengan buena semana.
+
+                    Fernando Salas
+                    Juancker · Software a la medida
+                    TXT,
+            ],
+        ],
+
 
         // Negocios sin página propia y con correo gratuito. Sale en su propio
         // horario (ver Kernel), aparte del envío de las 09:30.
         'pagina_web' => [
             'por_dia' => (int) env('CRM_PAGINA_WEB_POR_DIA', 20),
             'publico' => 'sin_web',
+            'excluir_giros' => [...$girosAutotransporte, ...$girosAgentesDeCarga],
             'asunto' => 'Una página web para :empresa',
             'cuerpo' => <<<'TXT'
                 Buen día, equipo :empresa:
