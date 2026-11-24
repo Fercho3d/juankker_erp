@@ -83,6 +83,12 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   Ambos comparten el tope `CRM_ENVIOS_POR_DIA` y mandan un resumen al buzón
   de la empresa; no se manda copia de cada correo (gasta cupo), el texto
   completo queda en la bitácora del prospecto. `--simular` no manda nada.
+- **Llamadas:** al primer correo sólo se agenda "Llamar si no contestó el
+  correo" a quien cumple `crm.llamadas` (`Lead::paraLlamar`: local, con
+  teléfono, giro y tamaño), 10 días hábiles después, en los huecos de
+  `AgendaDeLlamadas` (mar/mié/vie desde las 11, 10 por semana).
+  `crm:depurar-llamadas` reparte las vencidas que valen la pena y quita las
+  demás; `crm:reclasificar-respuestas` corrige respuestas viejas mal marcadas.
 
 Al agregar un módulo nuevo: dale su clave en `plans.modules` y en
 `Role::MODULOS`, protege sus rutas con `premium:<clave>` **y** `acceso:<clave>`, y

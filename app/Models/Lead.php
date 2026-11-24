@@ -163,6 +163,22 @@ class Lead extends Model
      *
      * @param  array<string, mixed>  $f
      */
+    /** Vale la pena llamarle si no contesta los correos (ver crm.llamadas). */
+    public function scopeParaLlamar($query)
+    {
+        $c = config('crm.llamadas');
+
+        return $query->whereNotNull('telefono')
+            ->whereIn('municipio', self::MUNICIPIOS_LOCALES)
+            ->whereIn('sector', $c['sectores'])
+            ->whereBetween('personal_min', [$c['personal_min'], $c['personal_max']]);
+    }
+
+    public function esParaLlamar(): bool
+    {
+        return self::whereKey($this->id)->paraLlamar()->exists();
+    }
+
     public function scopeFiltrar($query, array $f)
     {
         return $query

@@ -281,6 +281,21 @@ return [
     ],
 
     /*
+    | A quién vale la pena llamar cuando no contesta los correos: empresas
+    | locales medianas de giros donde decide el dueño. Al resto no se le agenda
+    | llamada. Las llamadas van en los días y horas libres para citas.
+    */
+    'llamadas' => [
+        'sectores' => ['Transporte', 'Comercio al por mayor', 'Construcción'],
+        'personal_min' => 31,
+        'personal_max' => 250,
+        'dias' => [2, 3, 5],          // martes, miércoles y viernes (ISO)
+        'horas' => ['11:00', '11:30', '12:00', '12:30'],
+        'por_semana' => 10,
+        'dias_habiles_despues' => 10, // tras el primer correo: ya salieron los 3
+    ],
+
+    /*
     | MCP del CRM por OAuth (Claude en la web, escritorio y celular). Sólo se
     | aceptan redirecciones a estos hosts por https, y a localhost por http.
     */

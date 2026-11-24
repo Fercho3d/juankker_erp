@@ -19,6 +19,8 @@ use Throwable;
  */
 class EnvioDeCorreos
 {
+    public const LLAMAR = 'Llamar si no contestó el correo';
+
     /**
      * Con `CRM_MAIL_*` el correo sale del buzón de la empresa; sin eso sale por
      * el mailer del sistema, a nombre del vendedor y con respuesta a su correo.
@@ -141,9 +143,12 @@ class EnvioDeCorreos
             'descripcion' => $borrador->asunto."\n\n".$borrador->cuerpo,
             'completada_at' => now(),
         ]);
-        $lead->update(['ultimo_contacto_at' => now()] + ($lead->proxima_accion_at ? [] : [
-            'proxima_accion' => 'Llamar si no contestó el correo',
-            'proxima_accion_at' => now()->addWeekdays(3)->setTime(10, 0),
+        // Sólo a quien vale la pena llamar se le agenda, y ya que salieron los 3
+        // correos: si no, se juntan cientos de llamadas vencidas.
+        $llamar = ! $lead->proxima_accion_at && $lead->esParaLlamar();
+        $lead->update(['ultimo_contacto_at' => now()] + (! $llamar ? [] : [
+            'proxima_accion' => self::LLAMAR,
+            'proxima_accion_at' => AgendaDeLlamadas::primerDiaDesde(now()->addWeekdays((int) config('crm.llamadas.dias_habiles_despues'))),
         ]));
         $borrador->update(['enviado_at' => now()]);
 
