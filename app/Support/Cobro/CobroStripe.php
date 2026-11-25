@@ -156,8 +156,9 @@ class CobroStripe
         if (! $org) {
             return null;
         }
-        // Una suscripción vieja (ya reemplazada por otra) no toca a la organización.
-        if ($org->stripe_subscription_id && $org->stripe_subscription_id !== $sub->id && ! in_array($sub->status, self::VIGENTES, true)) {
+        // Que termine una suscripción que no es la actual de la empresa (una vieja,
+        // o cuando el plan se asignó a mano) no le quita nada.
+        if ($org->stripe_subscription_id !== $sub->id && ! in_array($sub->status, self::VIGENTES, true)) {
             return $org;
         }
 

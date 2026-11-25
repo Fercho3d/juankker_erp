@@ -197,4 +197,13 @@ class StripeSuscripcionTest extends TestCase
 
         \Illuminate\Support\Facades\Mail::assertQueued(\App\Mail\SuscripcionActivadaMail::class, 1);
     }
+
+    public function test_cancelar_una_suscripcion_ajena_no_quita_un_plan_asignado_a_mano(): void
+    {
+        $this->org->forceFill(['plan' => 'profesional', 'subscription_status' => 'active', 'stripe_subscription_id' => null])->save();
+
+        $this->webhook('customer.subscription.deleted', $this->suscripcion(['id' => 'sub_prueba', 'status' => 'canceled']))->assertOk();
+
+        $this->assertSame('profesional', $this->org->refresh()->plan);
+    }
 }
