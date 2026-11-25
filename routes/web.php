@@ -83,6 +83,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/suscripcion/confirmar/{plan}', [SubscriptionController::class, 'confirm'])->name('subscription.confirm');
         Route::post('/suscripcion/cancelar', [SubscriptionController::class, 'cancel'])->name('subscription.cancel');
         Route::post('/suscripcion/reanudar', [SubscriptionController::class, 'resume'])->name('subscription.resume');
+        Route::post('/suscripcion/mantener', [SubscriptionController::class, 'mantener'])->name('subscription.mantener');
         Route::get('/suscripcion/pagado', [SubscriptionController::class, 'exito'])->name('subscription.exito');
         Route::post('/suscripcion/pagos', [SubscriptionController::class, 'portal'])->name('subscription.portal');
     });

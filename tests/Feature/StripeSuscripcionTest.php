@@ -206,4 +206,69 @@ class StripeSuscripcionTest extends TestCase
 
         $this->assertSame('profesional', $this->org->refresh()->plan);
     }
+
+    public function test_bajar_es_plan_mas_barato_o_de_anual_a_mensual(): void
+    {
+        $plan = fn ($k) => \App\Models\Plan::where('key', $k)->first();
+        $this->org->forceFill(['plan' => 'profesional', 'subscription_ciclo' => 'mensual'])->save();
+        $org = $this->org->refresh();
+
+        $this->assertTrue(CobroStripe::esBaja($org, $plan('basico'), 'mensual'));
+        $this->assertFalse(CobroStripe::esBaja($org, $plan('enterprise'), 'mensual'));
+        $this->assertFalse(CobroStripe::esBaja($org, $plan('profesional'), 'anual'));
+
+        $org->forceFill(['subscription_ciclo' => 'anual'])->save();
+        $this->assertTrue(CobroStripe::esBaja($org->refresh(), $plan('profesional'), 'mensual'));
+        $this->assertFalse(CobroStripe::esBaja($org, $plan('enterprise'), 'mensual')); // subir de plan entra hoy
+    }
+
+    public function test_un_cambio_programado_conserva_el_plan_hasta_la_renovacion(): void
+    {
+        $this->webhook('customer.subscription.updated', $this->suscripcion())->assertOk();
+        $this->org->refresh()->forceFill(['plan_siguiente' => 'basico', 'ciclo_siguiente' => 'mensual'])->save();
+
+        // Ya con la programación, antes de renovar: sigue en Profesional
+        $this->webhook('customer.subscription.updated', $this->suscripcion(['schedule' => 'sub_sched_1']))->assertOk();
+        $org = $this->org->refresh();
+        $this->assertSame('profesional', $org->plan);
+        $this->assertSame('basico', $org->plan_siguiente);
+
+        // Renovación: la fase nueva pone su metadata y entra el plan Básico
+        $this->webhook('customer.subscription.updated', $this->suscripcion(['schedule' => 'sub_sched_1', 'metadata' => ['plan' => 'basico'],
+            'items' => ['data' => [['current_period_end' => now()->addMonths(2)->timestamp]]]]))->assertOk();
+        $org = $this->org->refresh();
+        $this->assertSame('basico', $org->plan);
+        $this->assertNull($org->plan_siguiente);
+        $this->assertSame(5, (int) $org->max_users);
+    }
+
+    public function test_sin_programacion_se_olvida_el_cambio_pendiente(): void
+    {
+        $this->webhook('customer.subscription.updated', $this->suscripcion())->assertOk();
+        $this->org->refresh()->forceFill(['plan_siguiente' => 'basico', 'ciclo_siguiente' => 'mensual'])->save();
+
+        $this->webhook('customer.subscription.updated', $this->suscripcion())->assertOk(); // sin schedule
+
+        $this->assertNull($this->org->refresh()->plan_siguiente);
+        $this->assertSame('profesional', $this->org->plan);
+    }
+
+    public function test_bajar_de_plan_avisa_la_fecha_y_se_puede_mantener(): void
+    {
+        $this->org->forceFill(['plan' => 'profesional', 'subscription_status' => 'active', 'stripe_subscription_id' => 'sub_1',
+            'subscription_ends_at' => now()->addDays(20)])->save();
+        $this->mock(CobroStripe::class, function ($m) {
+            $m->shouldReceive('configurado')->andReturn(true);
+            $m->shouldReceive('cambiarPlan')->once()->andReturnUsing(fn ($org) => $org->forceFill(['plan_siguiente' => 'basico', 'ciclo_siguiente' => 'mensual'])->save());
+            $m->shouldReceive('mantenerPlan')->once()->andReturnUsing(fn ($org) => $org->forceFill(['plan_siguiente' => null])->save());
+        });
+
+        $this->actingAs($this->user)->get(route('subscription.upgrade', 'basico'))->assertSee(__('Conservas tu plan actual hasta tu renovación del :fecha; desde ese día pasas a este plan y pagas su precio.', ['fecha' => now()->addDays(20)->format('d/m/Y')]));
+        $this->actingAs($this->user)->post(route('subscription.confirm', 'basico'), ['ciclo' => 'mensual'])->assertSessionHas('status');
+        $this->assertSame('profesional', $this->org->refresh()->plan);
+        $this->actingAs($this->user)->get(route('subscription.index'))->assertSee(__('Mantener mi plan actual'));
+
+        $this->actingAs($this->user)->post(route('subscription.mantener'))->assertSessionHasNoErrors();
+        $this->assertNull($this->org->refresh()->plan_siguiente);
+    }
 }

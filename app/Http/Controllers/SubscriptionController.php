@@ -34,7 +34,10 @@ class SubscriptionController extends Controller
         $plan = Plan::where('key', $planKey)->where('activo', true)->firstOrFail();
         $montos = collect(CobroStripe::CICLOS)->mapWithKeys(fn ($_, $ciclo) => [$ciclo => CobroStripe::montos($plan, $ciclo)]);
 
-        return view('subscription.upgrade', ['plan' => $plan, 'montos' => $montos, 'org' => Auth::user()->organization]);
+        $org = Auth::user()->organization;
+
+        return view('subscription.upgrade', ['plan' => $plan, 'montos' => $montos, 'org' => $org,
+            'baja' => $org->stripe_subscription_id && (float) $plan->price < (float) ($org->planModel?->price ?? 0)]);
     }
 
     public function confirm(Request $request, string $planKey)
@@ -56,8 +59,11 @@ class SubscriptionController extends Controller
         try {
             if ($org->stripe_subscription_id) {
                 $this->stripe->cambiarPlan($org, $plan, $ciclo);
+                $org->refresh();
 
-                return redirect()->route('subscription.index')->with('status', __('Tu plan cambió a :plan.', ['plan' => __($plan->name)]));
+                return redirect()->route('subscription.index')->with('status', $org->plan_siguiente
+                    ? __('Listo: el :fecha pasarás a :plan. Hasta entonces conservas tu plan actual.', ['plan' => __($plan->name), 'fecha' => $org->subscription_ends_at?->format('d/m/Y')])
+                    : __('Tu plan cambió a :plan.', ['plan' => __($plan->name)]));
             }
 
             return redirect()->away($this->stripe->checkout($org, $plan, $ciclo, Auth::user()));
@@ -103,6 +109,23 @@ class SubscriptionController extends Controller
 
             return back()->withErrors(['pago' => __('No pudimos abrir el portal de pagos. Intenta de nuevo en unos minutos.')]);
         }
+    }
+
+    /** Se arrepiente de un cambio a un plan menor ya programado. */
+    public function mantener()
+    {
+        $org = Auth::user()->organization;
+        abort_unless($org->plan_siguiente && $org->stripe_subscription_id && $this->stripe->configurado(), 404);
+
+        try {
+            $this->stripe->mantenerPlan($org);
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['pago' => __('No pudimos conectar con el sistema de pagos. Intenta de nuevo en unos minutos.')]);
+        }
+
+        return back()->with('status', __('Conservas tu plan :plan y se renovará igual.', ['plan' => __($org->planModel?->name ?? $org->plan)]));
     }
 
     public function cancel()

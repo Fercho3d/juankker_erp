@@ -102,22 +102,102 @@ class CobroStripe
     }
 
     /**
-     * Cambia el plan de una suscripción que ya existe. Al subir se cobra de
-     * inmediato la diferencia proporcional; al bajar, el precio nuevo aplica
-     * desde la siguiente renovación.
+     * Bajar es ir a un plan más barato, o del mismo plan pasar de anual a
+     * mensual: ya pagó el periodo, así que conserva lo que tiene hasta renovar.
+     */
+    public static function esBaja(Organization $org, Plan $plan, string $ciclo): bool
+    {
+        $actual = $org->planModel;
+
+        return $actual && ((float) $plan->price < (float) $actual->price
+            || ($plan->key === $actual->key && $org->subscription_ciclo === 'anual' && $ciclo === 'mensual'));
+    }
+
+    /**
+     * Cambia el plan de una suscripción que ya existe. Al subir, Stripe
+     * descuenta lo no usado del plan actual y cobra hoy la diferencia por los
+     * días que faltan. Al bajar, el cambio se programa para la renovación.
      */
     public function cambiarPlan(Organization $org, Plan $plan, string $ciclo): void
     {
         $actual = $this->suscripcion($org->stripe_subscription_id);
-        $sube = (float) $plan->price >= (float) ($org->planModel?->price ?? 0);
+        $this->liberarProgramacion($actual); // un cambio pendiente se reemplaza por éste
+
+        if (self::esBaja($org, $plan, $ciclo)) {
+            $this->programarCambio($org, $actual, $plan, $ciclo);
+
+            return;
+        }
 
         $nueva = $this->cliente()->subscriptions->update($actual->id, [
             'items' => [['id' => $actual->items->data[0]->id, 'price_data' => $this->precio($plan, $ciclo)]],
-            'proration_behavior' => $sube ? 'always_invoice' : 'none',
+            'proration_behavior' => 'always_invoice',
             'cancel_at_period_end' => false,
             'metadata' => $this->datos($org, $plan, $ciclo),
         ]);
         $this->sincronizar($nueva);
+    }
+
+    /**
+     * Programación de Stripe en dos fases: hasta la renovación, el plan y el
+     * precio de hoy; desde la renovación, el plan nuevo. La metadata de cada
+     * fase pasa a la suscripción al entrar, y con ella `sincronizar()` aplica
+     * el plan ese día.
+     */
+    private function programarCambio(Organization $org, StripeObject $actual, Plan $plan, string $ciclo): void
+    {
+        $item = $actual->items->data[0];
+        $programacion = $this->cliente()->subscriptionSchedules->create(['from_subscription' => $actual->id]);
+
+        $this->cliente()->subscriptionSchedules->update($programacion->id, [
+            'end_behavior' => 'release',
+            'proration_behavior' => 'none',
+            'phases' => [
+                [
+                    'items' => [['price' => $item->price->id, 'quantity' => 1]],
+                    'start_date' => $programacion->phases[0]->start_date,
+                    'end_date' => $item->current_period_end,
+                    'metadata' => $actual->metadata->toArray(),
+                ],
+                [
+                    'items' => [['price_data' => $this->precioProgramado($plan, $ciclo), 'quantity' => 1]],
+                    'duration' => ['interval' => self::CICLOS[$ciclo], 'interval_count' => 1],
+                    'metadata' => $this->datos($org, $plan, $ciclo),
+                ],
+            ],
+        ]);
+
+        $org->forceFill(['plan_siguiente' => $plan->key, 'ciclo_siguiente' => $ciclo, 'cancel_at_period_end' => false])->save();
+    }
+
+    /** En una programación el precio va sobre un producto que ya exista: uno por plan y ciclo. */
+    private function precioProgramado(Plan $plan, string $ciclo): array
+    {
+        $precio = $this->precio($plan, $ciclo);
+        $modo = str_contains((string) config('services.stripe.secret'), '_test_') ? 'prueba' : 'real';
+        $precio['product'] = Cache::rememberForever("stripe-producto:{$modo}:{$plan->key}:{$ciclo}",
+            fn () => $this->cliente()->products->create([
+                'name' => $precio['product_data']['name'],
+                'metadata' => ['plan' => $plan->key, 'ciclo' => $ciclo],
+            ])->id);
+        unset($precio['product_data']);
+
+        return $precio;
+    }
+
+    /** Suelta la programación pendiente: la suscripción sigue como está hoy. */
+    private function liberarProgramacion(StripeObject $sub): void
+    {
+        if ($id = is_string($sub->schedule ?? null) ? $sub->schedule : ($sub->schedule->id ?? null)) {
+            $this->cliente()->subscriptionSchedules->release($id);
+        }
+    }
+
+    /** Se arrepiente de bajar de plan: conserva el actual y se renueva igual. */
+    public function mantenerPlan(Organization $org): void
+    {
+        $this->liberarProgramacion($this->suscripcion($org->stripe_subscription_id));
+        $org->forceFill(['plan_siguiente' => null, 'ciclo_siguiente' => null])->save();
     }
 
     public function suscripcion(string $id): StripeObject
@@ -143,6 +223,9 @@ class CobroStripe
     /** Cancela al final del periodo ya pagado (o lo deshace). */
     public function cancelarAlFinal(Organization $org, bool $cancelar = true): void
     {
+        // Una suscripción con programación no acepta cancelarse: se suelta primero.
+        $this->liberarProgramacion($this->suscripcion($org->stripe_subscription_id));
+        $org->forceFill(['plan_siguiente' => null, 'ciclo_siguiente' => null])->save();
         $this->sincronizar($this->cliente()->subscriptions->update($org->stripe_subscription_id, ['cancel_at_period_end' => $cancelar]));
     }
 
@@ -177,6 +260,11 @@ class CobroStripe
                 'subscription_ciclo' => $sub->metadata->ciclo ?? $org->subscription_ciclo,
                 'cancel_at_period_end' => (bool) ($sub->cancel_at_period_end ?? false),
             ])->save();
+            // El cambio programado ya entró, o ya no hay programación que lo haga.
+            $entro = $org->plan === $org->plan_siguiente && $org->subscription_ciclo === $org->ciclo_siguiente;
+            if ($org->plan_siguiente && ($entro || empty($sub->schedule))) {
+                $org->forceFill(['plan_siguiente' => null, 'ciclo_siguiente' => null])->save();
+            }
             if ($nueva) {
                 $this->avisarActivacion($org, $sub->id);
             }
@@ -190,6 +278,8 @@ class CobroStripe
                 'subscription_ends_at' => null,
                 'subscription_ciclo' => null,
                 'cancel_at_period_end' => false,
+                'plan_siguiente' => null,
+                'ciclo_siguiente' => null,
             ])->save();
             AuditLog::record('suscripcion_terminada', $org);
         }

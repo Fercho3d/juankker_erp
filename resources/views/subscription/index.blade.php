@@ -40,6 +40,15 @@
         @if($org->subscription_status === 'past_due')
             <p class="text-sm text-amber-700 mt-4">{{ __('No se pudo cobrar tu última renovación. Actualiza tu tarjeta para no perder el acceso; mientras, seguimos reintentando el cobro.') }}</p>
         @endif
+        @if($org->plan_siguiente)
+            @php($siguiente = \App\Models\Plan::where('key', $org->plan_siguiente)->value('name') ?? $org->plan_siguiente)
+            <div class="mt-4 flex flex-wrap items-center gap-3">
+                <p class="text-sm text-gray-600 m-0">{{ __('El :fecha tu plan cambiará a :plan (:ciclo). Hasta entonces conservas el actual.', ['fecha' => $org->subscription_ends_at?->format('d/m/Y'), 'plan' => __($siguiente), 'ciclo' => $org->ciclo_siguiente === 'anual' ? __('anual') : __('mensual')]) }}</p>
+                <form method="POST" action="{{ route('subscription.mantener') }}">@csrf
+                    <button class="px-3 py-1.5 text-sm font-semibold rounded-lg bg-gray-900 text-white hover:bg-gray-800 border-0 cursor-pointer">{{ __('Mantener mi plan actual') }}</button>
+                </form>
+            </div>
+        @endif
         @if($org->cancel_at_period_end)
             <div class="mt-4 flex flex-wrap items-center gap-3">
                 <p class="text-sm text-gray-600 m-0">{{ __('Tu suscripción no se renovará: al terminar el periodo pasarás al plan gratuito.') }}</p>
