@@ -425,6 +425,13 @@ return [
     | locales medianas de giros donde decide el dueño. Al resto no se le agenda
     | llamada. Las llamadas van en los días y horas libres para citas.
     */
+    // Tarjeta de servicios al estilo del flyer (ERP, IA, ciberseguridad) al final
+    // del primer correo, en HTML. Apagada sale sólo en las pruebas.
+    'tarjeta' => [
+        'activa' => (bool) env('CRM_TARJETA', false),
+        'sin' => ['pagina_web'],
+    ],
+
     'llamadas' => [
         // Apagado: por ahora todo es por correo y sólo se llama a quien ya
         // confirmó una reunión (eso se agenda a mano).

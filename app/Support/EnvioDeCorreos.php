@@ -86,8 +86,13 @@ class EnvioDeCorreos
         $remitente = self::remitente($usuario);
         $nombre = $propio ? config('services.crm_envio.nombre') : $usuario->name;
 
+        // Con la tarjeta de servicios sale también en HTML; el texto plano va igual.
+        $vista = self::conTarjeta($borrador, $definitivo)
+            ? ['html' => 'emails.prospecto', 'raw' => $borrador->cuerpo]
+            : ['raw' => $borrador->cuerpo];
+
         try {
-            self::mailer($usuario)->raw($borrador->cuerpo, function ($m) use ($borrador, $para, $definitivo, $remitente, $nombre, $usuario, $propio) {
+            self::mailer($usuario)->send($vista, ['texto' => $borrador->cuerpo, 'tarjeta' => true], function ($m) use ($borrador, $para, $definitivo, $remitente, $nombre, $usuario, $propio) {
                 $borrador->message_id = SeguimientoDeProspectos::encabezadosDeHilo($m, $borrador, $remitente);
                 $m->from($remitente, $nombre)
                     ->replyTo($propio ? $remitente : $usuario->email, $nombre)
@@ -105,6 +110,20 @@ class EnvioDeCorreos
         }
 
         return true;
+    }
+
+    /**
+     * La tarjeta de servicios (estilo flyer) va sólo en el primer correo y no en
+     * las campañas de `crm.tarjeta.sin`. Apagada (`CRM_TARJETA`), sólo sale en
+     * las pruebas, para poder verla antes de encenderla.
+     */
+    public static function conTarjeta(CrmBorrador $borrador, bool $definitivo): bool
+    {
+        $primero = (int) ($borrador->toque ?: 1) === 1;
+        $campana = $borrador->campana ?: 'software';
+
+        return $primero && ! in_array($campana, config('crm.tarjeta.sin', []), true)
+            && (! $definitivo || config('crm.tarjeta.activa'));
     }
 
     /**
