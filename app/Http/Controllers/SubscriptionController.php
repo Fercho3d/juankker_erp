@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\SuscripcionActivadaMail;
 use App\Models\AuditLog;
 use App\Models\Plan;
 use App\Support\Cobro\CobroStripe;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
@@ -78,14 +76,9 @@ class SubscriptionController extends Controller
         try {
             $sesion = $this->stripe->sesion((string) $request->query('session_id'));
             if ((string) $sesion->client_reference_id === (string) $org->id && $sesion->status === 'complete' && $sesion->subscription) {
-                $antes = $org->subscription_status;
+                // El correo de bienvenida lo manda sincronizar(), una sola vez.
                 $this->stripe->sincronizar($this->stripe->suscripcion($sesion->subscription));
                 $org->refresh();
-                if ($antes !== 'active' && $org->subscription_status === 'active') {
-                    AuditLog::record('suscripcion_activada', $org);
-                    rescue(fn () => Mail::to($org->owner->email ?? Auth::user()->email)
-                        ->send(new SuscripcionActivadaMail($org, $org->planModel)), null, false);
-                }
 
                 return redirect()->route('subscription.index')
                     ->with('status', __('¡Listo! Tu plan :plan está activo.', ['plan' => __($org->planModel?->name ?? $org->plan)]));

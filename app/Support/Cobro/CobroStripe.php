@@ -2,11 +2,14 @@
 
 namespace App\Support\Cobro;
 
+use App\Mail\SuscripcionActivadaMail;
 use App\Models\AuditLog;
 use App\Models\Organization;
 use App\Models\Plan;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
 use Stripe\StripeClient;
 use Stripe\StripeObject;
 
@@ -159,6 +162,7 @@ class CobroStripe
         }
 
         if (in_array($sub->status, self::VIGENTES, true)) {
+            $nueva = $org->stripe_subscription_id !== $sub->id;
             $plan = Plan::where('key', $sub->metadata->plan ?? $org->plan)->first();
             if ($plan && $plan->key !== $org->plan) {
                 $org->applyPlan($plan);
@@ -172,6 +176,9 @@ class CobroStripe
                 'subscription_ciclo' => $sub->metadata->ciclo ?? $org->subscription_ciclo,
                 'cancel_at_period_end' => (bool) ($sub->cancel_at_period_end ?? false),
             ])->save();
+            if ($nueva) {
+                $this->avisarActivacion($org, $sub->id);
+            }
         } elseif (in_array($sub->status, ['canceled', 'unpaid', 'incomplete_expired'], true)) {
             if ($gratis = Plan::where('key', 'gratis')->first()) {
                 $org->applyPlan($gratis);
@@ -187,6 +194,24 @@ class CobroStripe
         }
 
         return $org;
+    }
+
+    /**
+     * Correo de bienvenida al plan, una sola vez por suscripción: el webhook y
+     * el regreso del Checkout llegan casi al mismo tiempo y cualquiera puede ser
+     * el primero.
+     */
+    private function avisarActivacion(Organization $org, string $suscripcion): void
+    {
+        if (! Cache::add('suscripcion-avisada:'.$suscripcion, true, now()->addDays(2))) {
+            return;
+        }
+        AuditLog::record('suscripcion_activada', $org);
+        // El dueño; las empresas de antes sin dueño registrado, a su primer usuario.
+        $para = $org->owner?->email ?? $org->users()->orderBy('id')->value('email');
+        if ($para && $org->planModel) {
+            rescue(fn () => Mail::to($para)->send(new SuscripcionActivadaMail($org, $org->planModel)), null, false);
+        }
     }
 
     private function organizacionDe(StripeObject $sub): ?Organization

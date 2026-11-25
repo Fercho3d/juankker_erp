@@ -186,4 +186,15 @@ class StripeSuscripcionTest extends TestCase
         $this->actingAs($this->user)->get(route('subscription.upgrade', 'basico'))->assertOk()
             ->assertSee(__('Pagar con tarjeta'))->assertSee(__('2 meses gratis'))->assertSee(number_format(499 * 1.16, 2));
     }
+
+    public function test_el_correo_de_bienvenida_sale_una_vez_aunque_lleguen_webhook_y_regreso(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+
+        $this->webhook('customer.subscription.created', $this->suscripcion(['id' => 'sub_correo']))->assertOk();
+        $this->webhook('customer.subscription.updated', $this->suscripcion(['id' => 'sub_correo']))->assertOk();
+        app(CobroStripe::class)->sincronizar(StripeObject::constructFrom($this->suscripcion(['id' => 'sub_correo'])));
+
+        \Illuminate\Support\Facades\Mail::assertQueued(\App\Mail\SuscripcionActivadaMail::class, 1);
+    }
 }
