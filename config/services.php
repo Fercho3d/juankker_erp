@@ -37,6 +37,15 @@ return [
         'correos_por_dia' => env('IA_CORREOS_POR_DIA', 10),
     ],
 
+    // Asistente de WhatsApp (API Cloud de Meta + Claude). Cada empresa guarda su
+    // número y sus llaves en `whatsapp_cuentas`; aquí sólo va lo común.
+    'whatsapp' => [
+        'graph' => env('WHATSAPP_GRAPH_VERSION', 'v23.0'),
+        'modelo' => env('WHATSAPP_IA_MODEL', 'claude-opus-5-5'),
+        'por_cliente' => env('WHATSAPP_RESPUESTAS_POR_CLIENTE', 40),
+        'por_empresa' => env('WHATSAPP_RESPUESTAS_POR_EMPRESA', 400),
+    ],
+
     // Envío a prospectos desde el ERP con el mailer `prospeccion`. Ese buzón es
     // de una sola empresa, así que sólo esa organización puede usarlo.
     'crm_envio' => [

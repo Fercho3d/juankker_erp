@@ -66,3 +66,10 @@ Route::middleware('throttle:20,1')->prefix('oauth')->name('oauth.')->group(funct
     Route::post('register', [\App\Http\Controllers\OAuthController::class, 'registrar'])->name('registrar');
     Route::post('token', [\App\Http\Controllers\OAuthController::class, 'token'])->name('token');
 });
+
+// Webhook de WhatsApp (API Cloud de Meta). Sin sesión: lo autentica la firma
+// de cada mensaje con el secreto de la app de la cuenta.
+Route::middleware('throttle:240,1')->prefix('whatsapp')->group(function () {
+    Route::get('webhook', [\App\Http\Controllers\WhatsAppWebhookController::class, 'verificar']);
+    Route::post('webhook', [\App\Http\Controllers\WhatsAppWebhookController::class, 'recibir'])->name('api.whatsapp.webhook');
+});

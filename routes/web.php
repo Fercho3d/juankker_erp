@@ -119,6 +119,10 @@ Route::middleware('auth')->group(function () {
         Route::post('leads/{lead}/convertir', [LeadController::class, 'convertir'])->whereNumber('lead')->name('leads.convertir');
         Route::post('leads/{lead}/descartar', [LeadController::class, 'descartar'])->whereNumber('lead')->name('leads.descartar');
         Route::get('correos', [CrmCorreoController::class, 'index'])->name('correos');
+        Route::get('whatsapp', [\App\Http\Controllers\WhatsAppController::class, 'edit'])->name('whatsapp');
+        Route::put('whatsapp', [\App\Http\Controllers\WhatsAppController::class, 'update'])->name('whatsapp.update');
+        Route::post('whatsapp/probar', [\App\Http\Controllers\WhatsAppController::class, 'probar'])->name('whatsapp.probar');
+        Route::delete('whatsapp/probar', [\App\Http\Controllers\WhatsAppController::class, 'reiniciar'])->name('whatsapp.reiniciar');
         Route::get('respuestas', [CrmRespuestaController::class, 'index'])->name('respuestas');
         Route::get('respuestas/nuevas', [CrmRespuestaController::class, 'nuevas'])->name('respuestas.nuevas');
         Route::post('correos/{borrador}/prueba', [CrmCorreoController::class, 'prueba'])->whereNumber('borrador')->name('correos.prueba');

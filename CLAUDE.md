@@ -86,6 +86,16 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   Ambos comparten el tope `CRM_ENVIOS_POR_DIA` y mandan un resumen al buzón
   de la empresa; no se manda copia de cada correo (gasta cupo), el texto
   completo queda en la bitácora del prospecto. `--simular` no manda nada.
+- **WhatsApp con IA** (`/crm/whatsapp`): asistente que contesta el WhatsApp de
+  cada empresa con Claude (`App\Support\WhatsApp\Asistente`, modelo en
+  `services.whatsapp.modelo`). Sabe lo que la empresa escribió de su negocio y,
+  si tiene productos, busca precios y existencias; `pasar_a_persona` lo pausa,
+  deja al cliente como lead (origen WhatsApp) y avisa por correo. Webhook
+  `/api/whatsapp/webhook` (API Cloud de Meta): cada mensaje se enruta por
+  `phone_number_id` y se acepta sólo con la firma del secreto de esa cuenta;
+  token y secreto van cifrados en `whatsapp_cuentas`. La pantalla trae un
+  simulador (conversación `prueba:<usuario>`) que no manda nada a Meta. Topes
+  diarios por cliente y por empresa en `services.whatsapp`.
 - **Llamadas:** apagadas por decisión comercial (`crm.llamadas.activas`, env
   `CRM_LLAMADAS`): todo va por correo y sólo se llama a quien ya confirmó una
   reunión, agendado a mano. Encendidas, al primer correo sólo se agenda "Llamar si no contestó el
