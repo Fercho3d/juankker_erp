@@ -54,6 +54,8 @@ return [
 
                 Desarrollamos sistemas que concentran :lista en un solo lugar, ya sea partiendo de un ERP que tenemos en producción o construyéndolos a la medida de su forma de trabajar. La idea es automatizar su operación para que el equipo deje de capturar lo mismo dos veces.
 
+                Además, lo potenciamos con inteligencia artificial: un asistente al que su equipo le pregunta por escrito («¿qué pedidos faltan de facturar?») y contesta con los datos del sistema, y un chatbot de WhatsApp que atiende a sus clientes a cualquier hora.
+
                 :atencion
 
                 Me gustaría agendar una reunión breve, en sus oficinas o en línea, para conocer cómo trabajan hoy y ver en qué les podemos ayudar.
@@ -174,6 +176,8 @@ return [
 
                 Lo adaptamos a su forma de trabajar, sin que tengan que cambiar todo de golpe.
 
+                Además, lo potenciamos con inteligencia artificial: un asistente al que su equipo le pregunta por escrito («¿qué viajes faltan de facturar?») y contesta con los datos del sistema, y un chatbot de WhatsApp que atiende a sus clientes a cualquier hora.
+
                 :atencion
 
                 ¿Les parece una reunión breve, en sus oficinas o en línea, para enseñarles cómo funciona con un viaje de ejemplo?
@@ -235,6 +239,8 @@ return [
                 - Un portal donde sus clientes y proveedores consultan lo suyo
 
                 Lo adaptamos a su forma de trabajar, sin que tengan que cambiar todo de golpe.
+
+                Además, lo potenciamos con inteligencia artificial: un asistente al que su equipo le pregunta por escrito («¿qué embarques siguen sin cobrar?») y contesta con los datos del sistema, y un chatbot de WhatsApp que atiende a sus clientes a cualquier hora.
 
                 :atencion
 
