@@ -8,6 +8,7 @@ use App\Mail\PruebaActivadaMail;
 use App\Models\AuditLog;
 use App\Models\Invitation;
 use App\Models\Organization;
+use App\Models\Plan;
 use App\Models\User;
 use App\Rules\Turnstile;
 use App\Support\LoginThrottle;
@@ -119,15 +120,22 @@ class AuthController extends Controller
         Mail::to($email)->send(new CodigoVerificacionMail($code));
     }
 
-    private function createAccount(array $pending, string $environment = 'produccion', string $plan = 'gratis'): User
+    /**
+     * La prueba de 30 días es con el plan completo (`Organization::PLAN_PRUEBA`),
+     * con sus módulos y límites; al vencer, la empresa elige pagar o quedarse
+     * en el gratuito. Una invitación puede traer su propio plan.
+     */
+    private function createAccount(array $pending, string $environment = 'produccion', ?string $plan = null): User
     {
-        $organization = Organization::create([
+        $planPrueba = Plan::where('key', $plan ?: Organization::PLAN_PRUEBA)->first() ?? Plan::where('key', 'gratis')->first();
+        $organization = new Organization([
             'name' => $pending['organization_name'],
-            'plan' => $plan,
             'subscription_status' => 'trial',
             'trial_ends_at' => now()->addDays(Organization::TRIAL_DAYS),
             'environment' => $environment,
         ]);
+        $organization->applyPlan($planPrueba);
+        $organization->save();
 
         $user = User::create([
             'name' => $pending['name'],

@@ -70,7 +70,7 @@
     <p class="text-sm text-gray-500 mb-4">{{ __('Precios en pesos mexicanos más IVA. Pago anual: dos meses gratis.') }}</p>
     <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
         @foreach($plans as $plan)
-            @php($actual = $org->plan === $plan->key)
+            @php($actual = $org->plan === $plan->key && ! $org->inTrial())
             <div class="bg-white rounded-2xl border {{ $actual ? 'border-blue-500 ring-1 ring-blue-500' : 'border-gray-200' }} shadow-sm p-5 flex flex-col">
                 <h3 class="font-bold text-gray-900">{{ __($plan->name) }}</h3>
                 <div class="my-2">
@@ -89,7 +89,7 @@
                             <button class="w-full py-2 rounded-xl border border-gray-300 text-gray-800 text-sm font-semibold hover:border-gray-500 bg-white cursor-pointer">{{ __('Pasar al gratuito') }}</button>
                         </form>
                     @else
-                        <a href="{{ route('subscription.upgrade', $plan->key) }}" class="block text-center w-full py-2 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800 no-underline">{{ $org->esPremium() ? __('Cambiar a este') : __('Contratar') }}</a>
+                        <a href="{{ route('subscription.upgrade', $plan->key) }}" class="block text-center w-full py-2 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800 no-underline">{{ $org->esPremium() && ! $org->inTrial() ? __('Cambiar a este') : __('Contratar') }}</a>
                     @endif
                 </div>
             </div>

@@ -11,6 +11,9 @@ class Organization extends Model
 
     const TRIAL_DAYS = 30;
 
+    /** Plan con el que se prueba el ERP al registrarse. */
+    const PLAN_PRUEBA = 'profesional';
+
     protected $fillable = [
         'name', 'owner_id', 'plan', 'subscription_status',
         'trial_ends_at', 'subscription_ends_at',
