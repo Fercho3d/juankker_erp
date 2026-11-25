@@ -36,7 +36,7 @@
         </form>
         <p class="text-xs text-gray-500 text-center mt-3">
             {{ $org->stripe_subscription_id
-                ? __('Si subes de plan se cobra hoy la diferencia proporcional; si bajas, el nuevo precio aplica en tu siguiente renovación.')
+                ? __('Si subes de plan, te descontamos lo que no usaste de tu plan actual y hoy sólo pagas la diferencia por los días que faltan. Tu fecha de renovación no cambia.')
                 : __('Pago seguro con Stripe. Se renueva solo y puedes cancelar cuando quieras.') }}
         </p>
         <a href="{{ route('subscription.index') }}" class="block text-center text-sm text-gray-500 mt-4 hover:underline">{{ __('Volver') }}</a>

@@ -864,7 +864,6 @@
     "Precios en pesos mexicanos más IVA. Pago anual: dos meses gratis.": "Prices in Mexican pesos plus VAT. Yearly billing: two months free.",
     "Se abre el portal seguro de Stripe.": "Opens Stripe's secure portal.",
     "Seguir con mi plan": "Keep my plan",
-    "Si subes de plan se cobra hoy la diferencia proporcional; si bajas, el nuevo precio aplica en tu siguiente renovación.": "If you upgrade, the prorated difference is charged today; if you downgrade, the new price applies at your next renewal.",
     "Tarjeta, facturas y pagos": "Card, invoices and payments",
     "Termina": "Ends",
     "Tu plan cambió a :plan.": "Your plan changed to :plan.",
@@ -874,5 +873,6 @@
     "al año": "per year",
     "al mes": "per month",
     "¡Listo! Tu plan :plan está activo.": "Done! Your :plan plan is active.",
-    "¿Pasar al plan gratuito? Si pagaste un periodo, lo conservas hasta que termine.": "Switch to the free plan? If you paid for a period, you keep it until it ends."
+    "¿Pasar al plan gratuito? Si pagaste un periodo, lo conservas hasta que termine.": "Switch to the free plan? If you paid for a period, you keep it until it ends.",
+    "Si subes de plan, te descontamos lo que no usaste de tu plan actual y hoy sólo pagas la diferencia por los días que faltan. Tu fecha de renovación no cambia.": "If you upgrade, we credit what you didn't use of your current plan and today you only pay the difference for the remaining days. Your renewal date stays the same."
 }
