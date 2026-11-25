@@ -47,6 +47,11 @@ Route::put('/preferencias/idioma', [PreferenceController::class, 'locale'])->nam
 Route::get('/precios', [PricingController::class, 'index'])->name('pricing');
 Route::post('/beta', [BetaRequestController::class, 'store'])->name('beta.store');
 
+// Páginas legales (Stripe las pide para activar los cobros; la LFPDPPP, el aviso).
+Route::view('/terminos', 'legal.terminos')->name('legal.terminos');
+Route::view('/privacidad', 'legal.privacidad')->name('legal.privacidad');
+Route::view('/cancelaciones', 'legal.cancelaciones')->name('legal.cancelaciones');
+
 Route::middleware('guest')->group(function () {
     Route::get('/unirse/{token}', [TeamInvitationController::class, 'show'])->name('team.join');
     Route::post('/unirse/{token}', [TeamInvitationController::class, 'accept'])->name('team.join.accept');

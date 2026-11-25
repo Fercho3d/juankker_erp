@@ -43,6 +43,10 @@
             </div>
             @include('partials.turnstile')
             <button class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 transition">{{ __('Crear cuenta gratis') }}</button>
+            <p class="text-xs text-gray-500 text-center">{!! __('Al crear tu cuenta aceptas los :terminos y el :aviso.', [
+                'terminos' => '<a href="'.route('legal.terminos').'" class="underline" target="_blank">'.e(__('Términos y condiciones')).'</a>',
+                'aviso' => '<a href="'.route('legal.privacidad').'" class="underline" target="_blank">'.e(__('Aviso de privacidad')).'</a>',
+            ]) !!}</p>
         </form>
 
         <p class="text-sm text-gray-500 mt-6 text-center">{{ __('¿Ya tienes cuenta?') }}

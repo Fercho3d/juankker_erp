@@ -52,4 +52,9 @@
         @endforeach
     </div>
 </div>
+<p class="text-center text-xs text-gray-500 py-8">
+    <a href="{{ route('legal.terminos') }}" class="hover:underline">{{ __('Términos y condiciones') }}</a> ·
+    <a href="{{ route('legal.privacidad') }}" class="hover:underline">{{ __('Aviso de privacidad') }}</a> ·
+    <a href="{{ route('legal.cancelaciones') }}" class="hover:underline">{{ __('Cancelaciones y reembolsos') }}</a>
+</p>
 @endsection

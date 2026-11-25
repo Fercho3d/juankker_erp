@@ -881,5 +881,11 @@
     "anual": "yearly",
     "mensual": "monthly",
     "Mantener mi plan actual": "Keep my current plan",
-    "Conservas tu plan actual hasta tu renovación del :fecha; desde ese día pasas a este plan y pagas su precio.": "You keep your current plan until your renewal on :fecha; from that day you move to this plan and pay its price."
+    "Conservas tu plan actual hasta tu renovación del :fecha; desde ese día pasas a este plan y pagas su precio.": "You keep your current plan until your renewal on :fecha; from that day you move to this plan and pay its price.",
+    "Términos y condiciones": "Terms and conditions",
+    "Aviso de privacidad": "Privacy notice",
+    "Cancelaciones y reembolsos": "Cancellations and refunds",
+    "Última actualización: :fecha": "Last updated: :fecha",
+    "Tel. :tel": "Phone :tel",
+    "Al crear tu cuenta aceptas los :terminos y el :aviso.": "By creating your account you accept the :terminos and the :aviso."
 }

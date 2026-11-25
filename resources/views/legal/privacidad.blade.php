@@ -1,0 +1,47 @@
+@extends('legal._pagina')
+@section('titulo', 'Aviso de privacidad')
+
+@section('texto')
+@php($n = config('legal.nombre_comercial'))
+<p>Conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP), {{ config('legal.responsable') }}, con nombre comercial {{ $n }} y domicilio en {{ config('legal.domicilio') }}, es responsable del tratamiento de los datos personales que se describen en este aviso.</p>
+
+<h2>1. Datos que recabamos</h2>
+<ul>
+    <li><b>De contacto y cuenta:</b> nombre, correo electrónico, teléfono, nombre de la empresa y contraseña (guardada cifrada).</li>
+    <li><b>De facturación:</b> RFC, razón social, régimen fiscal, domicilio fiscal y uso de CFDI, cuando se solicita factura.</li>
+    <li><b>De pago:</b> los procesa Stripe. {{ $n }} sólo recibe el tipo y los últimos cuatro dígitos de la tarjeta, nunca el número completo.</li>
+    <li><b>De uso:</b> dirección IP, navegador y registros de actividad dentro del sistema, para seguridad y soporte.</li>
+</ul>
+<p>No recabamos datos personales sensibles.</p>
+
+<h2>2. Para qué los usamos</h2>
+<p><b>Finalidades necesarias:</b> crear y administrar la cuenta, prestar el servicio contratado, cobrar las suscripciones, emitir facturas, dar soporte, enviar avisos sobre la cuenta y los pagos, y mantener la seguridad del sistema.</p>
+<p><b>Finalidades adicionales:</b> enviar información de nuevas funciones y promociones, y hacer encuestas de satisfacción. Puede pedirnos en cualquier momento que dejemos de usar sus datos para estas finalidades escribiendo a <a href="mailto:{{ config('legal.correo') }}">{{ config('legal.correo') }}</a>; negarse no afecta el servicio.</p>
+
+<h2>3. Con quién los compartimos</h2>
+<p>Para prestar el servicio usamos proveedores que tratan datos por nuestra cuenta y bajo nuestras instrucciones:</p>
+<ul>
+    <li><b>Stripe</b>, para procesar los pagos.</li>
+    <li><b>Amazon Web Services</b>, para hospedar el sistema y sus respaldos.</li>
+    <li><b>Resend</b>, para enviar correos.</li>
+    <li><b>Anthropic</b> y, en su caso, otros proveedores de modelos de inteligencia artificial, cuando el Cliente usa funciones de inteligencia artificial.</li>
+    <li><b>Meta (WhatsApp)</b>, cuando el Cliente conecta su número de WhatsApp Business.</li>
+    <li>El proveedor autorizado de certificación (PAC), para timbrar facturas.</li>
+</ul>
+<p>Algunos de estos proveedores están fuera de México. No vendemos ni rentamos datos personales. Sólo los entregamos a una autoridad cuando una ley lo exige.</p>
+
+<h2>4. Datos que nuestros clientes capturan en el sistema</h2>
+<p>Las empresas que usan ERP Juancker capturan datos de sus propios clientes, proveedores y empleados. Respecto de esos datos, la empresa es la responsable y {{ $n }} actúa como encargado: sólo los trata para prestarle el servicio. Para ejercer derechos sobre esos datos, diríjase directamente a la empresa correspondiente.</p>
+
+<h2>5. Sus derechos (ARCO) y revocación</h2>
+<p>Puede acceder a sus datos, rectificarlos, cancelarlos u oponerse a su tratamiento, así como revocar su consentimiento o limitar su uso, enviando un correo a <a href="mailto:{{ config('legal.correo') }}">{{ config('legal.correo') }}</a> con su nombre, el derecho que quiere ejercer, una identificación y, en su caso, el documento que acredite la representación. Respondemos en un máximo de 20 días hábiles y, si procede, lo hacemos efectivo dentro de los 15 días hábiles siguientes.</p>
+
+<h2>6. Cookies</h2>
+<p>Usamos cookies necesarias para mantener la sesión, recordar el idioma y el tema, y proteger los formularios. No usamos cookies de publicidad. Puede borrarlas desde su navegador, aunque sin ellas no podrá iniciar sesión.</p>
+
+<h2>7. Seguridad</h2>
+<p>Protegemos los datos con conexiones cifradas, contraseñas cifradas, control de accesos por empresa y por usuario, y respaldos periódicos.</p>
+
+<h2>8. Cambios a este aviso</h2>
+<p>Cualquier cambio a este aviso se publicará en esta página con su fecha de actualización.</p>
+@endsection
