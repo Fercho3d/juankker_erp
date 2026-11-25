@@ -130,7 +130,7 @@ class CobroStripe
         }
 
         $nueva = $this->cliente()->subscriptions->update($actual->id, [
-            'items' => [['id' => $actual->items->data[0]->id, 'price_data' => $this->precio($plan, $ciclo)]],
+            'items' => [['id' => $actual->items->data[0]->id, 'price_data' => $this->precioConProducto($plan, $ciclo)]],
             'proration_behavior' => 'always_invoice',
             'cancel_at_period_end' => false,
             'metadata' => $this->datos($org, $plan, $ciclo),
@@ -160,7 +160,7 @@ class CobroStripe
                     'metadata' => $actual->metadata->toArray(),
                 ],
                 [
-                    'items' => [['price_data' => $this->precioProgramado($plan, $ciclo), 'quantity' => 1]],
+                    'items' => [['price_data' => $this->precioConProducto($plan, $ciclo), 'quantity' => 1]],
                     'duration' => ['interval' => self::CICLOS[$ciclo], 'interval_count' => 1],
                     'metadata' => $this->datos($org, $plan, $ciclo),
                 ],
@@ -170,8 +170,11 @@ class CobroStripe
         $org->forceFill(['plan_siguiente' => $plan->key, 'ciclo_siguiente' => $ciclo, 'cancel_at_period_end' => false])->save();
     }
 
-    /** En una programación el precio va sobre un producto que ya exista: uno por plan y ciclo. */
-    private function precioProgramado(Plan $plan, string $ciclo): array
+    /**
+     * Fuera del Checkout, Stripe sólo acepta `price_data` sobre un producto que
+     * ya exista (no `product_data`): uno por plan y ciclo, creado la primera vez.
+     */
+    private function precioConProducto(Plan $plan, string $ciclo): array
     {
         $precio = $this->precio($plan, $ciclo);
         $modo = str_contains((string) config('services.stripe.secret'), '_test_') ? 'prueba' : 'real';
