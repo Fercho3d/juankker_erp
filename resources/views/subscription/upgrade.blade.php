@@ -2,18 +2,44 @@
 @push('styles')<script src="https://cdn.tailwindcss.com"></script>@endpush
 
 @section('content')
-<div class="max-w-md mx-auto px-6 py-12">
-    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-8 text-center">
-        <h1 class="text-2xl font-bold text-gray-900 mb-2">{{ __('Activar :plan', ['plan' => __($plan->name)]) }}</h1>
-        <div class="my-4"><span class="text-4xl font-bold">${{ number_format((float) $plan->price, 0) }}</span><span class="text-gray-500">{{ __('/mes') }}</span></div>
-        <ul class="text-sm text-gray-600 space-y-1 mb-6">
+<div class="max-w-lg mx-auto px-6 py-12">
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-8">
+        <h1 class="text-2xl font-bold text-gray-900 mb-1 text-center">{{ __('Plan :plan', ['plan' => __($plan->name)]) }}</h1>
+        <ul class="text-sm text-gray-600 space-y-1 mb-6 text-center">
             <li>{{ __(':n usuarios', ['n' => $plan->max_users]) }} · {{ trans_choice(':n sucursal|:n sucursales', $plan->max_branches, ['n' => $plan->max_branches]) }}</li>
             <li>{{ __(':n productos', ['n' => $plan->max_products]) }} · {{ $plan->max_storage_gb }} GB</li>
         </ul>
+
+        @error('pago')
+            <div class="mb-5 px-4 py-3 text-sm text-rose-800 bg-rose-50 border border-rose-200 rounded-xl">{{ $message }}</div>
+        @enderror
+
         <form method="POST" action="{{ route('subscription.confirm', $plan->key) }}">@csrf
-            <button class="w-full py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700">{{ __('Confirmar y activar') }}</button>
+            <div class="space-y-3 mb-6">
+                @foreach(['mensual' => __('Mensual'), 'anual' => __('Anual')] as $ciclo => $nombre)
+                    @php($m = $montos[$ciclo])
+                    <label class="flex items-center gap-3 p-4 rounded-xl border border-gray-200 cursor-pointer has-[:checked]:border-blue-500 has-[:checked]:ring-1 has-[:checked]:ring-blue-500">
+                        <input type="radio" name="ciclo" value="{{ $ciclo }}" @checked(old('ciclo', $org->subscription_ciclo ?? 'mensual') === $ciclo)>
+                        <span class="flex-1">
+                            <span class="font-semibold text-gray-900">{{ $nombre }}</span>
+                            @if($ciclo === 'anual')<span class="ml-2 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">{{ __('2 meses gratis') }}</span>@endif
+                            <span class="block text-xs text-gray-500">${{ number_format($m['subtotal'], 2) }} + IVA</span>
+                        </span>
+                        <span class="text-right"><span class="block text-lg font-bold">${{ number_format($m['total'], 2) }}</span>
+                            <span class="text-xs text-gray-500">{{ $ciclo === 'anual' ? __('al año') : __('al mes') }}</span></span>
+                    </label>
+                @endforeach
+            </div>
+            <button class="w-full py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 border-0 cursor-pointer">
+                {{ $org->stripe_subscription_id ? __('Cambiar mi plan') : __('Pagar con tarjeta') }}
+            </button>
         </form>
-        <a href="{{ route('subscription.index') }}" class="block text-sm text-gray-500 mt-4 hover:underline">{{ __('Volver') }}</a>
+        <p class="text-xs text-gray-500 text-center mt-3">
+            {{ $org->stripe_subscription_id
+                ? __('Si subes de plan se cobra hoy la diferencia proporcional; si bajas, el nuevo precio aplica en tu siguiente renovación.')
+                : __('Pago seguro con Stripe. Se renueva solo y puedes cancelar cuando quieras.') }}
+        </p>
+        <a href="{{ route('subscription.index') }}" class="block text-center text-sm text-gray-500 mt-4 hover:underline">{{ __('Volver') }}</a>
     </div>
 </div>
 @endsection

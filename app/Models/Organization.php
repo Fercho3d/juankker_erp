@@ -22,6 +22,7 @@ class Organization extends Model
         'trial_ends_at' => 'datetime',
         'subscription_ends_at' => 'datetime',
         'is_active' => 'boolean',
+        'cancel_at_period_end' => 'boolean',
     ];
 
     public function users()
@@ -79,6 +80,12 @@ class Organization extends Model
 
         if ($this->subscription_status === 'active') {
             return ! $this->subscription_ends_at || $this->subscription_ends_at->isFuture();
+        }
+
+        // Pago rechazado: Stripe reintenta; mientras, unos días de gracia.
+        if ($this->subscription_status === 'past_due') {
+            return ! $this->subscription_ends_at
+                || $this->subscription_ends_at->copy()->addDays((int) config('services.stripe.gracia_dias'))->isFuture();
         }
 
         return $this->inTrial();

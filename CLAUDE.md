@@ -105,6 +105,27 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   `crm:depurar-llamadas` reparte las vencidas que valen la pena y quita las
   demás; `crm:reclasificar-respuestas` corrige respuestas viejas mal marcadas.
 
+### Suscripciones con Stripe
+
+- `App\Support\Cobro\CobroStripe`: Checkout (modo suscripción) con `price_data`
+  sacado de `plans` más IVA (`services.stripe.iva`), así que no hay precios dados
+  de alta en Stripe; cambio de plan sobre la misma suscripción (sube con
+  prorrateo inmediato, baja sin prorrateo) y portal de Stripe para tarjeta,
+  facturas y cancelación. `sincronizar()` es lo único que escribe el estado
+  (`stripe_subscription_id`, `subscription_status` active/past_due/free,
+  `subscription_ends_at` del periodo del *item*, `cancel_at_period_end`) y es
+  idempotente.
+- Webhook `POST /api/stripe/webhook` (firma con `STRIPE_WEBHOOK_SECRET`):
+  `customer.subscription.*`, `checkout.session.completed`, `invoice.paid` y
+  `invoice.payment_failed`. `past_due` conserva el acceso `gracia_dias`.
+- Sin Stripe configurado, en producción no se activa ningún plan de pago; fuera
+  de producción se activa sin cobro para desarrollo y pruebas.
+- `php artisan stripe:configurar` pide las llaves ocultas, crea el webhook y la
+  configuración del portal en la cuenta y escribe el `.env`. Pruebas en
+  `tests/Feature/StripeSuscripcionTest.php`.
+- `scripts/desplegar.sh` corre `composer install --no-dev` cuando cambia
+  `composer.lock`.
+
 Al agregar un módulo nuevo: dale su clave en `plans.modules` y en
 `Role::MODULOS`, protege sus rutas con `premium:<clave>` **y** `acceso:<clave>`, y
 agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clave.

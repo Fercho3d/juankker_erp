@@ -82,6 +82,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/suscripcion/upgrade/{plan}', [SubscriptionController::class, 'upgrade'])->name('subscription.upgrade');
         Route::post('/suscripcion/confirmar/{plan}', [SubscriptionController::class, 'confirm'])->name('subscription.confirm');
         Route::post('/suscripcion/cancelar', [SubscriptionController::class, 'cancel'])->name('subscription.cancel');
+        Route::post('/suscripcion/reanudar', [SubscriptionController::class, 'resume'])->name('subscription.resume');
+        Route::get('/suscripcion/pagado', [SubscriptionController::class, 'exito'])->name('subscription.exito');
+        Route::post('/suscripcion/pagos', [SubscriptionController::class, 'portal'])->name('subscription.portal');
     });
 
     // Equipo: miembros, invitaciones y perfiles de acceso.

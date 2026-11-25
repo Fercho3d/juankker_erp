@@ -73,3 +73,6 @@ Route::middleware('throttle:240,1')->prefix('whatsapp')->group(function () {
     Route::get('webhook', [\App\Http\Controllers\WhatsAppWebhookController::class, 'verificar']);
     Route::post('webhook', [\App\Http\Controllers\WhatsAppWebhookController::class, 'recibir'])->name('api.whatsapp.webhook');
 });
+
+// Webhook de Stripe (suscripciones del ERP). Sin sesión: lo autentica la firma.
+Route::post('stripe/webhook', \App\Http\Controllers\StripeWebhookController::class)->middleware('throttle:120,1')->name('api.stripe.webhook');

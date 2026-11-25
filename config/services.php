@@ -31,6 +31,19 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Cobro de los planes del ERP con Stripe (Checkout, portal y webhook).
+    // `php artisan stripe:configurar` llena las tres llaves y la del portal.
+    'stripe' => [
+        'key' => env('STRIPE_KEY'),
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+        'portal' => env('STRIPE_PORTAL_CONFIG'),
+        'moneda' => 'mxn',
+        'iva' => 0.16,
+        // Días que se conserva el acceso con un pago rechazado mientras Stripe reintenta.
+        'gracia_dias' => 7,
+    ],
+
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
         'model' => env('ANTHROPIC_MODEL', 'claude-opus-5'),

@@ -1,0 +1,189 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Organization;
+use App\Models\User;
+use App\Support\Cobro\CobroStripe;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Stripe\StripeObject;
+use Tests\TestCase;
+
+class StripeSuscripcionTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private User $user;
+
+    private Organization $org;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->user = User::find(1);
+        $this->org = $this->user->organization;
+        $this->org->forceFill(['plan' => 'gratis', 'subscription_status' => 'free', 'stripe_id' => null,
+            'stripe_subscription_id' => null, 'subscription_ends_at' => null, 'cancel_at_period_end' => false])->save();
+        config(['services.stripe.secret' => 'sk_test_prueba', 'services.stripe.webhook_secret' => 'whsec_prueba']);
+    }
+
+    private function suscripcion(array $datos = []): array
+    {
+        return array_replace_recursive([
+            'id' => 'sub_1', 'object' => 'subscription', 'status' => 'active', 'customer' => 'cus_1',
+            'cancel_at_period_end' => false,
+            'metadata' => ['organization_id' => (string) $this->org->id, 'plan' => 'profesional', 'ciclo' => 'mensual'],
+            'items' => ['object' => 'list', 'data' => [['id' => 'si_1', 'object' => 'subscription_item', 'current_period_end' => now()->addMonth()->timestamp]]],
+        ], $datos);
+    }
+
+    private function webhook(string $tipo, array $objeto, string $secreto = 'whsec_prueba')
+    {
+        $cuerpo = json_encode(['id' => 'evt_1', 'object' => 'event', 'type' => $tipo, 'data' => ['object' => $objeto]]);
+        $t = time();
+
+        return $this->call('POST', '/api/stripe/webhook', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_STRIPE_SIGNATURE' => "t={$t},v1=".hash_hmac('sha256', "{$t}.{$cuerpo}", $secreto),
+        ], $cuerpo);
+    }
+
+    public function test_en_produccion_sin_stripe_no_se_activa_un_plan_de_pago(): void
+    {
+        config(['services.stripe.secret' => null]);
+        $this->app->detectEnvironment(fn () => 'production');
+
+        // En "production" el token CSRF sí se revisa; aquí sólo importa el cobro.
+        $this->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class)
+            ->actingAs($this->user)->post(route('subscription.confirm', 'basico'))->assertSessionHasErrors('pago');
+
+        $this->assertSame('gratis', $this->org->refresh()->plan);
+    }
+
+    public function test_fuera_de_produccion_sin_stripe_se_activa_para_pruebas(): void
+    {
+        config(['services.stripe.secret' => null]);
+
+        $this->actingAs($this->user)->post(route('subscription.confirm', 'basico'), ['ciclo' => 'anual']);
+
+        $org = $this->org->refresh();
+        $this->assertSame('basico', $org->plan);
+        $this->assertSame('anual', $org->subscription_ciclo);
+        $this->assertTrue($org->subscription_ends_at->greaterThan(now()->addMonths(11)));
+    }
+
+    public function test_con_stripe_manda_al_checkout(): void
+    {
+        $this->mock(CobroStripe::class, function ($m) {
+            $m->shouldReceive('configurado')->andReturn(true);
+            $m->shouldReceive('checkout')->withArgs(fn ($org, $plan, $ciclo) => $plan->key === 'basico' && $ciclo === 'mensual')
+                ->andReturn('https://checkout.stripe.com/c/pay/prueba');
+        });
+
+        $this->actingAs($this->user)->post(route('subscription.confirm', 'basico'), ['ciclo' => 'mensual'])
+            ->assertRedirect('https://checkout.stripe.com/c/pay/prueba');
+        $this->assertSame('gratis', $this->org->refresh()->plan); // se activa hasta que Stripe confirme
+    }
+
+    public function test_los_precios_llevan_iva(): void
+    {
+        $plan = \App\Models\Plan::where('key', 'basico')->first();
+
+        $this->assertSame(round((float) $plan->price * 1.16, 2), CobroStripe::montos($plan, 'mensual')['total']);
+    }
+
+    public function test_el_webhook_rechaza_una_firma_invalida(): void
+    {
+        $this->webhook('customer.subscription.updated', $this->suscripcion(), 'whsec_otro')->assertStatus(400);
+
+        $this->assertSame('gratis', $this->org->refresh()->plan);
+    }
+
+    public function test_una_suscripcion_activa_aplica_el_plan_y_su_renovacion(): void
+    {
+        $this->webhook('customer.subscription.updated', $this->suscripcion())->assertOk();
+
+        $org = $this->org->refresh();
+        $this->assertSame('profesional', $org->plan);
+        $this->assertSame('active', $org->subscription_status);
+        $this->assertSame('sub_1', $org->stripe_subscription_id);
+        $this->assertSame('cus_1', $org->stripe_id);
+        $this->assertTrue($org->subscription_ends_at->isFuture());
+        $this->assertTrue($org->isActive());
+    }
+
+    public function test_un_pago_rechazado_da_dias_de_gracia(): void
+    {
+        $this->webhook('customer.subscription.updated', $this->suscripcion(['status' => 'past_due',
+            'items' => ['data' => [['current_period_end' => now()->subDays(2)->timestamp]]]]))->assertOk();
+        $this->assertSame('past_due', $this->org->refresh()->subscription_status);
+        $this->assertTrue($this->org->isActive());
+
+        $this->org->forceFill(['subscription_ends_at' => now()->subDays(10)])->save();
+        $this->assertFalse($this->org->refresh()->isActive());
+    }
+
+    public function test_al_terminar_la_suscripcion_regresa_al_gratuito(): void
+    {
+        $this->webhook('customer.subscription.updated', $this->suscripcion())->assertOk();
+        $this->webhook('customer.subscription.deleted', $this->suscripcion(['status' => 'canceled']))->assertOk();
+
+        $org = $this->org->refresh();
+        $this->assertSame('gratis', $org->plan);
+        $this->assertSame('free', $org->subscription_status);
+        $this->assertNull($org->stripe_subscription_id);
+    }
+
+    public function test_una_suscripcion_vieja_no_pisa_la_nueva(): void
+    {
+        $this->webhook('customer.subscription.updated', $this->suscripcion(['id' => 'sub_nueva']))->assertOk();
+        $this->webhook('customer.subscription.deleted', $this->suscripcion(['id' => 'sub_vieja', 'status' => 'canceled']))->assertOk();
+
+        $this->assertSame('profesional', $this->org->refresh()->plan);
+        $this->assertSame('sub_nueva', $this->org->stripe_subscription_id);
+    }
+
+    public function test_checkout_completado_lee_la_suscripcion_y_la_aplica(): void
+    {
+        $this->partialMock(CobroStripe::class, fn ($m) => $m->shouldReceive('suscripcion')->with('sub_1')
+            ->andReturn(StripeObject::constructFrom($this->suscripcion(['metadata' => ['plan' => 'basico']]))));
+
+        $this->webhook('checkout.session.completed', ['id' => 'cs_1', 'object' => 'checkout.session', 'mode' => 'subscription', 'subscription' => 'sub_1'])->assertOk();
+
+        $this->assertSame('basico', $this->org->refresh()->plan);
+    }
+
+    public function test_el_regreso_del_checkout_ignora_sesiones_de_otra_empresa(): void
+    {
+        $this->partialMock(CobroStripe::class, function ($m) {
+            $m->shouldReceive('sesion')->andReturn(StripeObject::constructFrom([
+                'id' => 'cs_1', 'client_reference_id' => '999999', 'status' => 'complete', 'subscription' => 'sub_x']));
+            $m->shouldNotReceive('suscripcion');
+        });
+
+        $this->actingAs($this->user)->get(route('subscription.exito', ['session_id' => 'cs_1']))->assertRedirect(route('subscription.index'));
+
+        $this->assertSame('gratis', $this->org->refresh()->plan);
+    }
+
+    public function test_pasar_al_gratuito_con_suscripcion_cancela_al_final_del_periodo(): void
+    {
+        $this->org->forceFill(['plan' => 'basico', 'subscription_status' => 'active', 'stripe_subscription_id' => 'sub_1',
+            'subscription_ends_at' => now()->addDays(20)])->save();
+        $this->mock(CobroStripe::class, function ($m) {
+            $m->shouldReceive('configurado')->andReturn(true);
+            $m->shouldReceive('cancelarAlFinal')->once()->withArgs(fn ($org, $cancelar = true) => $cancelar);
+        });
+
+        $this->actingAs($this->user)->post(route('subscription.confirm', 'gratis'))->assertSessionHasNoErrors();
+
+        $this->assertSame('basico', $this->org->refresh()->plan); // conserva lo pagado
+    }
+
+    public function test_las_pantallas_muestran_precios_con_iva_y_ciclos(): void
+    {
+        $this->actingAs($this->user)->get(route('subscription.index'))->assertOk()->assertSee('+ IVA')->assertSee(__('Contratar'));
+        $this->actingAs($this->user)->get(route('subscription.upgrade', 'basico'))->assertOk()
+            ->assertSee(__('Pagar con tarjeta'))->assertSee(__('2 meses gratis'))->assertSee(number_format(499 * 1.16, 2));
+    }
+}

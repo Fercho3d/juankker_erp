@@ -26,6 +26,7 @@
                     <div class="mb-4">
                         <span class="text-3xl font-bold text-gray-900">${{ number_format((float) $plan->price, 0) }}</span>
                         <span class="text-gray-500 text-sm">{{ __('/mes') }}</span>
+                        @unless($plan->isFree())<div class="text-xs text-gray-500">{{ __('+ IVA') }}</div>@endunless
                     </div>
                 @endif
                 <ul class="space-y-2 text-sm text-gray-600 mb-6 flex-1">
@@ -36,12 +37,14 @@
                     @foreach(($plan->features ?? []) as $f)<li>✓ {{ __($f) }}</li>@endforeach
                 </ul>
                 @auth
-                    <form method="POST" action="{{ route('subscription.confirm', $plan->key) }}">
-                        @csrf
-                        <button class="w-full py-2.5 rounded-xl {{ $plan->destacado ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-900 text-white hover:bg-gray-800' }} font-semibold transition">
-                            {{ $plan->isFree() ? __('Usar plan gratis') : __('Elegir :plan', ['plan' => __($plan->name)]) }}
-                        </button>
-                    </form>
+                    @if($plan->isFree())
+                        <form method="POST" action="{{ route('subscription.confirm', $plan->key) }}">
+                            @csrf
+                            <button class="w-full py-2.5 rounded-xl bg-gray-900 text-white hover:bg-gray-800 font-semibold transition">{{ __('Usar plan gratis') }}</button>
+                        </form>
+                    @else
+                        <a href="{{ route('subscription.upgrade', $plan->key) }}" class="block text-center w-full py-2.5 rounded-xl {{ $plan->destacado ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-900 text-white hover:bg-gray-800' }} font-semibold transition">{{ __('Elegir :plan', ['plan' => __($plan->name)]) }}</a>
+                    @endif
                 @else
                     <a href="{{ route('register') }}" class="block text-center w-full py-2.5 rounded-xl {{ $plan->destacado ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-900 text-white hover:bg-gray-800' }} font-semibold transition">{{ __('Empezar gratis') }}</a>
                 @endauth

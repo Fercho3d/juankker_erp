@@ -136,6 +136,13 @@ unzip -oq "$ETAPA/paquete.zip" -d "$RUTA"
 tr '\n' '\0' < "$ETAPA/subir.txt" | (cd "$RUTA" && xargs -0 -r chown www-data:www-data)
 while IFS= read -r f; do [ -n "$f" ] && rm -f "$RUTA/$f"; done < "$ETAPA/borrar.txt"
 
+# Paquetes nuevos o actualizados: se instalan exactamente los del composer.lock.
+if grep -qx 'composer.lock' "$ETAPA/subir.txt"; then
+  echo "-- composer.lock cambió: instalando paquetes"
+  sudo -u www-data env HOME=/tmp COMPOSER_HOME=/tmp/composer-erp \
+    composer install --no-dev --optimize-autoloader --no-interaction --no-progress -q
+fi
+
 if [ "$MIGRAR" -eq 1 ]; then
   echo "-- migraciones pendientes:"
   sudo -u www-data php artisan migrate:status | grep -i pending || echo "   (ninguna)"
