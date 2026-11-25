@@ -29,10 +29,10 @@ class StripeConfigurar extends Command
 
     public function handle(): int
     {
-        $secreta = trim((string) $this->secret('Llave secreta (sk_test_… o sk_live_…)'));
+        $secreta = trim((string) $this->secret('Llave secreta (sk_… o restringida rk_…)'));
         $publica = trim((string) $this->ask('Llave publicable (pk_test_… o pk_live_…)'));
 
-        if (! preg_match('/^sk_(test|live)_/', $secreta) || ! preg_match('/^pk_(test|live)_/', $publica)
+        if (! preg_match('/^(sk|rk)_(test|live)_/', $secreta) || ! preg_match('/^pk_(test|live)_/', $publica)
             || str_contains($secreta, '_test_') !== str_contains($publica, '_test_')) {
             $this->error('Las llaves no tienen el formato esperado o mezclan modo de prueba y modo real.');
 

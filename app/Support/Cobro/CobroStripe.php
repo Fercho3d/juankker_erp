@@ -32,7 +32,8 @@ class CobroStripe
 
     public function configurado(): bool
     {
-        return str_starts_with((string) config('services.stripe.secret'), 'sk_');
+        // sk_ completa, o rk_ restringida (sin operaciones que saquen dinero de la cuenta)
+        return (bool) preg_match('/^(sk|rk)_(test|live)_/', (string) config('services.stripe.secret'));
     }
 
     public function cliente(): StripeClient
