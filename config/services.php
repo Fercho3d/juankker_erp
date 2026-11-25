@@ -41,7 +41,7 @@ return [
     // número y sus llaves en `whatsapp_cuentas`; aquí sólo va lo común.
     'whatsapp' => [
         'graph' => env('WHATSAPP_GRAPH_VERSION', 'v23.0'),
-        'modelo' => env('WHATSAPP_IA_MODEL', 'claude-opus-5-5'),
+        'modelo' => env('WHATSAPP_IA_MODEL', 'claude-haiku-5-5'),
         'por_cliente' => env('WHATSAPP_RESPUESTAS_POR_CLIENTE', 40),
         'por_empresa' => env('WHATSAPP_RESPUESTAS_POR_EMPRESA', 400),
     ],
