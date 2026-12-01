@@ -2,12 +2,13 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 class PreciosPublicosTest extends TestCase
 {
-    use RefreshDatabase;
+    // Transacciones, no RefreshDatabase: las pruebas corren sobre la base de desarrollo.
+    use DatabaseTransactions;
 
     public function test_un_visitante_ve_los_planes_con_el_de_facturacion(): void
     {
