@@ -271,4 +271,64 @@ class StripeSuscripcionTest extends TestCase
         $this->actingAs($this->user)->post(route('subscription.mantener'))->assertSessionHasNoErrors();
         $this->assertNull($this->org->refresh()->plan_siguiente);
     }
+
+    public function test_el_plan_de_facturacion_solo_se_ofrece_anual(): void
+    {
+        $this->actingAs($this->user)->get(route('subscription.upgrade', 'facturacion'))->assertOk()
+            ->assertSee('value="anual"', false)->assertDontSee('value="mensual"', false)
+            ->assertSee(number_format(5090 * 1.16, 2))->assertSee(__('Contrato anual'));
+    }
+
+    public function test_el_plan_de_facturacion_rechaza_el_ciclo_mensual(): void
+    {
+        $this->mock(CobroStripe::class, function ($m) {
+            $m->shouldReceive('configurado')->andReturn(true);
+            $m->shouldNotReceive('checkout');
+        });
+
+        $this->actingAs($this->user)->post(route('subscription.confirm', 'facturacion'), ['ciclo' => 'mensual'])
+            ->assertSessionHasErrors('ciclo');
+        $this->assertSame('gratis', $this->org->refresh()->plan);
+    }
+
+    public function test_el_plan_de_facturacion_sin_ciclo_se_cobra_anual(): void
+    {
+        $this->mock(CobroStripe::class, function ($m) {
+            $m->shouldReceive('configurado')->andReturn(true);
+            $m->shouldReceive('checkout')->once()->withArgs(fn ($org, $plan, $ciclo) => $plan->key === 'facturacion' && $ciclo === 'anual')
+                ->andReturn('https://checkout.stripe.com/c/pay/anual');
+        });
+
+        $this->actingAs($this->user)->post(route('subscription.confirm', 'facturacion'))
+            ->assertRedirect('https://checkout.stripe.com/c/pay/anual');
+    }
+
+    public function test_stripe_no_arma_un_cobro_mensual_de_un_plan_solo_anual(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $metodo = new \ReflectionMethod(CobroStripe::class, 'precio');
+        $metodo->invoke(new CobroStripe(), \App\Models\Plan::where('key', 'facturacion')->first(), 'mensual');
+    }
+
+    public function test_precios_muestra_el_anual_del_plan_de_facturacion(): void
+    {
+        $this->get(route('pricing'))->assertOk()->assertSee('$5,090')->assertSee(__('/año'));
+    }
+
+    public function test_superadmin_puede_marcar_y_desmarcar_solo_anual(): void
+    {
+        $admin = User::create(['name' => 'Super '.uniqid(), 'email' => uniqid().'@super.test', 'password' => bcrypt('Secreta123'),
+            'organization_id' => $this->org->id, 'is_superadmin' => true]);
+        $plan = \App\Models\Plan::where('key', 'facturacion')->first();
+        $datos = $plan->only(['key', 'name', 'tagline', 'price', 'precio_anual', 'max_users', 'max_branches', 'max_products', 'max_storage_gb', 'orden'])
+            + ['modules' => implode("\n", $plan->modules), 'features' => implode("\n", $plan->features), 'activo' => 1, 'visible' => 1];
+
+        $this->actingAs($admin)->put(route('superadmin.planes.update', $plan), $datos)->assertSessionHasNoErrors();
+        $this->assertFalse($plan->refresh()->solo_anual); // casilla desmarcada
+
+        $this->actingAs($admin)->put(route('superadmin.planes.update', $plan), $datos + ['solo_anual' => 1])->assertSessionHasNoErrors();
+        $this->assertTrue($plan->refresh()->solo_anual);
+        $this->actingAs($admin)->get(route('superadmin.planes'))->assertOk()->assertSee(__('Sólo anual (no se ofrece el mensual)'));
+    }
 }

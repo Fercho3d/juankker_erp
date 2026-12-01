@@ -32,7 +32,7 @@ class SubscriptionController extends Controller
     public function upgrade(string $planKey)
     {
         $plan = Plan::where('key', $planKey)->where('activo', true)->firstOrFail();
-        $montos = collect(CobroStripe::CICLOS)->mapWithKeys(fn ($_, $ciclo) => [$ciclo => CobroStripe::montos($plan, $ciclo)]);
+        $montos = collect($plan->ciclos())->mapWithKeys(fn ($ciclo) => [$ciclo => CobroStripe::montos($plan, $ciclo)]);
 
         $org = Auth::user()->organization;
 
@@ -43,7 +43,8 @@ class SubscriptionController extends Controller
     public function confirm(Request $request, string $planKey)
     {
         $plan = Plan::where('key', $planKey)->where('activo', true)->firstOrFail();
-        $ciclo = $request->validate(['ciclo' => 'nullable|in:mensual,anual'])['ciclo'] ?? 'mensual';
+        // Un plan `solo_anual` no acepta el ciclo mensual, aunque se mande a mano.
+        $ciclo = $request->validate(['ciclo' => 'nullable|in:'.implode(',', $plan->ciclos())])['ciclo'] ?? $plan->ciclos()[0];
         $org = Auth::user()->organization;
 
         if ($plan->isFree()) {

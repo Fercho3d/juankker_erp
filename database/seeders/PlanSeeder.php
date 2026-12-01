@@ -78,6 +78,7 @@ class PlanSeeder extends Seeder
                 'max_storage_gb' => 2,
                 'modules' => ['clientes', 'productos', 'categorias', 'proveedores', 'cfdi'],
                 'features' => ['3,001 timbres CFDI 4.0 por año', 'Alta de tu RFC con el PAC sin costo de conexión', 'Configuración e integración incluidas', 'Soporte durante 12 meses', 'Contrato anual'],
+                'solo_anual' => true,
                 'orden' => 5, 'destacado' => false,
             ],
         ];

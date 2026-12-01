@@ -10,7 +10,7 @@ class Plan extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'key', 'name', 'tagline', 'price', 'precio_anual',
+        'key', 'name', 'tagline', 'price', 'precio_anual', 'solo_anual',
         'max_users', 'max_branches', 'max_products', 'max_storage_gb',
         'modules', 'features', 'orden', 'destacado', 'activo', 'visible',
     ];
@@ -20,10 +20,17 @@ class Plan extends Model
         'precio_anual' => 'decimal:2',
         'modules' => 'array',
         'features' => 'array',
+        'solo_anual' => 'boolean',
         'destacado' => 'boolean',
         'activo' => 'boolean',
         'visible' => 'boolean',
     ];
+
+    /** Ciclos en que se puede contratar: los planes `solo_anual` no ofrecen el mensual. */
+    public function ciclos(): array
+    {
+        return $this->solo_anual ? ['anual'] : ['mensual', 'anual'];
+    }
 
     public function isFree(): bool
     {

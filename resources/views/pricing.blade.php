@@ -24,8 +24,13 @@
                 <p class="text-sm text-gray-500 mb-4 min-h-[2.5rem]">{{ __($plan->tagline ?? '') }}</p>
                 @if($showPrices)
                     <div class="mb-4">
-                        <span class="text-3xl font-bold text-gray-900">${{ number_format((float) $plan->price, 0) }}</span>
-                        <span class="text-gray-500 text-sm">{{ __('/mes') }}</span>
+                        @if($plan->solo_anual)
+                            <span class="text-3xl font-bold text-gray-900">${{ number_format((float) $plan->precio_anual, 0) }}</span>
+                            <span class="text-gray-500 text-sm">{{ __('/año') }}</span>
+                        @else
+                            <span class="text-3xl font-bold text-gray-900">${{ number_format((float) $plan->price, 0) }}</span>
+                            <span class="text-gray-500 text-sm">{{ __('/mes') }}</span>
+                        @endif
                         @unless($plan->isFree())<div class="text-xs text-gray-500">{{ __('+ IVA') }}</div>@endunless
                     </div>
                 @endif

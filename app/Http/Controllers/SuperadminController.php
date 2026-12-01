@@ -221,7 +221,7 @@ class SuperadminController extends Controller
     {
         $unique = $plan ? ",{$plan->id}" : '';
 
-        return $request->validate([
+        $datos = $request->validate([
             'key' => "required|string|max:40|unique:plans,key{$unique}",
             'name' => 'required|string|max:80',
             'tagline' => 'nullable|string|max:120',
@@ -235,7 +235,15 @@ class SuperadminController extends Controller
             'destacado' => 'boolean',
             'activo' => 'boolean',
             'visible' => 'boolean',
+            'solo_anual' => 'boolean',
         ]);
+
+        // Una casilla desmarcada no se envía: sin esto no se podría apagar.
+        foreach (['destacado', 'activo', 'visible', 'solo_anual'] as $casilla) {
+            $datos[$casilla] = $request->boolean($casilla);
+        }
+
+        return $datos;
     }
 
     private function parseList(?string $raw): array

@@ -74,7 +74,11 @@
             <div class="bg-white rounded-2xl border {{ $actual ? 'border-blue-500 ring-1 ring-blue-500' : 'border-gray-200' }} shadow-sm p-5 flex flex-col">
                 <h3 class="font-bold text-gray-900">{{ __($plan->name) }}</h3>
                 <div class="my-2">
-                    <span class="text-2xl font-bold">${{ number_format((float) $plan->price, 0) }}</span><span class="text-sm text-gray-500">{{ __('/mes') }}</span>
+                    @if($plan->solo_anual)
+                        <span class="text-2xl font-bold">${{ number_format((float) $plan->precio_anual, 0) }}</span><span class="text-sm text-gray-500">{{ __('/año') }}</span>
+                    @else
+                        <span class="text-2xl font-bold">${{ number_format((float) $plan->price, 0) }}</span><span class="text-sm text-gray-500">{{ __('/mes') }}</span>
+                    @endif
                     @unless($plan->isFree())<div class="text-xs text-gray-500">{{ __('+ IVA') }}</div>@endunless
                 </div>
                 <ul class="text-xs text-gray-500 space-y-1 mb-4">

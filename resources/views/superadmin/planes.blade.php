@@ -43,29 +43,20 @@
         </table>
     </div>
 
+    {{-- Editar planes --}}
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 max-w-3xl mb-6">
+        <h2 class="font-semibold text-navy mb-3">{{ __('Editar planes') }}</h2>
+        @foreach($plans->reject->trashed() as $p)
+            <details class="border-t border-slate-100 py-3">
+                <summary class="cursor-pointer text-sm font-medium">{{ $p->name }} <span class="text-xs text-slate-400">({{ $p->key }}{{ $p->solo_anual ? ' · '.__('sólo anual') : '' }})</span></summary>
+                <div class="pt-4">@include('superadmin._plan-form', ['plan' => $p])</div>
+            </details>
+        @endforeach
+    </div>
+
     {{-- Crear plan --}}
     <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 max-w-3xl">
         <h2 class="font-semibold text-navy mb-4">Nuevo plan</h2>
-        <form method="POST" action="{{ route('superadmin.planes.store') }}" class="grid md:grid-cols-2 gap-4">
-            @csrf
-            <label class="text-sm">Clave <input name="key" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" placeholder="pro"></label>
-            <label class="text-sm">Nombre <input name="name" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" placeholder="Profesional"></label>
-            <label class="text-sm">Tagline <input name="tagline" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300"></label>
-            <label class="text-sm">Precio mensual <input name="price" type="number" step="0.01" value="0" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300"></label>
-            <label class="text-sm">Precio anual <input name="precio_anual" type="number" step="0.01" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300"></label>
-            <label class="text-sm">Orden <input name="orden" type="number" value="0" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300"></label>
-            <label class="text-sm">Máx. usuarios <input name="max_users" type="number" value="5" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300"></label>
-            <label class="text-sm">Máx. sucursales <input name="max_branches" type="number" value="1" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300"></label>
-            <label class="text-sm">Máx. productos <input name="max_products" type="number" value="500" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300"></label>
-            <label class="text-sm">Almacenamiento (GB) <input name="max_storage_gb" type="number" value="5" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300"></label>
-            <label class="text-sm md:col-span-2">Módulos (uno por línea) <textarea name="modules" rows="3" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" placeholder="finanzas&#10;cfdi&#10;inventario"></textarea></label>
-            <label class="text-sm md:col-span-2">Features / bullets (uno por línea) <textarea name="features" rows="3" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300"></textarea></label>
-            <div class="md:col-span-2 flex flex-wrap gap-5 text-sm">
-                <label class="flex items-center gap-2"><input type="checkbox" name="destacado" value="1"> Destacado</label>
-                <label class="flex items-center gap-2"><input type="checkbox" name="activo" value="1" checked> Activo</label>
-                <label class="flex items-center gap-2"><input type="checkbox" name="visible" value="1" checked> Visible</label>
-            </div>
-            <div class="md:col-span-2"><button class="px-5 py-2.5 rounded-xl bg-brand text-white text-sm font-semibold">Crear plan</button></div>
-        </form>
+        @include('superadmin._plan-form', ['plan' => null])
     </div>
 @endsection

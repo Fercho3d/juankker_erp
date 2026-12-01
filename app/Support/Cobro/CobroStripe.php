@@ -53,6 +53,10 @@ class CobroStripe
 
     private function precio(Plan $plan, string $ciclo): array
     {
+        if (! in_array($ciclo, $plan->ciclos(), true)) {
+            throw new \InvalidArgumentException("El plan {$plan->key} no se contrata en ciclo {$ciclo}.");
+        }
+
         return [
             'currency' => config('services.stripe.moneda'),
             'unit_amount' => (int) round(self::montos($plan, $ciclo)['total'] * 100),
