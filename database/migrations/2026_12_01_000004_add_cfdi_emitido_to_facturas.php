@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('origen', 10)->default('sat')->after('organization_id'); // sat | erp
             $table->foreignId('client_id')->nullable()->after('origen')->constrained()->nullOnDelete();
             $table->foreignId('sale_id')->nullable()->after('client_id')->constrained()->nullOnDelete();
-            $table->string('estatus_cfdi', 20)->nullable()->after('uuid'); // timbrada | cancelada | cancelacion_pendiente
+            $table->string('estatus_cfdi', 30)->nullable()->after('uuid'); // timbrada | cancelada | cancelacion_pendiente
             $table->string('serie', 25)->nullable()->after('estatus_cfdi');
             $table->string('folio', 40)->nullable()->after('serie');
             $table->string('regimen_fiscal_receptor', 3)->nullable()->after('nombre_receptor');
@@ -43,11 +43,12 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('facturas', function (Blueprint $table) {
+            // Primero las llaves foráneas: el índice compuesto las respalda.
+            $table->dropForeign(['organization_id']);
+            $table->dropForeign(['client_id']);
+            $table->dropForeign(['sale_id']);
             $table->dropIndex(['organization_id', 'origen']);
-            $table->dropConstrainedForeignId('organization_id');
-            $table->dropConstrainedForeignId('client_id');
-            $table->dropConstrainedForeignId('sale_id');
-            $table->dropColumn(['origen', 'estatus_cfdi', 'serie', 'folio', 'regimen_fiscal_receptor', 'cp_receptor', 'conceptos',
+            $table->dropColumn(['organization_id', 'client_id', 'sale_id', 'origen', 'estatus_cfdi', 'serie', 'folio', 'regimen_fiscal_receptor', 'cp_receptor', 'conceptos',
                 'sello_sat', 'no_certificado_sat', 'fecha_timbrado', 'motivo_cancelacion', 'folio_sustitucion', 'cancelada_at']);
         });
     }

@@ -101,6 +101,22 @@ class Timbrado
             ->subject(__('Timbres al :p%: quedan :n', ['p' => $umbral, 'n' => $cuenta->timbresRestantes()]))), null, false);
     }
 
+    /**
+     * Le pregunta al SAT si una cancelación pendiente ya se consumó (el PAC sólo
+     * contesta una vez). Devuelve el estado del SAT.
+     */
+    public function actualizarEstatus(Factura $factura): string
+    {
+        $cuenta = PacCuenta::where('organization_id', $factura->organization_id)->first()
+            ?? throw new PacError(PacCuenta::bloqueoSinCuenta());
+        $estado = Pac::para($cuenta)->consultarEstatus($cuenta, $factura->uuid, $factura->rfc_receptor, (float) $factura->total);
+        if (strcasecmp($estado, 'Cancelado') === 0 && $factura->estatus_cfdi !== 'cancelada') {
+            $factura->update(['estatus_cfdi' => 'cancelada', 'cancelada_at' => now()]);
+        }
+
+        return $estado;
+    }
+
     /** Cancela con motivo SAT; el 01 exige el UUID del CFDI que lo sustituye. */
     public function cancelar(Factura $factura, string $motivo, ?string $folioSustitucion = null): Factura
     {

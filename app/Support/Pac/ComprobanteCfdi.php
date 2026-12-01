@@ -142,7 +142,7 @@ class ComprobanteCfdi
     /** Impuestos del comprobante: un traslado por tasa de IVA. */
     private function impuestos(DOMDocument $doc, DOMElement $comprobante): void
     {
-        $porTasa = collect($this->conceptos)->where('objeto_imp', '02')->groupBy('tasa_iva');
+        $porTasa = $this->trasladosPorTasa();
         if ($porTasa->isEmpty()) {
             return;
         }
@@ -150,8 +150,17 @@ class ComprobanteCfdi
         $traslados = $this->hijo($doc, $nodo, 'Traslados');
         foreach ($porTasa as $tasa => $grupo) {
             $this->hijo($doc, $traslados, 'Traslado', ['Base' => $this->monto($grupo->sum('importe')), 'Impuesto' => '002', 'TipoFactor' => 'Tasa',
-                'TasaOCuota' => number_format((float) $tasa, 6, '.', ''), 'Importe' => $this->monto($grupo->sum('iva'))]);
+                'TasaOCuota' => $tasa, 'Importe' => $this->monto($grupo->sum('iva'))]);
         }
+    }
+
+    /**
+     * Conceptos con IVA agrupados por tasa. La llave es la tasa como texto
+     * ("0.160000"): con un float de llave PHP la trunca a 0 y juntaría las tasas.
+     */
+    public function trasladosPorTasa(): \Illuminate\Support\Collection
+    {
+        return collect($this->conceptos)->where('objeto_imp', '02')->groupBy(fn ($c) => number_format($c['tasa_iva'], 6, '.', ''));
     }
 
     private function hijo(DOMDocument $doc, DOMElement $padre, string $nombre, array $atributos = []): DOMElement

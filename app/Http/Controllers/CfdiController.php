@@ -140,6 +140,20 @@ class CfdiController extends Controller
             : __('Se pidió la cancelación; falta que el cliente la acepte.'));
     }
 
+    /** Pregunta al SAT en qué quedó una cancelación pendiente. */
+    public function estatus(Request $request, Factura $factura)
+    {
+        $this->autorizar($request, $factura);
+
+        try {
+            $estado = $this->timbrado->actualizarEstatus($factura);
+        } catch (PacError $e) {
+            return back()->withErrors(['pac' => $e->getMessage()]);
+        }
+
+        return back()->with('status', __('El SAT dice: :estado.', ['estado' => $estado]));
+    }
+
     /** Sólo las facturas que esta empresa timbró desde el ERP. */
     private function autorizar(Request $request, Factura $factura): void
     {

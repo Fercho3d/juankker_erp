@@ -38,6 +38,13 @@ return [
     'pac' => [
         'driver' => env('PAC_DRIVER'),
         'alertas' => [80, 95], // % de timbres usados en que se avisa por correo
+        // Dinvbox (Facturación Moderna). El demo es público, de su documentación:
+        // timbra sin validez fiscal y no gasta timbres. Igual que FregoLaravel.
+        'dinvbox' => [
+            'pruebas' => env('DINVBOX_URL_PRUEBAS', 'https://t1demo.facturacionmoderna.com/timbrado/wsdl'),
+            'produccion' => env('DINVBOX_URL_PRODUCCION', 'https://t1.dinvbox.mx/timbrado/wsdl'),
+            'demo' => ['rfc' => 'TCM970625MB1', 'usuario' => 'UsuarioPruebasWS', 'password' => 'b9ec2afa3361a59af4b4d102d3f704eabdf097d4'],
+        ],
     ],
 
     'stripe' => [

@@ -208,6 +208,7 @@ Route::middleware('auth')->group(function () {
         Route::get('{factura}', [App\Http\Controllers\CfdiController::class, 'show'])->whereNumber('factura')->name('show');
         Route::get('{factura}/descargar/{tipo}', [App\Http\Controllers\CfdiController::class, 'descargar'])->whereNumber('factura')->where('tipo', 'xml|pdf')->name('descargar');
         Route::post('{factura}/cancelar', [App\Http\Controllers\CfdiController::class, 'cancelar'])->whereNumber('factura')->middleware('pac:cancelar')->name('cancelar');
+        Route::post('{factura}/estatus', [App\Http\Controllers\CfdiController::class, 'estatus'])->whereNumber('factura')->name('estatus');
     });
 
     // Contabilidad: facturas del SAT, descarga masiva y declaraciones

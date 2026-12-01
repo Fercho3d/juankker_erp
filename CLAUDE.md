@@ -133,8 +133,13 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   empresa) que habilita el superadmin en `/superadmin/organizaciones/{org}/timbrado`,
   porque cada RFC se contrata aparte con el PAC. Middleware `pac:timbrar`
   (activa, vigente y con saldo) y `pac:cancelar` (sólo activa).
-- `App\Support\Pac`: `ProveedorPac` (interfaz), `DinvboxPac` (pendiente: sin
-  endpoints inventados, TODOs con lo que falta de su documentación), `FakePac`
+- `App\Support\Pac`: `ProveedorPac` (interfaz), `DinvboxPac` (Dinvbox =
+  Facturación Moderna, SOAP `requestTimbrarCFDI`/`requestCancelarCFDI`, igual que
+  FregoLaravel; modo TXT con `LayoutDinvbox`, el PAC sella con el CSD que tiene
+  del RFC; en `pruebas` usa la cuenta demo pública, en `produccion` las
+  credenciales de la empresa; la cancelación queda `cancelacion_pendiente` y la
+  confirma `ConsultaSat` —consulta pública del SAT— con el botón "Consultar en
+  el SAT" o `cfdi:revisar-cancelaciones` cada hora), `FakePac`
   (desarrollo y pruebas; `PAC_DRIVER=fake`), `Pac::para()` elige el driver,
   `ComprobanteCfdi` arma y valida el CFDI 4.0 sin sello, `Timbrado` bloquea la
   cuenta mientras timbra (folio y saldo sin carreras), guarda XML y PDF en

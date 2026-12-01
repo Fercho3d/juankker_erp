@@ -1023,5 +1023,21 @@
     "subtotal": "subtotal",
     "sustituida por": "replaced by",
     "uso": "use",
-    "¿Cancelar esta factura ante el SAT? No se puede deshacer.": "Cancel this invoice with the SAT? This cannot be undone."
+    "¿Cancelar esta factura ante el SAT? No se puede deshacer.": "Cancel this invoice with the SAT? This cannot be undone.",
+    "Con Dinvbox sólo está disponible el modo TXT (el PAC sella con tu CSD).": "With Dinvbox only TXT mode is available (the PAC seals with your CSD).",
+    "Consultar en el SAT": "Check with the SAT",
+    "Dinvbox contesta en producción. Las credenciales se validan con el primer timbrado.": "Dinvbox responds in production. Credentials are validated on the first stamp.",
+    "Dinvbox contesta en pruebas (cuenta demo, sin validez fiscal).": "Dinvbox responds in testing (demo account, no tax validity).",
+    "Dinvbox contestó, pero sin el servicio de timbrado.": "Dinvbox responded, but without the stamping service.",
+    "Dinvbox no contestó en :url.": "Dinvbox did not respond at :url.",
+    "El PAC no devolvió el XML del comprobante.": "The PAC did not return the invoice XML.",
+    "El PAC respondió: :m": "The PAC responded: :m",
+    "El SAT contestó algo que no se pudo leer.": "The SAT returned something that couldn't be read.",
+    "El SAT dice: :estado.": "The SAT says: :estado.",
+    "El comprobante llegó sin folio fiscal (UUID).": "The invoice arrived without a fiscal folio (UUID).",
+    "El servicio de consulta del SAT no contestó.": "The SAT lookup service did not respond.",
+    "Faltan el usuario y la contraseña de Dinvbox de esta empresa.": "This company's Dinvbox user and password are missing.",
+    "La cancelación se pidió; el cliente debe aceptarla (si no responde en 72 horas, el SAT la cancela).": "Cancellation requested; the customer must accept it (if they don't respond within 72 hours, the SAT cancels it).",
+    "No se pudo conectar con el PAC. Intenta de nuevo en unos minutos.": "Couldn't connect to the PAC. Try again in a few minutes.",
+    "Ya había una solicitud de cancelación en curso ante el SAT.": "There was already a cancellation request in progress with the SAT."
 }

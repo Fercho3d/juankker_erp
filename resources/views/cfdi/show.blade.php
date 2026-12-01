@@ -27,6 +27,13 @@
         @endif
     </div>
 
+    @if($factura->estatus_cfdi === 'cancelacion_pendiente')
+        <form method="POST" action="{{ route('cfdi.estatus', $factura) }}" class="mt-6 flex flex-wrap items-center gap-3">@csrf
+            <span class="text-sm text-amber-700">{{ __('La cancelación se pidió; el cliente debe aceptarla (si no responde en 72 horas, el SAT la cancela).') }}</span>
+            <button class="px-4 py-2 text-sm font-semibold rounded-lg border border-gray-300 bg-white cursor-pointer">{{ __('Consultar en el SAT') }}</button>
+        </form>
+    @endif
+
     @if($factura->estatus_cfdi === 'timbrada')
         <details class="mt-6 bg-white rounded-xl border border-gray-200 p-5">
             <summary class="cursor-pointer text-sm font-semibold text-rose-700">{{ __('Cancelar factura') }}</summary>

@@ -177,6 +177,12 @@ class CfdiTimbradoTest extends TestCase
         $this->assertEquals([200.00, 32.00, 232.00], [$cfdi->subtotal(), $cfdi->iva(), $cfdi->total()]);
         $this->assertStringContainsString('TotalImpuestosTrasladados="32.00"', $cfdi->xml());
 
+        // Dos tasas: un traslado por cada una, no juntas en la de 0%
+        $mixto = new ComprobanteCfdi($cuenta, $receptor, array_merge($this->datosFactura()['conceptos'], [['clave_prod_serv' => '81111500', 'cantidad' => 1,
+            'clave_unidad' => 'E48', 'descripcion' => 'Servicio', 'valor_unitario' => 50, 'objeto_imp' => '02', 'tasa_iva' => 0.08]]), '03', 'PUE', 'A', '3');
+        $this->assertStringContainsString('Base="200.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="32.00"', $mixto->xml());
+        $this->assertStringContainsString('Base="50.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.080000" Importe="4.00"', $mixto->xml());
+
         $this->expectException(ValidationException::class);
         new ComprobanteCfdi($cuenta, ['rfc' => 'NOVALIDO'] + $receptor, $this->datosFactura()['conceptos'], '03', 'PUE', 'A', '2');
     }
