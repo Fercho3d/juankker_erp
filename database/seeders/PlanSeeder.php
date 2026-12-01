@@ -66,6 +66,20 @@ class PlanSeeder extends Seeder
                 'features' => ['Todo lo de Profesional', 'Nómina y RH (CFDI)', 'Producción y manufactura', 'API y multisucursal ilimitada', 'Soporte prioritario'],
                 'orden' => 4, 'destacado' => false,
             ],
+            [
+                'key' => 'facturacion',
+                'name' => 'Facturación',
+                'tagline' => 'Timbrado CFDI 4.0 listo y funcionando para tu RFC.',
+                'price' => 449,
+                'precio_anual' => 5090,
+                'max_users' => 3,
+                'max_branches' => 1,
+                'max_products' => 500,
+                'max_storage_gb' => 2,
+                'modules' => ['clientes', 'productos', 'categorias', 'proveedores', 'cfdi'],
+                'features' => ['3,001 timbres CFDI 4.0 por año', 'Alta de tu RFC con el PAC sin costo de conexión', 'Configuración e integración incluidas', 'Soporte durante 12 meses', 'Contrato anual'],
+                'orden' => 5, 'destacado' => false,
+            ],
         ];
 
         foreach ($plans as $data) {

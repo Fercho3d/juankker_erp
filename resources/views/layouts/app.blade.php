@@ -201,6 +201,7 @@
                 @include('partials.locale-toggle')
                 @include('partials.theme-toggle')
             </div>
+            <a href="{{ route('pricing') }}" class="shell-guest-link">{{ __('Planes') }}</a>
             <a href="{{ route('login') }}" class="shell-guest-link">{{ __('Iniciar sesión') }}</a>
             <a href="{{ route('register') }}" class="shell-guest-cta">{{ __('Empezar gratis') }}</a>
         </div>

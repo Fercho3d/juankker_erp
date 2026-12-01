@@ -9,6 +9,7 @@
                 @guest
                     <a href="{{ route('register') }}" class="btn-hero-primary">{{ __('Comenzar Ahora') }}</a>
                     <a href="{{ route('login') }}" class="btn-hero-secondary">{{ __('Iniciar Sesión') }}</a>
+                    <a href="{{ route('pricing') }}" class="btn-hero-secondary">{{ __('Ver planes') }}</a>
                 @else
                     <a href="#" class="btn-hero-primary">{{ __('Ir al Dashboard') }}</a>
                 @endguest

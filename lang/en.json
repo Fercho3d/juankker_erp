@@ -887,5 +887,12 @@
     "Cancelaciones y reembolsos": "Cancellations and refunds",
     "Última actualización: :fecha": "Last updated: :fecha",
     "Tel. :tel": "Phone :tel",
-    "Al crear tu cuenta aceptas los :terminos y el :aviso.": "By creating your account you accept the :terminos and the :aviso."
+    "Al crear tu cuenta aceptas los :terminos y el :aviso.": "By creating your account you accept the :terminos and the :aviso.",
+    "Facturación": "Invoicing",
+    "Timbrado CFDI 4.0 listo y funcionando para tu RFC.": "CFDI 4.0 stamping set up and running for your RFC.",
+    "3,001 timbres CFDI 4.0 por año": "3,001 CFDI 4.0 stamps per year",
+    "Alta de tu RFC con el PAC sin costo de conexión": "Your RFC registered with the PAC, no connection fee",
+    "Configuración e integración incluidas": "Setup and integration included",
+    "Soporte durante 12 meses": "12 months of support",
+    "Contrato anual": "Annual contract"
 }
