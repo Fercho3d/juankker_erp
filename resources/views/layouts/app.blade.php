@@ -15,6 +15,7 @@
                 [__('Embudo'), 'crm.tablero', ['crm.tablero', 'crm.leads.*', 'crm.papelera'], 'embudo', true, 'crm'],
                 [__('Punto de venta'), 'pos.index', ['pos.*'], 'pos', true, 'pos'],
                 [__('Ventas'), 'sales.index', ['sales.*'], 'recibo', true, 'ventas'],
+                [__('Facturación'), 'cfdi.index', ['cfdi.*'], 'factura', true, 'cfdi'],
             ],
             __('Catálogo') => [
                 [__('Productos'), 'productos.index', ['productos.*'], 'paquete', false, 'productos'],

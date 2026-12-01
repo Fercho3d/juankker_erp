@@ -63,6 +63,7 @@ class Kernel extends HttpKernel
         'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
         'premium' => \App\Http\Middleware\Premium::class,
         'acceso' => \App\Http\Middleware\Acceso::class,
+        'pac' => \App\Http\Middleware\PacHabilitado::class,
         'crm.escritura' => \App\Http\Middleware\CrmEscritura::class,
         'superadmin' => \App\Http\Middleware\SuperadminMiddleware::class,
         'password.confirm' => \Illuminate\Auth\Middleware\RequirePassword::class,

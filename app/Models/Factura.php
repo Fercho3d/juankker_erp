@@ -14,6 +14,10 @@ class Factura extends Model
         'subtotal', 'descuento', 'iva_trasladado', 'iva_retenido', 'isr_retenido', 'total',
         'moneda', 'tipo_cambio', 'metodo_pago', 'forma_pago', 'uso_cfdi', 'regimen_fiscal_emisor',
         'es_deducible', 'notas', 'xml_path', 'pdf_path', 'user_id',
+        // CFDI emitidos desde el ERP
+        'organization_id', 'origen', 'client_id', 'sale_id', 'estatus_cfdi', 'serie', 'folio',
+        'regimen_fiscal_receptor', 'cp_receptor', 'conceptos', 'sello_sat', 'no_certificado_sat', 'fecha_timbrado',
+        'motivo_cancelacion', 'folio_sustitucion', 'cancelada_at',
     ];
 
     protected $casts = [
@@ -26,7 +30,34 @@ class Factura extends Model
         'total' => 'decimal:2',
         'tipo_cambio' => 'decimal:6',
         'es_deducible' => 'boolean',
+        'conceptos' => 'array',
+        'fecha_timbrado' => 'datetime',
+        'cancelada_at' => 'datetime',
     ];
+
+    /** Motivos de cancelación del SAT (CFDI 4.0). */
+    public const MOTIVOS_CANCELACION = [
+        '01' => 'Comprobante emitido con errores con relación',
+        '02' => 'Comprobante emitido con errores sin relación',
+        '03' => 'No se llevó a cabo la operación',
+        '04' => 'Operación nominativa relacionada en una factura global',
+    ];
+
+    /** CFDI que la empresa timbró desde el ERP. */
+    public function scopeEmitidasDe($query, int $organizationId)
+    {
+        return $query->where('organization_id', $organizationId)->where('origen', 'erp');
+    }
+
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(Client::class);
+    }
+
+    public function sale(): BelongsTo
+    {
+        return $this->belongsTo(Sale::class);
+    }
 
     public function user(): BelongsTo
     {

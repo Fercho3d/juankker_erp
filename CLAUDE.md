@@ -126,6 +126,29 @@ organización, y las rutas se protegen con `premium:<modulo>`.
 - `scripts/desplegar.sh` corre `composer install --no-dev` cuando cambia
   `composer.lock`.
 
+### Facturación CFDI 4.0 (módulo `cfdi`)
+
+- El plan da el módulo (`premium:cfdi`, `acceso:cfdi`, rutas `/cfdi`); **timbrar y
+  cancelar** exigen además la cuenta con el PAC (`pac_cuentas`, una por
+  empresa) que habilita el superadmin en `/superadmin/organizaciones/{org}/timbrado`,
+  porque cada RFC se contrata aparte con el PAC. Middleware `pac:timbrar`
+  (activa, vigente y con saldo) y `pac:cancelar` (sólo activa).
+- `App\Support\Pac`: `ProveedorPac` (interfaz), `DinvboxPac` (pendiente: sin
+  endpoints inventados, TODOs con lo que falta de su documentación), `FakePac`
+  (desarrollo y pruebas; `PAC_DRIVER=fake`), `Pac::para()` elige el driver,
+  `ComprobanteCfdi` arma y valida el CFDI 4.0 sin sello, `Timbrado` bloquea la
+  cuenta mientras timbra (folio y saldo sin carreras), guarda XML y PDF en
+  `storage/app/cfdi/{org}/{uuid}.*`, descuenta el timbre y avisa por correo al
+  80% y 95% (`services.pac.alertas`, una vez por paquete).
+- Los CFDI emitidos reutilizan `Factura` con `origen = erp` y `organization_id`
+  (`Factura::emitidasDe`); los de contabilidad son `origen = sat` y siguen por
+  usuario. Credenciales y CSD van cifrados; el CSD se valida con
+  `phpcfdi/credentials` (que sea de sello y del mismo RFC).
+- Planes `solo_anual` (Facturación): sólo ciclo anual en la contratación y en
+  `CobroStripe`; se edita en `/superadmin/planes`.
+- Pruebas: `tests/Feature/CfdiTimbradoTest.php`. Las pruebas corren sobre la base
+  de desarrollo: usa `DatabaseTransactions`, nunca `RefreshDatabase`.
+
 Al agregar un módulo nuevo: dale su clave en `plans.modules` y en
 `Role::MODULOS`, protege sus rutas con `premium:<clave>` **y** `acceso:<clave>`, y
 agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clave.

@@ -33,6 +33,11 @@ class Organization extends Model
         return $this->hasMany(User::class);
     }
 
+    public function pacCuenta()
+    {
+        return $this->hasOne(PacCuenta::class);
+    }
+
     public function owner()
     {
         return $this->belongsTo(User::class, 'owner_id');

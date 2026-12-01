@@ -17,6 +17,8 @@
         @endforeach
     </div>
 
+    <div class="mb-6"><a href="{{ route('superadmin.timbrado', $organization) }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-navy no-underline">{{ __('Timbrado CFDI') }} →</a></div>
+
     <div class="grid md:grid-cols-2 gap-6">
         {{-- Gestión de suscripción --}}
         <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">

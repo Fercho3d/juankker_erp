@@ -199,6 +199,17 @@ Route::middleware('auth')->group(function () {
     Route::resource('inventario', App\Http\Controllers\InventoryController::class)->only(['index', 'update'])->middleware('acceso:inventario');
     }); // fin grupo premium (POS, ventas, inventario)
 
+    // Facturación CFDI 4.0 emitida desde el ERP. El plan da el módulo; timbrar y
+    // cancelar exigen además la cuenta con el PAC habilitada (middleware `pac`).
+    Route::middleware(['premium:cfdi', 'acceso:cfdi'])->prefix('cfdi')->name('cfdi.')->group(function () {
+        Route::get('/', [App\Http\Controllers\CfdiController::class, 'index'])->name('index');
+        Route::get('nueva', [App\Http\Controllers\CfdiController::class, 'create'])->name('create');
+        Route::post('/', [App\Http\Controllers\CfdiController::class, 'store'])->middleware('pac:timbrar')->name('store');
+        Route::get('{factura}', [App\Http\Controllers\CfdiController::class, 'show'])->whereNumber('factura')->name('show');
+        Route::get('{factura}/descargar/{tipo}', [App\Http\Controllers\CfdiController::class, 'descargar'])->whereNumber('factura')->where('tipo', 'xml|pdf')->name('descargar');
+        Route::post('{factura}/cancelar', [App\Http\Controllers\CfdiController::class, 'cancelar'])->whereNumber('factura')->middleware('pac:cancelar')->name('cancelar');
+    });
+
     // Contabilidad: facturas del SAT, descarga masiva y declaraciones
     Route::middleware('acceso:contabilidad')->group(function () {
         Route::resource('facturas', App\Http\Controllers\FacturaController::class);
@@ -236,6 +247,9 @@ Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmi
     Route::get('/org/{organization}', [SuperadminController::class, 'show'])->name('show');
     Route::put('/org/{organization}/suscripcion', [SuperadminController::class, 'updateSubscription'])->name('subscription.update');
     Route::post('/org/{organization}/trial', [SuperadminController::class, 'activateTrial'])->name('subscription.trial');
+    Route::get('/organizaciones/{organization}/timbrado', [App\Http\Controllers\SuperadminPacController::class, 'edit'])->name('timbrado');
+    Route::put('/organizaciones/{organization}/timbrado', [App\Http\Controllers\SuperadminPacController::class, 'update'])->name('timbrado.update');
+    Route::post('/organizaciones/{organization}/timbrado/probar', [App\Http\Controllers\SuperadminPacController::class, 'probar'])->name('timbrado.probar');
     Route::post('/impersonate/{user}', [SuperadminController::class, 'impersonate'])->name('impersonate');
     Route::post('/stop-impersonating', [SuperadminController::class, 'stopImpersonating'])->name('stop-impersonating');
 

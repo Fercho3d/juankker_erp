@@ -33,6 +33,13 @@ return [
 
     // Cobro de los planes del ERP con Stripe (Checkout, portal y webhook).
     // `php artisan stripe:configurar` llena las tres llaves y la del portal.
+    // Timbrado CFDI. La cuenta de cada empresa con el PAC está en `pac_cuentas`;
+    // PAC_DRIVER=fake fuerza el PAC simulado (desarrollo y pruebas).
+    'pac' => [
+        'driver' => env('PAC_DRIVER'),
+        'alertas' => [80, 95], // % de timbres usados en que se avisa por correo
+    ],
+
     'stripe' => [
         'key' => env('STRIPE_KEY'),
         'secret' => env('STRIPE_SECRET'),

@@ -27,8 +27,13 @@ class SaleController extends Controller
         }
 
         $sale->load(['items.variant.product', 'client', 'user', 'organization']);
+        $org = $sale->organization;
+        $puedeFacturar = $org->esPremium() && $org->allowsModule('cfdi') && auth()->user()->puede('cfdi');
+        $factura = $puedeFacturar
+            ? \App\Models\Factura::emitidasDe($org->id)->where('sale_id', $sale->id)->where('estatus_cfdi', '!=', 'cancelada')->first()
+            : null;
 
-        return view('sales.show', compact('sale'));
+        return view('sales.show', compact('sale', 'puedeFacturar', 'factura'));
     }
 
     public function downloadPdf(Sale $sale)

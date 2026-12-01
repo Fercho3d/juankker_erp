@@ -39,6 +39,17 @@
                     class="px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 hover:text-slate-800 transition-colors text-sm font-medium flex items-center gap-2">
                     <i class="ri-arrow-left-line"></i> {{ __('Volver') }}
                 </a>
+                @if($factura)
+                    <a href="{{ route('cfdi.show', $factura) }}"
+                        class="px-4 py-2 bg-white border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-50 transition-colors text-sm font-medium flex items-center gap-2">
+                        <i class="ri-file-check-line"></i> {{ __('Factura :f', ['f' => $factura->serie.$factura->folio]) }}
+                    </a>
+                @elseif($puedeFacturar)
+                    <a href="{{ route('cfdi.create', ['venta' => $sale->id]) }}"
+                        class="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors text-sm font-medium flex items-center gap-2">
+                        <i class="ri-file-text-line"></i> {{ __('Facturar') }}
+                    </a>
+                @endif
                 <a href="{{ route('sales.pdf', $sale) }}" target="_blank"
                     class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium flex items-center gap-2 shadow-sm shadow-indigo-200">
                     <i class="ri-file-pdf-line"></i> {{ __('Descargar PDF') }}
