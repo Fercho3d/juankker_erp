@@ -1169,7 +1169,6 @@
     "Precio regular mensual": "Regular monthly price",
     "Precio regular anual": "Regular annual price",
     "Se cobra al terminar la oferta de lanzamiento. Vacío: sin oferta.": "Charged after the launch offer ends. Empty: no offer.",
-    "Oferta de lanzamiento hasta el :fecha": "Launch offer until :fecha",
     "Regístrate antes del :fecha y conserva el precio de lanzamiento mientras mantengas tu suscripción, aunque contrates al terminar tu prueba.": "Sign up before :fecha and keep the launch price for as long as you stay subscribed, even if you subscribe after your trial ends.",
     "Te registraste antes del :fecha: te respetamos el precio de lanzamiento.": "You signed up before :fecha, so you keep the launch price.",
     "Para seguir usándolo contratas el plan que te acomode. Si no contratas, tu cuenta queda en pausa y tu información se conserva para cuando regreses.": "To keep using it, pick the plan that suits you. If you don't, your account is paused and your data is kept for when you come back.",
@@ -1209,5 +1208,6 @@
     "¡Pago recibido! Ya estamos dando de alta tu RFC. La activación tarda aproximadamente :n días hábiles; te avisaremos por correo cuando puedas facturar.": "Payment received! We are registering your RFC. Activation takes about :n business days; we will email you when you can start invoicing.",
     "La empresa :empresa pagó su paquete de facturación (:monto) y pidió activarla. Datos para darla de alta con el PAC:": "The company :empresa paid for its invoicing package (:monto) and asked to activate it. Details to register it with the PAC:",
     "Facturación pagada, dar de alta: :rfc": "Invoicing paid, register: :rfc",
-    "Clientes, proveedores y catálogo de productos": "Customers, suppliers and product catalog"
+    "Clientes, proveedores y catálogo de productos": "Customers, suppliers and product catalog",
+    "Válida hasta el :fecha": "Valid until :fecha"
 }

@@ -75,12 +75,12 @@
     <h2 class="text-lg font-semibold text-gray-900 mb-1">{{ __('Planes') }}</h2>
     <p class="text-sm text-gray-500 mb-4">{{ __('Precios en pesos mexicanos más IVA. Pago anual: dos meses gratis.') }}</p>
     @if($descuento = $plans->max(fn ($p) => $p->descuento($org)))
-        <p class="-mt-2 mb-4 text-sm font-semibold text-red-600">{{ __('Oferta de lanzamiento: hasta :p% de descuento', ['p' => $descuento]) }} · {{ \App\Models\Plan::ofertaVigente() ? __('Oferta de lanzamiento hasta el :fecha', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) : __('Te registraste antes del :fecha: te respetamos el precio de lanzamiento.', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) }}</p>
+        <p class="-mt-2 mb-4 text-sm font-semibold text-red-600">{{ __('Oferta de lanzamiento: hasta :p% de descuento', ['p' => $descuento]) }} · {{ \App\Models\Plan::ofertaVigente() ? __('Válida hasta el :fecha', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) : __('Te registraste antes del :fecha: te respetamos el precio de lanzamiento.', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) }}</p>
     @endif
-    <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="flex flex-wrap justify-center gap-4">
         @foreach($plans as $plan)
             @php($actual = $org->plan === $plan->key && ! $org->inTrial())
-            <div class="bg-white rounded-2xl border {{ $actual ? 'border-blue-500 ring-1 ring-blue-500' : 'border-gray-200' }} shadow-sm p-5 flex flex-col">
+            <div class="w-full md:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)] bg-white rounded-2xl border {{ $actual ? 'border-blue-500 ring-1 ring-blue-500' : 'border-gray-200' }} shadow-sm p-5 flex flex-col">
                 <h3 class="font-bold text-gray-900">{{ __($plan->name) }}</h3>
                 <div class="my-2">
                     @if($plan->solo_anual)

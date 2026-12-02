@@ -19,13 +19,14 @@
         <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mt-2">{{ __('Un plan para cada etapa de tu empresa') }}</h1>
         <p class="text-gray-500 mt-3">{{ __('El plan Básico lo pruebas 14 días gratis, sin tarjeta. Los demás se contratan desde el primer día.') }}</p>
         @if($descuento = $plans->max(fn ($p) => $p->descuento($orgPrecio)))
-        <p class="mt-2 text-sm font-semibold text-red-600">{{ __('Oferta de lanzamiento: hasta :p% de descuento', ['p' => $descuento]) }} · {{ \App\Models\Plan::ofertaVigente() ? __('Oferta de lanzamiento hasta el :fecha', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) : __('Te registraste antes del :fecha: te respetamos el precio de lanzamiento.', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) }}</p>
+        <p class="mt-2 text-sm font-semibold text-red-600">{{ __('Oferta de lanzamiento: hasta :p% de descuento', ['p' => $descuento]) }} · {{ \App\Models\Plan::ofertaVigente() ? __('Válida hasta el :fecha', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) : __('Te registraste antes del :fecha: te respetamos el precio de lanzamiento.', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) }}</p>
     @endif
     </div>
 
-    <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+    {{-- Centrados aunque haya menos planes que columnas. --}}
+    <div class="flex flex-wrap justify-center gap-6">
         @foreach($plans as $plan)
-            <div class="bg-white rounded-2xl border {{ $plan->destacado ? 'border-blue-500 shadow-lg ring-1 ring-blue-500' : 'border-gray-200 shadow-sm' }} p-6 flex flex-col">
+            <div class="w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)] bg-white rounded-2xl border {{ $plan->destacado ? 'border-blue-500 shadow-lg ring-1 ring-blue-500' : 'border-gray-200 shadow-sm' }} p-6 flex flex-col">
                 @if($plan->destacado)<span class="self-start px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-xs font-semibold mb-3">{{ __('Más popular') }}</span>@endif
                 <h3 class="text-lg font-bold text-gray-900">{{ __($plan->name) }}</h3>
                 <p class="text-sm text-gray-500 mb-4 min-h-[2.5rem]">{{ __($plan->tagline ?? '') }}</p>
