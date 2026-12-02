@@ -12,7 +12,7 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        $schedule->command('crm:leer-respuestas')->everyTenMinutes()->withoutOverlapping();
+        $schedule->command('crm:leer-respuestas')->everyTenMinutes()->withoutOverlapping(15); // un candado colgado no frena más de 15 min
         $schedule->command('cfdi:revisar-cancelaciones')->hourly()->withoutOverlapping();
         // De lunes a sábado: en Aguascalientes la mayoría de las empresas abre los sábados.
         $schedule->command('crm:enviar-diario --campana=software --campana=whatsapp --campana=transporte_carga --campana=agentes_carga')

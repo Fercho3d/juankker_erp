@@ -10,10 +10,10 @@ Actualizada el 2 de diciembre de 2026.
 
 | # | Pendiente | Quién | Notas |
 |---|---|---|---|
-| 1 | Integrar el PR #1 (`plan-facturacion`) a `main` en GitHub | Fernando | Ya está desplegado desde esa rama; si no se integra, el siguiente despliegue desde `main` revertiría los cambios. |
-| 2 | Respaldo fuera del servidor | Fernando + Claude | El respaldo diario (`scripts/respaldo-diario.sh`, 3:30 am, 14 días) vive en el mismo disco. Activar las instantáneas automáticas de Lightsail en la consola de AWS, o dar un bucket de S3 para copiar ahí. |
-| 3 | Error recurrente del buzón (IMAP) | Fernando + Claude | `crm:leer-respuestas` no conecta al buzón varias veces al día (3 hoy). Si falla, no se detectan las respuestas de prospectos. Revisar contraseña o límites del proveedor de correo. |
-| 4 | Llave de Anthropic | Fernando | Sin ella no funcionan el WhatsApp con IA ni los correos con IA del CRM, y los planes y la portada los anuncian. Ponerla con tope mensual en console.anthropic.com, o quitar esas funciones de lo que se anuncia. |
+| 2 | Respaldo fuera del servidor | Fernando | El respaldo diario (3:30 am, 14 días) vive en el mismo disco. En lightsail.aws.amazon.com → la instancia → Instantáneas → activar **Instantáneas automáticas** (cobro aparte por GB guardado). Las credenciales de AWS de la Mac son de otra cuenta (`frego-power`) y no se usan. |
+| 4 | Llave de Anthropic y WhatsApp con IA | Fernando | Apagado y fuera de lo que se anuncia (`WHATSAPP_IA_ACTIVO`). Para encenderlo: llave con tope mensual en console.anthropic.com y la variable en `true`. Los correos con IA del CRM también la necesitan. |
+
+Hecho el 2/12: PR #1 integrado a `main`; lector del buzón con límite de tiempo, reintentos y gracia de 2 horas (antes una conexión colgada lo detenía).
 
 ## 2. Cobro con Stripe
 

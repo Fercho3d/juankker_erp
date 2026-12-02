@@ -49,7 +49,7 @@ class PlanSeeder extends Seeder
                 'max_products' => 5000,
                 'max_storage_gb' => 25,
                 'modules' => ['clientes', 'productos', 'categorias', 'proveedores', 'inventario', 'pos', 'ventas', 'compras', 'cfdi', 'finanzas', 'crm', 'reportes'],
-                'features' => ['Todo lo de Básico', 'Facturación CFDI 4.0 (timbres aparte)', 'CRM y seguimiento de prospectos', 'WhatsApp con IA', 'Contabilidad: descarga de facturas del SAT', 'Equipo y permisos por módulo'],
+                'features' => ['Todo lo de Básico', 'Facturación CFDI 4.0 (timbres aparte)', 'CRM y seguimiento de prospectos', 'Contabilidad: descarga de facturas del SAT', 'Equipo y permisos por módulo'],
                 'orden' => 3, 'destacado' => true,
             ],
             [

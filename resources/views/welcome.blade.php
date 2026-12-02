@@ -24,7 +24,6 @@
         ['recibo', '#7c3aed', __('Ventas y clientes'), __('El historial de cada venta y de cada cliente, con sus datos fiscales listos para facturar.')],
         ['cfdi', '#059669', __('Facturación CFDI 4.0'), __('Factura desde la venta con un clic: XML, PDF con QR del SAT, cancelación con motivo y avisos cuando se acaban tus timbres.')],
         ['crm', '#ea580c', __('CRM y seguimiento'), __('Tu embudo de prospectos, los pendientes del día y el seguimiento por correo para que ninguna venta se enfríe.')],
-        ['wa', '#16a34a', __('WhatsApp con IA'), __('Un asistente que contesta a tus clientes a cualquier hora con tus precios y existencias, y te pasa a ti lo que necesita una persona.')],
         ['sat', '#0284c7', __('Contabilidad con el SAT'), __('Descarga tus facturas emitidas y recibidas directo del SAT y prepara tus declaraciones con los números a la mano.')],
         ['equipo', '#db2777', __('Equipo y permisos'), __('Invita a tu equipo y decide qué ve cada quien: cajero, almacén, vendedor o administrador.')],
         ['ia', '#ca8a04', __('Tu ERP dentro de Claude'), __('Conecta tu cuenta con Claude y pregúntale por escrito por tus ventas, clientes o pendientes, desde la computadora o el celular.')],
@@ -45,7 +44,7 @@
             <div>
                 <span class="lp-chip">{{ __('ERP en la nube para negocios en México') }}</span>
                 <h1>{{ __('Vende, controla tu inventario y factura') }} <span>{{ __('desde un solo sistema.') }}</span></h1>
-                <p class="lp-lede">{{ __('Punto de venta, inventario, clientes, facturación CFDI 4.0 y un asistente de WhatsApp con inteligencia artificial. Sin instalar nada y desde cualquier dispositivo.') }}</p>
+                <p class="lp-lede">{{ __('Punto de venta, inventario, clientes, CRM y facturación CFDI 4.0. Sin instalar nada y desde cualquier dispositivo.') }}</p>
                 <div class="lp-acciones">
                     <a href="{{ route('register') }}" class="lp-btn lp-btn-primario">{{ __('Prueba gratis 30 días') }} {!! $svg('flecha', 18) !!}</a>
                     @if($planes->isNotEmpty())<a href="#planes" class="lp-btn lp-btn-sec">{{ __('Ver planes y precios') }}</a>@endif
@@ -69,7 +68,7 @@
                 <div class="lp-panel-lista">
                     <div><span class="punto rojo"></span>{{ __('Aceite 5W30 · quedan 3') }}<em>{{ __('Stock bajo') }}</em></div>
                     <div><span class="punto verde"></span>{{ __('Factura A-128 · $2,436.00') }}<em>{{ __('Timbrada') }}</em></div>
-                    <div><span class="punto azul"></span>{{ __('WhatsApp: "¿tienen filtro de aire?"') }}<em>{{ __('Contestado') }}</em></div>
+                    <div><span class="punto azul"></span>{{ __('Prospecto: Refaccionaria del Centro') }}<em>{{ __('Llamar hoy') }}</em></div>
                 </div>
             </div>
         </div>

@@ -29,6 +29,7 @@ class WhatsAppTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['services.whatsapp.activo' => true]);
         $this->user = User::find(1);
         $this->cuenta = WhatsappCuenta::deOrganizacion($this->user->organization);
         $this->cuenta->update([
@@ -208,5 +209,13 @@ class WhatsAppTest extends TestCase
         ]);
 
         $this->actingAs($vendedor)->put(route('crm.whatsapp.update'), ['nombre_negocio' => 'X', 'pausa_horas' => 1])->assertForbidden();
+    }
+
+    public function test_apagado_no_aparece_en_el_menu_ni_abre_la_pantalla(): void
+    {
+        config(['services.whatsapp.activo' => false]);
+
+        $this->actingAs($this->user)->get(route('crm.whatsapp'))->assertNotFound();
+        $this->actingAs($this->user)->get(route('crm.pendientes'))->assertDontSee(route('crm.whatsapp'));
     }
 }

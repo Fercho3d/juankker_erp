@@ -64,6 +64,7 @@ class Kernel extends HttpKernel
         'premium' => \App\Http\Middleware\Premium::class,
         'acceso' => \App\Http\Middleware\Acceso::class,
         'pac' => \App\Http\Middleware\PacHabilitado::class,
+        'whatsapp.activo' => \App\Http\Middleware\WhatsAppActivo::class,
         'crm.escritura' => \App\Http\Middleware\CrmEscritura::class,
         'superadmin' => \App\Http\Middleware\SuperadminMiddleware::class,
         'password.confirm' => \Illuminate\Auth\Middleware\RequirePassword::class,

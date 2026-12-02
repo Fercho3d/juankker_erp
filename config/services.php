@@ -69,6 +69,8 @@ return [
     // Asistente de WhatsApp (API Cloud de Meta + Claude). Cada empresa guarda su
     // número y sus llaves en `whatsapp_cuentas`; aquí sólo va lo común.
     'whatsapp' => [
+        // Apagado hasta tener la llave de Anthropic: sin ella el asistente no contesta.
+        'activo' => (bool) env('WHATSAPP_IA_ACTIVO', false),
         'graph' => env('WHATSAPP_GRAPH_VERSION', 'v23.0'),
         'modelo' => env('WHATSAPP_IA_MODEL', 'claude-haiku-5-5'),
         'por_cliente' => env('WHATSAPP_RESPUESTAS_POR_CLIENTE', 40),

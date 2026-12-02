@@ -78,6 +78,10 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   `excluir_giros` segmentan por el giro del DENUE: `transporte_carga` y
   `agentes_carga` (ofertas de CargoSuite) se llevan esos giros y las genéricas
   ya no les escriben.
+- **Lectura del buzón** (`crm:leer-respuestas`, cada 10 min): conexión con
+  límite de 20 s y 3 intentos; si el buzón no contesta sólo avisa, y lo reporta
+  como error si lleva más de 2 horas sin leer (cada vuelta revisa los últimos
+  días, así que no se pierden respuestas).
 - **Secuencia de correo:** `crm:enviar-diario` manda el primer correo (09:30
   `software`/`whatsapp`; 10:15 `pagina_web`, con `--campana=`);
   `crm:seguimiento` (09:45) el segundo a los 3 días y el tercero a los 7, en el
@@ -86,7 +90,8 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   Ambos comparten el tope `CRM_ENVIOS_POR_DIA` y mandan un resumen al buzón
   de la empresa; no se manda copia de cada correo (gasta cupo), el texto
   completo queda en la bitácora del prospecto. `--simular` no manda nada.
-- **WhatsApp con IA** (`/crm/whatsapp`): asistente que contesta el WhatsApp de
+- **WhatsApp con IA** (`/crm/whatsapp`), **apagado** con `WHATSAPP_IA_ACTIVO` hasta
+  tener la llave de Anthropic (sin él no hay menú ni pantalla y no se anuncia): asistente que contesta el WhatsApp de
   cada empresa con Claude (`App\Support\WhatsApp\Asistente`, modelo en
   `services.whatsapp.modelo`). Sabe lo que la empresa escribió de su negocio y,
   si tiene productos, busca precios y existencias; `pasar_a_persona` lo pausa,
