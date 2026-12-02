@@ -43,6 +43,8 @@ return [
         'dinvbox' => [
             'pruebas' => env('DINVBOX_URL_PRUEBAS', 'https://t1demo.facturacionmoderna.com/timbrado/wsdl'),
             'produccion' => env('DINVBOX_URL_PRODUCCION', 'https://t1.dinvbox.mx/timbrado/wsdl'),
+            // El certificado TLS del demo está vencido (dic 2026); producción siempre se verifica.
+            'verificar_tls_pruebas' => env('DINVBOX_VERIFICAR_TLS_PRUEBAS', false),
             'demo' => ['rfc' => 'TCM970625MB1', 'usuario' => 'UsuarioPruebasWS', 'password' => 'b9ec2afa3361a59af4b4d102d3f704eabdf097d4'],
         ],
     ],

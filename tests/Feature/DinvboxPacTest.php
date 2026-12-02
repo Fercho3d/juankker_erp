@@ -35,7 +35,7 @@ class DinvboxPacTest extends TestCase
             {
             }
 
-            protected function soap(string $metodo, array $peticion, string $endpoint): object
+            protected function soap(string $metodo, array $peticion, string $endpoint, array $opciones): object
             {
                 $this->prueba->llamadas[] = compact('metodo', 'peticion', 'endpoint');
                 if ($this->respuesta instanceof \Throwable) {

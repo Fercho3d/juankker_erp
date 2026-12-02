@@ -33,7 +33,7 @@ class DinvboxPac implements ProveedorPac
         }
 
         $respuesta = $this->soap('requestTimbrarCFDI', ['text2CFDI' => base64_encode(LayoutDinvbox::de($cfdi)),
-            'generarCBB' => false, 'generarPDF' => false, 'generarTXT' => false] + $this->credenciales($cuenta), $this->endpoint($cuenta));
+            'generarCBB' => false, 'generarPDF' => false, 'generarTXT' => false] + $this->credenciales($cuenta), $this->endpoint($cuenta), $this->opciones($cuenta));
 
         $xml = isset($respuesta->xml) ? base64_decode((string) $respuesta->xml) : '';
         if ($xml === '') {
@@ -66,7 +66,7 @@ class DinvboxPac implements ProveedorPac
         $peticion = ['Motivo' => $motivo] + ($motivo === '01' ? ['FolioSustitucion' => strtolower((string) $folioSustitucion)] : []) + ['uuid' => strtolower($uuid)];
 
         try {
-            $respuesta = $this->soap('requestCancelarCFDI', $peticion + $this->credenciales($cuenta), $this->endpoint($cuenta));
+            $respuesta = $this->soap('requestCancelarCFDI', $peticion + $this->credenciales($cuenta), $this->endpoint($cuenta), $this->opciones($cuenta));
         } catch (PacError $e) {
             if ($e->getCode() === 402) {
                 return new ResultadoCancelacion('cancelacion_pendiente', __('Ya había una solicitud de cancelación en curso ante el SAT.'));
@@ -92,7 +92,7 @@ class DinvboxPac implements ProveedorPac
     {
         $this->credenciales($cuenta);
         try {
-            $metodos = implode(' ', (new SoapClient($this->endpoint($cuenta), $this->opciones()))->__getFunctions() ?? []);
+            $metodos = implode(' ', (new SoapClient($this->endpoint($cuenta), $this->opciones($cuenta)))->__getFunctions() ?? []);
         } catch (Throwable $e) {
             Log::warning('Dinvbox no contestó', ['error' => $e->getMessage()]);
             throw new PacError(__('Dinvbox no contestó en :url.', ['url' => $this->endpoint($cuenta)]));
@@ -126,11 +126,24 @@ class DinvboxPac implements ProveedorPac
         return config('services.pac.dinvbox.'.($cuenta->ambiente === 'produccion' ? 'produccion' : 'pruebas'));
     }
 
-    private function opciones(): array
+    /**
+     * En producción el certificado del PAC siempre se verifica (son documentos
+     * fiscales). El del demo está vencido: en pruebas no se verifica, salvo que
+     * se encienda `services.pac.dinvbox.verificar_tls_pruebas`; ahí sólo viajan
+     * las credenciales públicas del demo y documentos sin validez fiscal.
+     * (Autorizado por el dueño, igual que en FregoLaravel.)
+     */
+    private function opciones(PacCuenta $cuenta): array
     {
+        $verificar = $cuenta->ambiente === 'produccion' || (bool) config('services.pac.dinvbox.verificar_tls_pruebas');
+
         return [
             'exceptions' => true, 'cache_wsdl' => WSDL_CACHE_NONE, 'keep_alive' => false, 'connection_timeout' => self::TIEMPO_LIMITE,
-            'stream_context' => stream_context_create(['http' => ['timeout' => self::TIEMPO_LIMITE, 'user_agent' => 'ERP-Juancker/1.0']]),
+            'stream_context' => stream_context_create([
+                // El demo además usa un cifrado viejo que OpenSSL 3 rechaza: sólo ahí se baja el nivel.
+                'ssl' => ['verify_peer' => $verificar, 'verify_peer_name' => $verificar] + ($verificar ? [] : ['ciphers' => 'DEFAULT@SECLEVEL=0']),
+                'http' => ['timeout' => self::TIEMPO_LIMITE, 'user_agent' => 'ERP-Juancker/1.0'],
+            ]),
         ];
     }
 
@@ -138,10 +151,10 @@ class DinvboxPac implements ProveedorPac
      * La llamada SOAP. El rechazo del PAC trae su clave (CFDI40211, 300, 402…),
      * que es lo que hay que repetirle al PAC; las credenciales no se registran.
      */
-    protected function soap(string $metodo, array $peticion, string $endpoint): object
+    protected function soap(string $metodo, array $peticion, string $endpoint, array $opciones): object
     {
         try {
-            return (object) (new SoapClient($endpoint, $this->opciones()))->{$metodo}((object) $peticion);
+            return (object) (new SoapClient($endpoint, $opciones))->{$metodo}((object) $peticion);
         } catch (SoapFault $e) {
             $codigo = (string) preg_replace('/^.*:/', '', trim((string) ($e->faultcode ?? '')));
             Log::warning('El PAC rechazó la operación', ['metodo' => $metodo, 'codigo' => $codigo, 'error' => $e->getMessage()]);
