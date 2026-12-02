@@ -37,7 +37,7 @@ class DinvboxPac implements ProveedorPac
 
         $xml = isset($respuesta->xml) ? base64_decode((string) $respuesta->xml) : '';
         if ($xml === '') {
-            throw new PacError(__('El PAC no devolvió el XML del comprobante.'));
+            throw new PacError(__('El servicio de timbrado no devolvió el XML del comprobante.'));
         }
 
         return $this->leerTimbre($xml);
@@ -159,12 +159,12 @@ class DinvboxPac implements ProveedorPac
             $codigo = (string) preg_replace('/^.*:/', '', trim((string) ($e->faultcode ?? '')));
             Log::warning('El PAC rechazó la operación', ['metodo' => $metodo, 'codigo' => $codigo, 'error' => $e->getMessage()]);
 
-            throw new PacError(__('El PAC respondió: :m', ['m' => trim(($codigo !== '' && ! str_contains($e->getMessage(), $codigo) ? "[{$codigo}] " : '').$e->getMessage())]),
+            throw new PacError(__('El servicio de timbrado respondió: :m', ['m' => trim(($codigo !== '' && ! str_contains($e->getMessage(), $codigo) ? "[{$codigo}] " : '').$e->getMessage())]),
                 ctype_digit($codigo) ? (int) $codigo : 0, $e);
         } catch (Throwable $e) {
             Log::error('No se pudo hablar con el PAC', ['metodo' => $metodo, 'error' => $e->getMessage()]);
 
-            throw new PacError(__('No se pudo conectar con el PAC. Intenta de nuevo en unos minutos.'), 0, $e);
+            throw new PacError(__('No se pudo conectar con el servicio de timbrado. Intenta de nuevo en unos minutos.'), 0, $e);
         }
     }
 }

@@ -48,6 +48,6 @@ class CfdiActivacionController extends Controller
         $solicitud = PacSolicitud::updateOrCreate(['organization_id' => $orgId, 'estado' => 'pendiente'], $datos + ['user_id' => $request->user()->id]);
         rescue(fn () => Mail::to(config('legal.correo'))->send(new SolicitudFacturacionMail($solicitud->load('organization'))), null, false);
 
-        return redirect()->route('cfdi.index')->with('status', __('Recibimos tu solicitud. Te avisaremos por correo cuando tu facturación esté activa.'));
+        return redirect()->route('cfdi.index')->with('status', __('Recibimos tu solicitud. La activación tarda aproximadamente :n días hábiles; te avisaremos por correo cuando tu facturación esté activa.', ['n' => config('services.pac.dias_activacion')]));
     }
 }

@@ -37,6 +37,7 @@ return [
     // PAC_DRIVER=fake fuerza el PAC simulado (desarrollo y pruebas).
     'pac' => [
         'driver' => env('PAC_DRIVER'),
+        'dias_activacion' => 7, // días hábiles aproximados para dar de alta un RFC (se le dice al cliente)
         'alertas' => [80, 95], // % de timbres usados en que se avisa por correo
         // Dinvbox (Facturación Moderna). El demo es público, de su documentación:
         // timbra sin validez fiscal y no gasta timbres. Igual que FregoLaravel.

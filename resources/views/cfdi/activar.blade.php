@@ -6,7 +6,7 @@
 <div class="max-w-xl mx-auto px-6 py-10">
     <a href="{{ route('cfdi.index') }}" class="text-sm text-gray-500 no-underline hover:underline">← {{ __('Facturación') }}</a>
     <h1 class="text-2xl font-bold text-gray-900 mt-2 mb-1">{{ __('Activar facturación') }}</h1>
-    <p class="text-sm text-gray-500 mb-6">{{ __('Con estos datos damos de alta tu RFC con el PAC. Te avisamos por correo cuando puedas timbrar.') }}</p>
+    <p class="text-sm text-gray-500 mb-6">{{ __('Con estos datos damos de alta tu RFC para facturar. La activación tarda aproximadamente :n días hábiles; te avisamos por correo cuando puedas timbrar.', ['n' => config('services.pac.dias_activacion')]) }}</p>
     @if($solicitud)
         <div class="px-4 py-3 mb-5 text-sm text-blue-800 bg-blue-50 border border-blue-200 rounded-xl">{{ __('Ya tienes una solicitud del :fecha. Si cambias algo, la actualizamos.', ['fecha' => $solicitud->created_at->format('d/m/Y')]) }}</div>
     @endif

@@ -41,7 +41,10 @@ class SolicitudFacturacionTest extends TestCase
 
     public function test_la_solicitud_guarda_los_datos_y_avisa_a_soporte(): void
     {
-        $this->actingAs($this->user)->post(route('cfdi.activar.store'), $this->datos())->assertRedirect(route('cfdi.index'));
+        $this->actingAs($this->user)->post(route('cfdi.activar.store'), $this->datos())->assertRedirect(route('cfdi.index'))
+            ->assertSessionHas('status', fn ($m) => str_contains($m, '7 días hábiles'));
+        // Al cliente se le dice cuánto tarda y no se le menciona al PAC.
+        $this->actingAs($this->user)->get(route('cfdi.index'))->assertSee('7 días hábiles')->assertDontSee('PAC');
 
         $s = PacSolicitud::pendienteDe($this->user->organization_id);
         $this->assertSame(['RCE010101AB1', '4491234567', 'Ana López'], [$s->rfc, $s->telefono, $s->encargado]);
