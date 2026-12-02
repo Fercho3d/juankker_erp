@@ -12,7 +12,7 @@
 <ul>
     <li>El Cliente es responsable de la veracidad de los datos de registro y de mantener seguras las contraseñas de sus usuarios.</li>
     <li>El Cliente decide qué usuarios invita y qué permisos les da, y responde por lo que hagan dentro de su cuenta.</li>
-    <li>Las cuentas nuevas pueden incluir un periodo de prueba sin costo. Al terminar, la cuenta pasa al plan gratuito si no se contrata un plan de pago.</li>
+    <li>Las cuentas nuevas pueden incluir un periodo de prueba de {{ \App\Models\Organization::TRIAL_DAYS }} días sin costo. Al terminar, la cuenta pasa al plan gratuito si no se contrata un plan de pago.</li>
 </ul>
 
 <h2>3. Planes, precios y pago</h2>
@@ -56,7 +56,7 @@
 <p>El Cliente no debe usar el servicio para actividades ilícitas, enviar spam, intentar acceder a cuentas de otros, ni interferir con el funcionamiento del sistema. {{ $n }} puede suspender una cuenta que incumpla estos términos.</p>
 
 <h2>11. Disponibilidad y soporte</h2>
-<p>{{ $n }} procura que el servicio esté disponible de forma continua, pero puede haber interrupciones por mantenimiento o causas ajenas. El soporte se da por correo y WhatsApp en días hábiles.</p>
+<p>{{ $n }} procura que el servicio esté disponible de forma continua, pero puede haber interrupciones por mantenimiento o causas ajenas. El soporte se da por correo y WhatsApp de lunes a viernes, de 9:00 a 17:00 horas (hora del centro de México), salvo días festivos oficiales. Los mensajes recibidos fuera de ese horario se atienden el siguiente día hábil.</p>
 
 <h2>12. Responsabilidad</h2>
 <p>En la medida que lo permita la ley, la responsabilidad total de {{ $n }} frente al Cliente se limita al monto pagado por el Cliente en los 12 meses anteriores al hecho que la origine. {{ $n }} no responde por pérdidas indirectas ni por decisiones tomadas con base en la información del sistema.</p>

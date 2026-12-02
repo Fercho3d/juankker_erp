@@ -9,5 +9,5 @@ return [
     'correo' => env('LEGAL_CORREO', 'contacto@juancker.com'),
     'telefono' => env('LEGAL_TELEFONO', '449 932 6936'),
     'sitio' => 'https://juancker.com',
-    'actualizado' => '26 de noviembre de 2026',
+    'actualizado' => '2 de diciembre de 2026',
 ];
