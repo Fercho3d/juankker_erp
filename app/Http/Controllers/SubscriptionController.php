@@ -32,9 +32,8 @@ class SubscriptionController extends Controller
     public function upgrade(string $planKey)
     {
         $plan = Plan::where('key', $planKey)->where('activo', true)->firstOrFail();
-        $montos = collect($plan->ciclos())->mapWithKeys(fn ($ciclo) => [$ciclo => CobroStripe::montos($plan, $ciclo)]);
-
         $org = Auth::user()->organization;
+        $montos = collect($plan->ciclos())->mapWithKeys(fn ($ciclo) => [$ciclo => CobroStripe::montos($plan, $ciclo, $org)]);
 
         return view('subscription.upgrade', ['plan' => $plan, 'montos' => $montos, 'org' => $org,
             'baja' => $org->stripe_subscription_id && (float) $plan->price < (float) ($org->planModel?->price ?? 0)]);

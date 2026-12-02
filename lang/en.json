@@ -1176,9 +1176,10 @@
     "El servicio de timbrado respondió: :m": "The stamping service replied: :m",
     "No se pudo conectar con el servicio de timbrado. Intenta de nuevo en unos minutos.": "Could not connect to the stamping service. Please try again in a few minutes.",
     "Oferta de lanzamiento: hasta :p% de descuento": "Launch offer: up to :p% off",
-    "Contrata antes del :fecha y conserva el precio de lanzamiento mientras mantengas tu suscripción.": "Subscribe before :fecha and keep the launch price for as long as you stay subscribed.",
     "Precio regular mensual": "Regular monthly price",
     "Precio regular anual": "Regular annual price",
     "Se cobra al terminar la oferta de lanzamiento. Vacío: sin oferta.": "Charged after the launch offer ends. Empty: no offer.",
-    "Oferta de lanzamiento hasta el :fecha": "Launch offer until :fecha"
+    "Oferta de lanzamiento hasta el :fecha": "Launch offer until :fecha",
+    "Regístrate antes del :fecha y conserva el precio de lanzamiento mientras mantengas tu suscripción, aunque contrates al terminar tu prueba.": "Sign up before :fecha and keep the launch price for as long as you stay subscribed, even if you subscribe after your trial ends.",
+    "Te registraste antes del :fecha: te respetamos el precio de lanzamiento.": "You signed up before :fecha, so you keep the launch price."
 }

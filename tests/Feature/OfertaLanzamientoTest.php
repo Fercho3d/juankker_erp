@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Organization;
 use App\Models\Plan;
+use App\Models\User;
 use App\Support\Cobro\CobroStripe;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
@@ -65,5 +67,27 @@ class OfertaLanzamientoTest extends TestCase
             $this->assertFalse($facturacion->enOferta());
             $this->assertSame((float) $facturacion->precio_anual, CobroStripe::montos($facturacion, 'anual')['subtotal']);
         }
+    }
+
+    public function test_quien_se_registro_antes_del_cierre_conserva_el_precio_al_contratar_despues(): void
+    {
+        $plan = $this->profesional();
+        $diciembre = Organization::create(['name' => 'Registrada en diciembre '.uniqid()]);
+        $diciembre->forceFill(['created_at' => Carbon::parse('2026-12-30 18:00', 'America/Mexico_City')])->save();
+        $enero = Organization::create(['name' => 'Registrada en enero '.uniqid()]);
+        $enero->forceFill(['created_at' => Carbon::parse('2027-01-02 10:00', 'America/Mexico_City')])->save();
+
+        $this->en('2027-01-05 12:00');
+
+        $this->assertSame(1299.0, CobroStripe::montos($plan, 'mensual', $diciembre)['subtotal']);
+        $this->assertSame(12990.0, CobroStripe::montos($plan, 'anual', $diciembre)['subtotal']);
+        $this->assertSame(1999.0, CobroStripe::montos($plan, 'mensual', $enero)['subtotal']);
+
+        // En su pantalla de suscripción lo ve con el regular tachado.
+        $usuario = User::create(['name' => 'Dueña '.uniqid(), 'email' => uniqid().'@prueba.test', 'password' => bcrypt('Secreta123'),
+            'organization_id' => $diciembre->id, 'activo' => true]);
+        $diciembre->forceFill(['owner_id' => $usuario->id])->save();
+        $this->actingAs($usuario)->get(route('subscription.index'))->assertOk()
+            ->assertSee('te respetamos el precio de lanzamiento')->assertSeeInOrder(['$1,999', '$1,299']);
     }
 }

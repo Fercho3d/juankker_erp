@@ -116,7 +116,7 @@
                 @if($mostrarPrecios && ($descuento = $planes->max(fn ($p) => $p->descuento())))
                     <div class="lp-oferta">
                         <b>{{ __('Oferta de lanzamiento: hasta :p% de descuento', ['p' => $descuento]) }}</b>
-                        <span>{{ __('Contrata antes del :fecha y conserva el precio de lanzamiento mientras mantengas tu suscripción.', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) }}</span>
+                        <span>{{ __('Regístrate antes del :fecha y conserva el precio de lanzamiento mientras mantengas tu suscripción, aunque contrates al terminar tu prueba.', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) }}</span>
                     </div>
                 @endif
                 <div class="lp-planes">

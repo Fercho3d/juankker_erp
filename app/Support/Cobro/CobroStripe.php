@@ -42,15 +42,15 @@ class CobroStripe
     }
 
     /** Lo que paga el cliente por el periodo, sin y con IVA. */
-    public static function montos(Plan $plan, string $ciclo): array
+    public static function montos(Plan $plan, string $ciclo, ?Organization $org = null): array
     {
         // Durante la oferta de lanzamiento, el precio de lanzamiento; después, el regular.
-        $subtotal = $ciclo === 'anual' ? $plan->precioAnual() : $plan->precioMensual();
+        $subtotal = $ciclo === 'anual' ? $plan->precioAnual($org) : $plan->precioMensual($org);
 
         return ['subtotal' => $subtotal, 'total' => round($subtotal * (1 + config('services.stripe.iva')), 2)];
     }
 
-    private function precio(Plan $plan, string $ciclo): array
+    private function precio(Plan $plan, string $ciclo, ?Organization $org = null): array
     {
         if (! in_array($ciclo, $plan->ciclos(), true)) {
             throw new \InvalidArgumentException("El plan {$plan->key} no se contrata en ciclo {$ciclo}.");
@@ -58,7 +58,7 @@ class CobroStripe
 
         return [
             'currency' => config('services.stripe.moneda'),
-            'unit_amount' => (int) round(self::montos($plan, $ciclo)['total'] * 100),
+            'unit_amount' => (int) round(self::montos($plan, $ciclo, $org)['total'] * 100),
             'recurring' => ['interval' => self::CICLOS[$ciclo]],
             'product_data' => ['name' => "ERP Juancker · Plan {$plan->name} ({$ciclo}, IVA incluido)"],
         ];
@@ -93,7 +93,7 @@ class CobroStripe
             'mode' => 'subscription',
             'customer' => $this->clienteDe($org, $usuario),
             'client_reference_id' => (string) $org->id,
-            'line_items' => [['price_data' => $this->precio($plan, $ciclo), 'quantity' => 1]],
+            'line_items' => [['price_data' => $this->precio($plan, $ciclo, $org), 'quantity' => 1]],
             'metadata' => $this->datos($org, $plan, $ciclo),
             'subscription_data' => ['metadata' => $this->datos($org, $plan, $ciclo)],
             'allow_promotion_codes' => true,
@@ -134,7 +134,7 @@ class CobroStripe
         }
 
         $nueva = $this->cliente()->subscriptions->update($actual->id, [
-            'items' => [['id' => $actual->items->data[0]->id, 'price_data' => $this->precioConProducto($plan, $ciclo)]],
+            'items' => [['id' => $actual->items->data[0]->id, 'price_data' => $this->precioConProducto($plan, $ciclo, $org)]],
             'proration_behavior' => 'always_invoice',
             'cancel_at_period_end' => false,
             'metadata' => $this->datos($org, $plan, $ciclo),
@@ -164,7 +164,7 @@ class CobroStripe
                     'metadata' => $actual->metadata->toArray(),
                 ],
                 [
-                    'items' => [['price_data' => $this->precioConProducto($plan, $ciclo), 'quantity' => 1]],
+                    'items' => [['price_data' => $this->precioConProducto($plan, $ciclo, $org), 'quantity' => 1]],
                     'duration' => ['interval' => self::CICLOS[$ciclo], 'interval_count' => 1],
                     'metadata' => $this->datos($org, $plan, $ciclo),
                 ],
@@ -178,9 +178,9 @@ class CobroStripe
      * Fuera del Checkout, Stripe sólo acepta `price_data` sobre un producto que
      * ya exista (no `product_data`): uno por plan y ciclo, creado la primera vez.
      */
-    private function precioConProducto(Plan $plan, string $ciclo): array
+    private function precioConProducto(Plan $plan, string $ciclo, ?Organization $org = null): array
     {
-        $precio = $this->precio($plan, $ciclo);
+        $precio = $this->precio($plan, $ciclo, $org);
         $modo = str_contains((string) config('services.stripe.secret'), '_test_') ? 'prueba' : 'real';
         $precio['product'] = Cache::rememberForever("stripe-producto:{$modo}:{$plan->key}:{$ciclo}",
             fn () => $this->cliente()->products->create([

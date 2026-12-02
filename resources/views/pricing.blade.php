@@ -2,6 +2,7 @@
 @push('styles')<script src="https://cdn.tailwindcss.com"></script>@endpush
 
 @section('content')
+@php($orgPrecio = auth()->user()?->organization)
 <div class="max-w-6xl mx-auto px-6 py-12">
     @if(session('premium_required'))
         <div class="mb-6 px-4 py-3 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl">🔒 {{ session('premium_required') }}</div>
@@ -14,8 +15,8 @@
         <span class="text-blue-600 text-sm font-semibold tracking-widest uppercase">{{ __('Planes') }}</span>
         <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mt-2">{{ __('Un plan para cada etapa de tu empresa') }}</h1>
         <p class="text-gray-500 mt-3">{{ __('Empieza gratis 14 días. Sin tarjeta, sin compromisos.') }}</p>
-        @if(\App\Models\Plan::ofertaVigente() && ($descuento = $plans->max(fn ($p) => $p->descuento())))
-        <p class="mt-2 text-sm font-semibold text-red-600">{{ __('Oferta de lanzamiento: hasta :p% de descuento', ['p' => $descuento]) }} · {{ __('Oferta de lanzamiento hasta el :fecha', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) }}</p>
+        @if($descuento = $plans->max(fn ($p) => $p->descuento($orgPrecio)))
+        <p class="mt-2 text-sm font-semibold text-red-600">{{ __('Oferta de lanzamiento: hasta :p% de descuento', ['p' => $descuento]) }} · {{ \App\Models\Plan::ofertaVigente() ? __('Oferta de lanzamiento hasta el :fecha', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) : __('Te registraste antes del :fecha: te respetamos el precio de lanzamiento.', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) }}</p>
     @endif
     </div>
 
@@ -31,10 +32,10 @@
                             <span class="text-3xl font-bold text-gray-900">${{ number_format((float) $plan->precio_anual, 0) }}</span>
                             <span class="text-gray-500 text-sm">{{ __('/año') }}</span>
                         @else
-                            @if($plan->enOferta())<div class="text-sm text-gray-500 line-through">${{ number_format($plan->precioMensualRegular(), 0) }}</div>@endif
-                            <span class="text-3xl font-bold text-gray-900">${{ number_format($plan->precioMensual(), 0) }}</span>
+                            @if($plan->enOferta($orgPrecio))<div class="text-sm text-gray-500 line-through">${{ number_format($plan->precioMensualRegular(), 0) }}</div>@endif
+                            <span class="text-3xl font-bold text-gray-900">${{ number_format($plan->precioMensual($orgPrecio), 0) }}</span>
                             <span class="text-gray-500 text-sm">{{ __('/mes') }}</span>
-                            @if($plan->enOferta())<span class="ml-1 px-2 py-0.5 rounded-full bg-red-600 text-white text-xs font-semibold">−{{ $plan->descuento() }}%</span>@endif
+                            @if($plan->enOferta($orgPrecio))<span class="ml-1 px-2 py-0.5 rounded-full bg-red-600 text-white text-xs font-semibold">−{{ $plan->descuento($orgPrecio) }}%</span>@endif
                         @endif
                         @unless($plan->isFree())<div class="text-xs text-gray-500">{{ __('+ IVA') }}</div>@endunless
                     </div>

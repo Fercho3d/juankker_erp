@@ -132,7 +132,7 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   `composer.lock`.
 
 - **Oferta de lanzamiento** (`config/planes.php`, env `OFERTA_LANZAMIENTO_HASTA`,
-  hoy 31/12/2026): hasta ese día se cobra `price`/`precio_anual`; desde el
+  hoy 31/12/2026): hasta ese día, y a las empresas registradas a más tardar ese día aunque contraten después (`Plan::precioDeLanzamientoPara($org)`), se cobra `price`/`precio_anual`; desde el
   siguiente, `precio_regular`/`precio_anual_regular` (lo decide
   `Plan::precioMensual()`/`precioAnual()`, que usa `CobroStripe::montos`). La
   portada, `/precios` y `/suscripcion` muestran el regular tachado sólo mientras

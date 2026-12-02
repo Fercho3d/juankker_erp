@@ -54,10 +54,22 @@ class Plan extends Model
         return (string) self::ofertaHasta()?->locale(app()->getLocale())->isoFormat('LL');
     }
 
-    /** Este plan tiene precio de lanzamiento y la oferta sigue vigente. */
-    public function enOferta(): bool
+    /**
+     * Le toca el precio de lanzamiento: la oferta sigue vigente o la empresa se
+     * registró a más tardar el último día (aunque contrate después, p. ej. al
+     * terminar su prueba).
+     */
+    public static function precioDeLanzamientoPara(?Organization $org = null): bool
     {
-        return self::ofertaVigente() && (float) $this->precio_regular > (float) $this->price;
+        $hasta = self::ofertaHasta();
+
+        return $hasta && ($hasta->isFuture() || ($org?->created_at && $org->created_at->lte($hasta)));
+    }
+
+    /** Este plan tiene precio de lanzamiento y le toca (ver `precioDeLanzamientoPara`). */
+    public function enOferta(?Organization $org = null): bool
+    {
+        return (float) $this->precio_regular > (float) $this->price && self::precioDeLanzamientoPara($org);
     }
 
     public function precioMensualRegular(): float
@@ -71,15 +83,15 @@ class Plan extends Model
     }
 
     /** Lo que se cobra hoy al mes: el de lanzamiento durante la oferta, el regular después. */
-    public function precioMensual(): float
+    public function precioMensual(?Organization $org = null): float
     {
-        return $this->enOferta() || ! $this->precio_regular ? (float) $this->price : $this->precioMensualRegular();
+        return $this->enOferta($org) || ! $this->precio_regular ? (float) $this->price : $this->precioMensualRegular();
     }
 
     /** Lo que se cobra hoy al año (dos meses gratis si no tiene precio anual propio). */
-    public function precioAnual(): float
+    public function precioAnual(?Organization $org = null): float
     {
-        return $this->enOferta() || ! $this->precio_regular ? $this->precioAnualBase() : $this->precioAnualRegular();
+        return $this->enOferta($org) || ! $this->precio_regular ? $this->precioAnualBase() : $this->precioAnualRegular();
     }
 
     private function precioAnualBase(): float
@@ -88,9 +100,9 @@ class Plan extends Model
     }
 
     /** % de descuento de la oferta sobre el precio regular, redondeado hacia abajo. */
-    public function descuento(): int
+    public function descuento(?Organization $org = null): int
     {
-        return $this->enOferta() ? (int) floor((1 - (float) $this->price / $this->precioMensualRegular()) * 100) : 0;
+        return $this->enOferta($org) ? (int) floor((1 - (float) $this->price / $this->precioMensualRegular()) * 100) : 0;
     }
 
     public function isFree(): bool
