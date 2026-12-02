@@ -10,6 +10,9 @@
     <label class="text-sm">{{ __('Tagline') }} <input name="tagline" value="{{ $v('tagline') }}" class="{{ $input }}"></label>
     <label class="text-sm">{{ __('Precio mensual') }} <input name="price" type="number" step="0.01" required value="{{ $v('price', 0) }}" class="{{ $input }}"></label>
     <label class="text-sm">{{ __('Precio anual') }} <input name="precio_anual" type="number" step="0.01" value="{{ $v('precio_anual') }}" class="{{ $input }}"></label>
+    <label class="text-sm">{{ __('Precio regular mensual') }} <input name="precio_regular" type="number" step="0.01" value="{{ $v('precio_regular') }}" class="{{ $input }}"
+        title="{{ __('Se cobra al terminar la oferta de lanzamiento. Vacío: sin oferta.') }}"></label>
+    <label class="text-sm">{{ __('Precio regular anual') }} <input name="precio_anual_regular" type="number" step="0.01" value="{{ $v('precio_anual_regular') }}" class="{{ $input }}"></label>
     <label class="text-sm">{{ __('Orden') }} <input name="orden" type="number" required value="{{ $v('orden', 0) }}" class="{{ $input }}"></label>
     <label class="text-sm">{{ __('Máx. usuarios') }} <input name="max_users" type="number" required value="{{ $v('max_users', 5) }}" class="{{ $input }}"></label>
     <label class="text-sm">{{ __('Máx. sucursales') }} <input name="max_branches" type="number" required value="{{ $v('max_branches', 1) }}" class="{{ $input }}"></label>

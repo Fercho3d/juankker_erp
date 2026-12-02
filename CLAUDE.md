@@ -131,6 +131,15 @@ organización, y las rutas se protegen con `premium:<modulo>`.
 - `scripts/desplegar.sh` corre `composer install --no-dev` cuando cambia
   `composer.lock`.
 
+- **Oferta de lanzamiento** (`config/planes.php`, env `OFERTA_LANZAMIENTO_HASTA`,
+  hoy 31/12/2026): hasta ese día se cobra `price`/`precio_anual`; desde el
+  siguiente, `precio_regular`/`precio_anual_regular` (lo decide
+  `Plan::precioMensual()`/`precioAnual()`, que usa `CobroStripe::montos`). La
+  portada, `/precios` y `/suscripcion` muestran el regular tachado sólo mientras
+  la oferta es real. Quien contrató en la oferta conserva el precio (Stripe
+  renueva con el precio de su suscripción); los términos lo dicen. Pruebas en
+  `tests/Feature/OfertaLanzamientoTest.php`.
+
 ### Facturación CFDI 4.0 (módulo `cfdi`)
 
 - El plan da el módulo (`premium:cfdi`, `acceso:cfdi`, rutas `/cfdi`); **timbrar y

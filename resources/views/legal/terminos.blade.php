@@ -20,7 +20,10 @@
     <li>Los precios están en pesos mexicanos y no incluyen IVA, que se agrega al cobrar.</li>
     <li>Los planes de pago se cobran por adelantado, cada mes o cada año, con tarjeta de crédito o débito a través de Stripe. {{ $n }} no recibe ni guarda los datos completos de la tarjeta.</li>
     <li>La suscripción se renueva automáticamente al final de cada periodo, al precio vigente del plan, hasta que el Cliente la cancele.</li>
-    <li>{{ $n }} puede cambiar los precios avisando al Cliente con al menos 30 días de anticipación; el nuevo precio aplica desde la siguiente renovación.</li>
+    @if(\App\Models\Plan::ofertaHasta())
+    <li><b>Oferta de lanzamiento:</b> las suscripciones contratadas a más tardar el {{ \App\Models\Plan::ofertaHastaTexto() }} pagan el precio de lanzamiento publicado y lo conservan en sus renovaciones mientras sigan activas en el mismo plan y ciclo de pago. Si el Cliente cambia de plan o de ciclo, o cancela y vuelve a contratar después de esa fecha, aplica el precio regular vigente. El paquete de Facturación no forma parte de la oferta.</li>
+    @endif
+    <li>{{ $n }} puede cambiar los precios avisando al Cliente con al menos 30 días de anticipación; el nuevo precio aplica desde la siguiente renovación. Esto no afecta el precio de lanzamiento conservado conforme al punto anterior.</li>
 </ul>
 
 <h2>4. Cambios de plan</h2>

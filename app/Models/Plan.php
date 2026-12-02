@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Plan extends Model
@@ -10,7 +11,7 @@ class Plan extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'key', 'name', 'tagline', 'price', 'precio_anual', 'solo_anual',
+        'key', 'name', 'tagline', 'price', 'precio_anual', 'precio_regular', 'precio_anual_regular', 'solo_anual',
         'max_users', 'max_branches', 'max_products', 'max_storage_gb',
         'modules', 'features', 'orden', 'destacado', 'activo', 'visible',
     ];
@@ -18,6 +19,8 @@ class Plan extends Model
     protected $casts = [
         'price' => 'decimal:2',
         'precio_anual' => 'decimal:2',
+        'precio_regular' => 'decimal:2',
+        'precio_anual_regular' => 'decimal:2',
         'modules' => 'array',
         'features' => 'array',
         'solo_anual' => 'boolean',
@@ -30,6 +33,64 @@ class Plan extends Model
     public function ciclos(): array
     {
         return $this->solo_anual ? ['anual'] : ['mensual', 'anual'];
+    }
+
+    /** Último día de la oferta de lanzamiento (fin del día, hora de México), o null si no hay. */
+    public static function ofertaHasta(): ?Carbon
+    {
+        $hasta = config('planes.oferta_hasta');
+
+        return $hasta ? Carbon::parse($hasta, 'America/Mexico_City')->endOfDay() : null;
+    }
+
+    public static function ofertaVigente(): bool
+    {
+        return (bool) self::ofertaHasta()?->isFuture();
+    }
+
+    /** "31 de diciembre de 2026" / "December 31, 2026". */
+    public static function ofertaHastaTexto(): string
+    {
+        return (string) self::ofertaHasta()?->locale(app()->getLocale())->isoFormat('LL');
+    }
+
+    /** Este plan tiene precio de lanzamiento y la oferta sigue vigente. */
+    public function enOferta(): bool
+    {
+        return self::ofertaVigente() && (float) $this->precio_regular > (float) $this->price;
+    }
+
+    public function precioMensualRegular(): float
+    {
+        return (float) ($this->precio_regular ?: $this->price);
+    }
+
+    public function precioAnualRegular(): float
+    {
+        return (float) ($this->precio_anual_regular ?: ($this->precio_regular ? round($this->precio_regular * 10) : $this->precioAnualBase()));
+    }
+
+    /** Lo que se cobra hoy al mes: el de lanzamiento durante la oferta, el regular después. */
+    public function precioMensual(): float
+    {
+        return $this->enOferta() || ! $this->precio_regular ? (float) $this->price : $this->precioMensualRegular();
+    }
+
+    /** Lo que se cobra hoy al año (dos meses gratis si no tiene precio anual propio). */
+    public function precioAnual(): float
+    {
+        return $this->enOferta() || ! $this->precio_regular ? $this->precioAnualBase() : $this->precioAnualRegular();
+    }
+
+    private function precioAnualBase(): float
+    {
+        return (float) ($this->precio_anual ?: round($this->price * 10));
+    }
+
+    /** % de descuento de la oferta sobre el precio regular, redondeado hacia abajo. */
+    public function descuento(): int
+    {
+        return $this->enOferta() ? (int) floor((1 - (float) $this->price / $this->precioMensualRegular()) * 100) : 0;
     }
 
     public function isFree(): bool

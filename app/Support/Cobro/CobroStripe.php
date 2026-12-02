@@ -44,9 +44,8 @@ class CobroStripe
     /** Lo que paga el cliente por el periodo, sin y con IVA. */
     public static function montos(Plan $plan, string $ciclo): array
     {
-        $subtotal = $ciclo === 'anual'
-            ? (float) ($plan->precio_anual ?: round($plan->price * 10))
-            : (float) $plan->price;
+        // Durante la oferta de lanzamiento, el precio de lanzamiento; después, el regular.
+        $subtotal = $ciclo === 'anual' ? $plan->precioAnual() : $plan->precioMensual();
 
         return ['subtotal' => $subtotal, 'total' => round($subtotal * (1 + config('services.stripe.iva')), 2)];
     }

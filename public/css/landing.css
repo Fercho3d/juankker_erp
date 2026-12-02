@@ -80,6 +80,13 @@
 .lp-precio { margin: 1rem 0 .2rem; }
 .lp-precio b { font-size: 2.1rem; font-weight: 800; letter-spacing: -.03em; }
 .lp-precio span { color: var(--text-muted); font-size: .85rem; margin-left: .2rem; }
+.lp-precio-antes { display: block; color: var(--text-muted); font-size: .95rem; font-weight: 600; text-decoration-thickness: 2px; }
+.lp-descuento { font-style: normal; margin-left: .35rem; padding: .05rem .45rem; border-radius: 999px; background: #dc2626; color: #fff; font-size: .72rem; }
+.lp-oferta { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem .8rem; margin: -1.25rem auto 2.25rem; max-width: 760px; padding: .8rem 1.1rem;
+  border-radius: 12px; text-align: center; font-size: .92rem; color: var(--text-main);
+  background: color-mix(in srgb, #dc2626 10%, transparent); border: 1px solid color-mix(in srgb, #dc2626 35%, transparent); }
+.lp-oferta b { color: #dc2626; }
+.lp-oferta span { color: var(--text-muted); }
 .lp-plan-anual { font-size: .8rem; color: #059669; font-weight: 600; min-height: 1.3em; }
 .lp-plan ul { list-style: none; padding: 0; margin: 1rem 0 1.4rem; display: grid; gap: .45rem; font-size: .9rem; }
 .lp-plan li { display: flex; gap: .45rem; align-items: flex-start; color: var(--text-main); }

@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=2">@endpush
+@push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=3">@endpush
 
 @section('content')
 @php
@@ -113,7 +113,14 @@
                     <h2>{{ __('Planes y precios') }}</h2>
                     <p>{{ __('Precios en pesos mexicanos más IVA. Pago anual: dos meses gratis. Prueba el plan Profesional 14 días gratis.') }}</p>
                 </div>
+                @if($mostrarPrecios && ($descuento = $planes->max(fn ($p) => $p->descuento())))
+                    <div class="lp-oferta">
+                        <b>{{ __('Oferta de lanzamiento: hasta :p% de descuento', ['p' => $descuento]) }}</b>
+                        <span>{{ __('Contrata antes del :fecha y conserva el precio de lanzamiento mientras mantengas tu suscripción.', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) }}</span>
+                    </div>
+                @endif
                 <div class="lp-planes">
+                    @php($hayOferta = $planes->contains(fn ($p) => $p->enOferta()))
                     @foreach($planes->reject->solo_anual as $plan)
                         <article class="lp-plan {{ $plan->destacado ? 'destacado' : '' }}">
                             @if($plan->destacado)<span class="lp-plan-etiqueta">{{ __('El más elegido') }}</span>@endif
@@ -121,15 +128,17 @@
                             @if($plan->tagline)<p class="lp-plan-tag">{{ __($plan->tagline) }}</p>@endif
                             @if($mostrarPrecios)
                                 <div class="lp-precio">
+                                    @if($hayOferta && ! $plan->enOferta())<s class="lp-precio-antes" style="visibility: hidden" aria-hidden="true">$0</s>@endif
                                     @if($plan->isFree())
                                         <b>$0</b><span>{{ __('para siempre') }}</span>
                                     @elseif($plan->solo_anual)
                                         <b>${{ number_format((float) $plan->precio_anual, 0) }}</b><span>{{ __('/año + IVA') }}</span>
                                     @else
-                                        <b>${{ number_format((float) $plan->price, 0) }}</b><span>{{ __('/mes + IVA') }}</span>
+                                        @if($plan->enOferta())<s class="lp-precio-antes">${{ number_format($plan->precioMensualRegular(), 0) }}</s>@endif
+                                        <b>${{ number_format($plan->precioMensual(), 0) }}</b><span>{{ __('/mes + IVA') }}</span>
                                     @endif
                                 </div>
-                                <p class="lp-plan-anual">@if(! $plan->isFree() && $plan->precio_anual){{ __('o $:monto al año', ['monto' => number_format((float) $plan->precio_anual, 0)]) }}@endif</p>
+                                <p class="lp-plan-anual">@if(! $plan->isFree()){{ __('o $:monto al año', ['monto' => number_format($plan->precioAnual(), 0)]) }}@if($plan->enOferta()) <em class="lp-descuento">−{{ $plan->descuento() }}%</em>@endif @endif</p>
                             @endif
                             <ul>
                                 <li>{!! $svg('check', 16) !!} {{ trans_choice(':n usuario|:n usuarios', $plan->max_users, ['n' => number_format($plan->max_users)]) }}</li>

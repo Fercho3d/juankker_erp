@@ -227,6 +227,8 @@ class SuperadminController extends Controller
             'tagline' => 'nullable|string|max:120',
             'price' => 'required|numeric|min:0',
             'precio_anual' => 'nullable|numeric|min:0',
+            'precio_regular' => 'nullable|numeric|min:0',
+            'precio_anual_regular' => 'nullable|numeric|min:0',
             'max_users' => 'required|integer|min:1',
             'max_branches' => 'required|integer|min:1',
             'max_products' => 'required|integer|min:1',
