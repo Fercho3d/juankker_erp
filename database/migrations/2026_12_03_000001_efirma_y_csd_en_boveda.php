@@ -19,10 +19,12 @@ return new class extends Migration
 
     public function up(): void
     {
-        Schema::table('sat_credenciales', function (Blueprint $table) {
-            $table->longText('cer')->nullable()->after('nombre');
-            $table->longText('llave')->nullable()->after('cer');
-        });
+        if (! Schema::hasColumn('sat_credenciales', 'cer')) { // MySQL no deshace DDL si algo falla después
+            Schema::table('sat_credenciales', function (Blueprint $table) {
+                $table->longText('cer')->nullable()->after('nombre');
+                $table->longText('llave')->nullable()->after('cer');
+            });
+        }
 
         $disco = Storage::disk('local');
         foreach (DB::table('sat_credenciales')->get() as $c) {

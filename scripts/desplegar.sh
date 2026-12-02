@@ -145,6 +145,8 @@ fi
 
 if [ "$MIGRAR" -eq 1 ]; then
   echo "-- migraciones pendientes:"
+  # Sin la caché vieja: una migración puede leer configuración nueva.
+  sudo -u www-data php artisan config:clear -q
   sudo -u www-data php artisan migrate:status | grep -i pending || echo "   (ninguna)"
   sudo -u www-data php artisan migrate --force
 fi
