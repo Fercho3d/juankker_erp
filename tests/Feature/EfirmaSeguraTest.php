@@ -108,17 +108,19 @@ class EfirmaSeguraTest extends TestCase
         $this->actingAs($this->usuarioConPlan('basico'))->post('/sat/credencial', ['key_password' => 'x'])
             ->assertRedirect(route('pricing'));
 
-        $this->actingAs($this->usuarioConPlan('profesional'))->get('/sat/descarga')->assertOk();
+        $this->actingAs(DosPasosTest::conDosPasos($this->usuarioConPlan('profesional')))
+            ->withSession(['efirma.confirmada_at' => now()->timestamp])->get('/sat/descarga')->assertOk();
     }
 
     public function test_la_contrasena_de_la_efirma_no_se_queda_en_la_sesion(): void
     {
-        $this->actingAs($this->usuarioConPlan('profesional'))->from('/sat/descarga')->post('/sat/solicitar', [
-            'tipo_factura' => 'recibida', 'modo_fecha' => 'año', 'año' => now()->year,
-            'cer_file' => UploadedFile::fake()->createWithContent('a.cer', 'no es un certificado'),
-            'key_file' => UploadedFile::fake()->createWithContent('a.key', 'no es una llave'),
-            'key_password' => 'CONTRASEÑA-SECRETA',
-        ])->assertRedirect('/sat/descarga')->assertSessionHasErrors('general');
+        $this->actingAs(DosPasosTest::conDosPasos($this->usuarioConPlan('profesional')))
+            ->withSession(['efirma.confirmada_at' => now()->timestamp])->from('/sat/descarga')->post('/sat/solicitar', [
+                'tipo_factura' => 'recibida', 'modo_fecha' => 'año', 'año' => now()->year,
+                'cer_file' => UploadedFile::fake()->createWithContent('a.cer', 'no es un certificado'),
+                'key_file' => UploadedFile::fake()->createWithContent('a.key', 'no es una llave'),
+                'key_password' => 'CONTRASEÑA-SECRETA',
+            ])->assertRedirect('/sat/descarga')->assertSessionHasErrors('general');
 
         $this->assertSame('recibida', session('_old_input.tipo_factura'));
         $this->assertNull(session('_old_input.key_password'));

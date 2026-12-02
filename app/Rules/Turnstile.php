@@ -9,9 +9,15 @@ use Illuminate\Support\Facades\Http;
 /**
  * Valida el captcha de Cloudflare Turnstile.
  * Si TURNSTILE_SECRET está vacío, el captcha se ignora (opcional en dev).
+ * Estricto (e.firma): si Cloudflare no contesta, no deja pasar.
  */
 class Turnstile implements ValidationRule
 {
+    /** Corre aunque el campo no venga: si no, un bot lo omite y se salta el captcha. */
+    public bool $implicit = true;
+
+    public function __construct(private readonly bool $estricto = false) {}
+
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         $secret = config('services.turnstile.secret');
@@ -36,7 +42,11 @@ class Turnstile implements ValidationRule
                 ]
             );
         } catch (\Throwable $e) {
-            // No bloqueamos a un usuario legítimo si Cloudflare no responde.
+            // En el login no bloqueamos a un usuario legítimo si Cloudflare no responde.
+            if ($this->estricto) {
+                $fail('No pudimos comprobar la verificación de seguridad. Intenta de nuevo.');
+            }
+
             return;
         }
 

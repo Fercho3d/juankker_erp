@@ -128,6 +128,22 @@
             </form>
         </div>
 
+        {{-- Verificación en dos pasos --}}
+        <div class="settings-card">
+            <div class="settings-card-header">
+                <div class="settings-card-icon">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+                </div>
+                <div>
+                    <h2 class="card-title">{{ __('Verificación en dos pasos') }}</h2>
+                    <p class="card-description">{{ $user->tieneDosPasos() ? __('Activa: al entrar te pedimos el código de tu app.') : __('Protege tu cuenta con un código de tu celular. Es obligatoria para usar la e.firma.') }}</p>
+                </div>
+            </div>
+            <div class="form-actions">
+                <a href="{{ route('dos-pasos.mostrar') }}" class="btn-primary btn-save" style="text-decoration:none;">{{ $user->tieneDosPasos() ? __('Administrar') : __('Activar') }}</a>
+            </div>
+        </div>
+
         {{-- ═══════════════════════════════════════════════ --}}
         {{-- DANGER ZONE — DELETE ACCOUNT                   --}}
         {{-- ═══════════════════════════════════════════════ --}}

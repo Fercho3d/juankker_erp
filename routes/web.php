@@ -1,7 +1,6 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-
+use App\Http\Controllers\AuthController;
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -13,29 +12,29 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BetaRequestController;
+use App\Http\Controllers\BrandController;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ClientController;
+use App\Http\Controllers\CrmActivityController;
+use App\Http\Controllers\CrmController;
 use App\Http\Controllers\CrmCorreoController;
 use App\Http\Controllers\CrmRespuestaController;
-use App\Http\Controllers\WelcomeController;
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\ClientController;
-use App\Http\Controllers\SupplierController;
-use App\Http\Controllers\CategoryController;
-use App\Http\Controllers\BrandController;
-use App\Http\Controllers\ProductController;
+use App\Http\Controllers\LeadController;
+use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\PreferenceController;
+use App\Http\Controllers\PricingController;
 use App\Http\Controllers\ProductAttributeController;
 use App\Http\Controllers\ProductAttributeValueController;
-use App\Http\Controllers\PasswordResetController;
-use App\Http\Controllers\PricingController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SubscriptionController;
-use App\Http\Controllers\BetaRequestController;
 use App\Http\Controllers\SuperadminController;
-use App\Http\Controllers\CrmController;
-use App\Http\Controllers\LeadController;
-use App\Http\Controllers\CrmActivityController;
-use App\Http\Controllers\PreferenceController;
+use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TeamInvitationController;
+use App\Http\Controllers\WelcomeController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', [WelcomeController::class, 'index']);
 
@@ -62,6 +61,8 @@ Route::middleware('guest')->group(function () {
     Route::post('/register/resend', [AuthController::class, 'resendOtp'])->name('register.resend');
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
+    Route::get('/login/dos-pasos', [App\Http\Controllers\DosPasosController::class, 'formLogin'])->name('login.dos-pasos');
+    Route::post('/login/dos-pasos', [App\Http\Controllers\DosPasosController::class, 'verificarLogin']);
 
     // Recuperación de contraseña.
     Route::get('/forgot-password', [PasswordResetController::class, 'showLinkRequest'])->name('password.request');
@@ -77,6 +78,9 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::get('/seguridad/dos-pasos', [App\Http\Controllers\DosPasosController::class, 'mostrar'])->name('dos-pasos.mostrar');
+    Route::post('/seguridad/dos-pasos', [App\Http\Controllers\DosPasosController::class, 'activar'])->name('dos-pasos.activar');
+    Route::delete('/seguridad/dos-pasos', [App\Http\Controllers\DosPasosController::class, 'desactivar'])->name('dos-pasos.desactivar');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
@@ -157,49 +161,49 @@ Route::middleware('auth')->group(function () {
 
     // Catálogo: productos, categorías, marcas y atributos
     Route::middleware('acceso:productos')->group(function () {
-    Route::resource('categorias', CategoryController::class)->except(['show'])->parameters(['categorias' => 'categoria']);
-    Route::resource('marcas', BrandController::class)->except(['show'])->parameters(['marcas' => 'marca']);
+        Route::resource('categorias', CategoryController::class)->except(['show'])->parameters(['categorias' => 'categoria']);
+        Route::resource('marcas', BrandController::class)->except(['show'])->parameters(['marcas' => 'marca']);
 
-    // Products
-    Route::resource('productos', ProductController::class)->except(['show'])->parameters(['productos' => 'producto']);
+        // Products
+        Route::resource('productos', ProductController::class)->except(['show'])->parameters(['productos' => 'producto']);
 
-    // Product Attributes
-    Route::resource('atributos-producto', ProductAttributeController::class)->except(['show'])->parameters(['atributos-producto' => 'atributo']);
+        // Product Attributes
+        Route::resource('atributos-producto', ProductAttributeController::class)->except(['show'])->parameters(['atributos-producto' => 'atributo']);
 
-    // Attribute Values (nested under attributes)
-    Route::prefix('atributos-producto/{atributo}')->name('atributos-producto.')->group(function () {
-        Route::get('valores', [ProductAttributeValueController::class, 'index'])->name('valores.index');
-        Route::post('valores', [ProductAttributeValueController::class, 'store'])->name('valores.store');
-        Route::put('valores/{valor}', [ProductAttributeValueController::class, 'update'])->name('valores.update');
-        Route::delete('valores/{valor}', [ProductAttributeValueController::class, 'destroy'])->name('valores.destroy');
-    });
+        // Attribute Values (nested under attributes)
+        Route::prefix('atributos-producto/{atributo}')->name('atributos-producto.')->group(function () {
+            Route::get('valores', [ProductAttributeValueController::class, 'index'])->name('valores.index');
+            Route::post('valores', [ProductAttributeValueController::class, 'store'])->name('valores.store');
+            Route::put('valores/{valor}', [ProductAttributeValueController::class, 'update'])->name('valores.update');
+            Route::delete('valores/{valor}', [ProductAttributeValueController::class, 'destroy'])->name('valores.destroy');
+        });
     }); // fin catálogo
 
     // POS Routes (Premium)
     Route::middleware('premium')->group(function () {
-    Route::middleware('acceso:pos')->group(function () {
-    Route::get('/pos', [App\Http\Controllers\POSController::class, 'index'])->name('pos.index');
-    Route::prefix('pos')->name('pos.')->group(function () {
-        Route::get('search', [App\Http\Controllers\POSController::class, 'search'])->name('search');
-        Route::get('cart', [App\Http\Controllers\POSController::class, 'getCart'])->name('cart');
-        Route::post('cart/add', [App\Http\Controllers\POSController::class, 'addToCart'])->name('add');
-        Route::put('cart/update/{item}', [App\Http\Controllers\POSController::class, 'updateItem'])->name('update');
-        Route::delete('cart/remove/{item}', [App\Http\Controllers\POSController::class, 'removeItem'])->name('remove');
-        Route::post('cart/client', [App\Http\Controllers\POSController::class, 'assignClient'])->name('client');
-        Route::post('cart/cancel', [App\Http\Controllers\POSController::class, 'cancelSale'])->name('cancel');
-        Route::post('checkout', [App\Http\Controllers\POSController::class, 'checkout'])->name('checkout');
-    });
-    }); // fin punto de venta
+        Route::middleware('acceso:pos')->group(function () {
+            Route::get('/pos', [App\Http\Controllers\POSController::class, 'index'])->name('pos.index');
+            Route::prefix('pos')->name('pos.')->group(function () {
+                Route::get('search', [App\Http\Controllers\POSController::class, 'search'])->name('search');
+                Route::get('cart', [App\Http\Controllers\POSController::class, 'getCart'])->name('cart');
+                Route::post('cart/add', [App\Http\Controllers\POSController::class, 'addToCart'])->name('add');
+                Route::put('cart/update/{item}', [App\Http\Controllers\POSController::class, 'updateItem'])->name('update');
+                Route::delete('cart/remove/{item}', [App\Http\Controllers\POSController::class, 'removeItem'])->name('remove');
+                Route::post('cart/client', [App\Http\Controllers\POSController::class, 'assignClient'])->name('client');
+                Route::post('cart/cancel', [App\Http\Controllers\POSController::class, 'cancelSale'])->name('cancel');
+                Route::post('checkout', [App\Http\Controllers\POSController::class, 'checkout'])->name('checkout');
+            });
+        }); // fin punto de venta
 
-    // Sales History
-    Route::middleware('acceso:ventas')->group(function () {
-    Route::get('/ventas', [App\Http\Controllers\SaleController::class, 'index'])->name('sales.index');
-    Route::get('/ventas/{sale}', [App\Http\Controllers\SaleController::class, 'show'])->name('sales.show');
-    Route::get('/ventas/{sale}/pdf', [App\Http\Controllers\SaleController::class, 'downloadPdf'])->name('sales.pdf');
-    }); // fin ventas
+        // Sales History
+        Route::middleware('acceso:ventas')->group(function () {
+            Route::get('/ventas', [App\Http\Controllers\SaleController::class, 'index'])->name('sales.index');
+            Route::get('/ventas/{sale}', [App\Http\Controllers\SaleController::class, 'show'])->name('sales.show');
+            Route::get('/ventas/{sale}/pdf', [App\Http\Controllers\SaleController::class, 'downloadPdf'])->name('sales.pdf');
+        }); // fin ventas
 
-    // Inventory
-    Route::resource('inventario', App\Http\Controllers\InventoryController::class)->only(['index', 'update'])->middleware('acceso:inventario');
+        // Inventory
+        Route::resource('inventario', App\Http\Controllers\InventoryController::class)->only(['index', 'update'])->middleware('acceso:inventario');
     }); // fin grupo premium (POS, ventas, inventario)
 
     // Facturación CFDI 4.0 emitida desde el ERP. El plan da el módulo; timbrar y
@@ -235,8 +239,10 @@ Route::middleware('auth')->group(function () {
         Route::get('declaraciones/{declaracion}/{archivo}', [App\Http\Controllers\DeclaracionController::class, 'archivo'])
             ->name('declaraciones.archivo')->where('archivo', 'acuse|pago');
 
-        // Descarga masiva y e.firma guardada: desde el plan Profesional (módulo `finanzas`).
-        Route::middleware('premium:finanzas')->group(function () {
+        // Descarga masiva y e.firma guardada: desde el plan Profesional (módulo `finanzas`),
+        // con verificación en dos pasos y confirmación reciente (EfirmaProtegida).
+        Route::middleware(['premium:finanzas', 'efirma'])->group(function () {
+            Route::post('sat/confirmar', [App\Http\Controllers\SatDescargaController::class, 'confirmar'])->name('sat.confirmar');
             Route::get('sat/descarga', [App\Http\Controllers\SatDescargaController::class, 'index'])->name('sat.index');
             Route::post('sat/solicitar', [App\Http\Controllers\SatDescargaController::class, 'solicitar'])->name('sat.solicitar');
             Route::post('sat/verificar/{solicitud}', [App\Http\Controllers\SatDescargaController::class, 'verificar'])->name('sat.verificar');

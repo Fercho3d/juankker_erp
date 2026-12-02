@@ -61,7 +61,9 @@ class AislamientoEntreEmpresasTest extends TestCase
     {
         parent::setUp();
         Mail::fake();
-        $this->yo = User::find(1);
+        // Con dos pasos y la e.firma confirmada: así las rutas del SAT llegan hasta la revisión del dueño.
+        $this->yo = DosPasosTest::conDosPasos(User::find(1));
+        session(['efirma.confirmada_at' => now()->timestamp]);
         $this->prepararBlancos();
     }
 
@@ -210,6 +212,7 @@ class AislamientoEntreEmpresasTest extends TestCase
     {
         $this->app['auth']->forgetGuards();
         session()->forget('errors');
+        session(['efirma.confirmada_at' => now()->timestamp]);
         str_starts_with($url, '/api/') ? Sanctum::actingAs($this->yo) : $this->actingAs($this->yo);
         $datos = $metodo === 'GET' ? [] : $this->carga($nombre, $blanco);
 

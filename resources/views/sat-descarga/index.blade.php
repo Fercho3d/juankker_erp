@@ -81,6 +81,7 @@
                            style="width:100%;border:1px solid #d1d5db;border-radius:.375rem;padding:.4rem .6rem;font-size:.8rem;box-sizing:border-box;">
                 </div>
             </div>
+            @include('sat-descarga._consentimiento')
             <button type="submit" style="background:#16a34a;color:#fff;border:none;padding:.4rem 1rem;border-radius:.375rem;cursor:pointer;font-size:.8rem;">Guardar cambios</button>
         </form>
     </div>
@@ -90,7 +91,7 @@
     <div style="background:#fefce8;border:1px solid #fde68a;border-radius:.75rem;padding:1.25rem;margin-bottom:1.5rem;">
         <h3 style="font-size:.9rem;font-weight:700;color:#713f12;margin-bottom:.75rem;">Guardar e.firma (recomendado)</h3>
         <p style="font-size:.8rem;color:#713f12;margin-bottom:.75rem;">
-            Guarda tu e.firma para no tener que subirla cada vez. Se almacena cifrada en el servidor.
+            Guarda tu e.firma para no tener que subirla cada vez. Se guarda cifrada con una llave aparte de la base de datos y sólo se usa con tu verificación en dos pasos.
         </p>
         <form method="POST" action="{{ route('sat.credencial.guardar') }}" enctype="multipart/form-data">
             @csrf
@@ -109,6 +110,7 @@
                            style="width:100%;border:1px solid #d1d5db;border-radius:.375rem;padding:.4rem .6rem;font-size:.8rem;box-sizing:border-box;">
                 </div>
             </div>
+            @include('sat-descarga._consentimiento')
             <button type="submit" style="background:#d97706;color:#fff;border:none;padding:.4rem 1.25rem;border-radius:.375rem;cursor:pointer;font-size:.8rem;font-weight:600;">
                 Guardar e.firma →
             </button>
@@ -214,10 +216,8 @@
                                style="width:100%;border:1px solid #d1d5db;border-radius:.375rem;padding:.4rem .6rem;font-size:.8rem;box-sizing:border-box;">
                     </div>
                 </div>
-                <label style="display:flex;align-items:center;gap:.5rem;font-size:.8rem;cursor:pointer;">
-                    <input type="checkbox" name="guardar_credencial" value="1" style="accent-color:#7c3aed;">
-                    Guardar e.firma para no pedirla la próxima vez
-                </label>
+                <p style="font-size:.8rem;font-weight:600;margin:.25rem 0 0;">{{ __('¿Guardarla para no pedirla la próxima vez? Marca la casilla:') }}</p>
+                @include('sat-descarga._consentimiento', ['campo' => 'guardar_credencial', 'requerido' => false])
             </div>
             @else
             <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:.5rem;padding:.75rem 1rem;margin-bottom:1rem;font-size:.8rem;color:#166534;">

@@ -167,6 +167,18 @@ organización, y las rutas se protegen con `premium:<modulo>`.
 - Contraseñas de e.firma/CSD nunca a la sesión (`Handler::$dontFlash`) ni el
   error crudo a la pantalla (`AvisoSat` para lo que sí se puede mostrar).
   Pruebas en `tests/Feature/EfirmaSeguraTest.php`.
+- **Verificación en dos pasos** (TOTP, `App\Support\Totp`, `/seguridad/dos-pasos`):
+  secreto en `users.dos_pasos_secreto` (bóveda); un código usado no se repite
+  (`dos_pasos_paso`); 5 intentos cada 5 min. Activa, el login pide el código
+  (`InicioDeSesion::pedirCodigo` → `/login/dos-pasos`). Perdió el celular:
+  `php artisan dos-pasos:quitar <correo>` (borra también su e.firma).
+- **La e.firma** (`EfirmaProtegida`, alias `efirma`, en todas las rutas `sat.*`):
+  exige dos pasos activos y confirmación (código + Turnstile estricto) de hace
+  menos de 15 min; nunca "entrando como" el cliente. Guardarla exige el permiso
+  expreso (`acepto_resguardo`, con fecha e IP) y cada alta o baja se avisa por
+  correo (`AvisoSeguridad`). Pruebas en `tests/Feature/DosPasosTest.php`.
+- Captcha: `php artisan captcha:configurar` pide las llaves de Turnstile. Sin
+  ellas el captcha no corre (ni en el login).
 
 ### Facturación CFDI 4.0 (módulo `cfdi`)
 

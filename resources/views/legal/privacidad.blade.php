@@ -33,6 +33,8 @@
 <h2>4. Datos que nuestros clientes capturan en el sistema</h2>
 <p>Las empresas que usan ERP Juancker capturan datos de sus propios clientes, proveedores y empleados. Respecto de esos datos, la empresa es la responsable y {{ $n }} actúa como encargado: sólo los trata para prestarle el servicio. Para ejercer derechos sobre esos datos, diríjase directamente a la empresa correspondiente.</p>
 
+<p><b>e.firma (firma electrónica avanzada del SAT).</b> Si usted lo autoriza expresamente, guardamos su certificado (.cer), su llave privada (.key) y la contraseña de ésta con el único fin de descargar del SAT, a su nombre, sus propias facturas. Para usarla o subirla el sistema le exige verificación en dos pasos. Se guarda cifrada con una llave que no se encuentra en la base de datos ni en los respaldos, y nadie de {{ $n }} la consulta ni la usa para ningún otro fin. Guardamos la fecha y la dirección IP de su autorización y le avisamos por correo cada vez que se guarda o se elimina. Puede eliminarla en cualquier momento desde la sección Descarga SAT; al hacerlo se borra del sistema.</p>
+
 <h2>5. Sus derechos (ARCO) y revocación</h2>
 <p>Puede acceder a sus datos, rectificarlos, cancelarlos u oponerse a su tratamiento, así como revocar su consentimiento o limitar su uso, enviando un correo a <a href="mailto:{{ config('legal.correo') }}">{{ config('legal.correo') }}</a> con su nombre, el derecho que quiere ejercer, una identificación y, en su caso, el documento que acredite la representación. Respondemos en un máximo de 20 días hábiles y, si procede, lo hacemos efectivo dentro de los 15 días hábiles siguientes.</p>
 
@@ -40,7 +42,7 @@
 <p>Usamos cookies necesarias para mantener la sesión, recordar el idioma y el tema, y proteger los formularios. No usamos cookies de publicidad. Puede borrarlas desde su navegador, aunque sin ellas no podrá iniciar sesión.</p>
 
 <h2>7. Seguridad</h2>
-<p>Protegemos los datos con conexiones cifradas, contraseñas cifradas, control de accesos por empresa y por usuario, y respaldos periódicos.</p>
+<p>Protegemos los datos con conexiones cifradas, contraseñas cifradas, control de accesos por empresa y por usuario, verificación en dos pasos opcional (obligatoria para usar la e.firma) y respaldos periódicos. La e.firma y los certificados de sello digital se cifran con una llave independiente que se guarda fuera de la base de datos.</p>
 
 <h2>8. Cambios a este aviso</h2>
 <p>Cualquier cambio a este aviso se publicará en esta página con su fecha de actualización.</p>

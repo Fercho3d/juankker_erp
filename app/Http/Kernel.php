@@ -64,6 +64,7 @@ class Kernel extends HttpKernel
         'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
         'premium' => \App\Http\Middleware\Premium::class,
         'acceso' => \App\Http\Middleware\Acceso::class,
+        'efirma' => \App\Http\Middleware\EfirmaProtegida::class,
         'pac' => \App\Http\Middleware\PacHabilitado::class,
         'whatsapp.activo' => \App\Http\Middleware\WhatsAppActivo::class,
         'crm.escritura' => \App\Http\Middleware\CrmEscritura::class,

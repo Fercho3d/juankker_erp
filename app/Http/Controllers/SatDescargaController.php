@@ -7,9 +7,12 @@ use App\Models\AuditLog;
 use App\Models\Factura;
 use App\Models\SatCredencial;
 use App\Models\SatSolicitud;
+use App\Rules\Turnstile;
 use App\Services\FacturaSATParser;
+use App\Support\AvisoSeguridad;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use PhpCfdi\Credentials\Certificate;
 use PhpCfdi\SatWsDescargaMasiva\RequestBuilder\FielRequestBuilder\Fiel;
@@ -117,6 +120,33 @@ class SatDescargaController extends Controller
     }
 
     /**
+     * Confirma la identidad (código de la app + captcha) antes de usar o subir la
+     * e.firma; vale EfirmaProtegida::MINUTOS.
+     */
+    public function confirmar(Request $request)
+    {
+        $request->validate([
+            'codigo' => 'required|string|max:10',
+            'cf-turnstile-response' => [new Turnstile(estricto: true)],
+        ]);
+
+        $clave = 'efirma-confirmar:'.Auth::id();
+        if (RateLimiter::tooManyAttempts($clave, 5)) {
+            return back()->withErrors(['codigo' => __('Demasiados intentos. Espera :min min.', ['min' => ceil(RateLimiter::availableIn($clave) / 60)])]);
+        }
+        if (! Auth::user()->codigoDosPasosValido($request->codigo)) {
+            RateLimiter::hit($clave, 300);
+
+            return back()->withErrors(['codigo' => __('El código no es correcto o ya se usó. Usa el que muestra tu app ahora.')]);
+        }
+
+        RateLimiter::clear($clave);
+        $request->session()->put('efirma.confirmada_at', now()->timestamp);
+
+        return redirect()->route('sat.index');
+    }
+
+    /**
      * Guarda o actualiza la e.firma del usuario (cifrada con la bóveda).
      */
     public function guardarCredencial(Request $request)
@@ -125,6 +155,7 @@ class SatDescargaController extends Controller
 
         $request->validate([
             'key_password' => 'required|string|max:255',
+            'acepto_resguardo' => 'accepted',
             'cer_file' => ($credencial ? 'nullable' : 'required').'|file|max:512',
             'key_file' => ($credencial ? 'nullable' : 'required').'|file|max:512',
         ]);
@@ -154,6 +185,7 @@ class SatDescargaController extends Controller
         if ($credencial) {
             $credencial->delete();
             AuditLog::record('efirma_eliminada');
+            AvisoSeguridad::enviar(Auth::user(), __('Se eliminó la e.firma del RFC :rfc de tu cuenta', ['rfc' => $credencial->rfc]));
         }
 
         return redirect()->route('sat.index')->with('success', 'e.firma eliminada del servidor.');
@@ -509,6 +541,8 @@ class SatDescargaController extends Controller
 
         $cert = new Certificate($cer);
         $credencial = SatCredencial::updateOrCreate(['user_id' => Auth::id()], [
+            'consentimiento_at' => now(),
+            'consentimiento_ip' => request()->ip(),
             'rfc' => $cert->rfc(),
             'nombre' => $cert->legalName(),
             'cer' => $cer,
@@ -517,6 +551,7 @@ class SatDescargaController extends Controller
             'vigencia' => \Carbon\Carbon::instance($cert->validToDateTime())->toDateString(),
         ]);
         AuditLog::record('efirma_guardada');
+        AvisoSeguridad::enviar(Auth::user(), __('Se guardó la e.firma del RFC :rfc en tu cuenta', ['rfc' => $credencial->rfc]));
 
         return $credencial;
     }

@@ -11,6 +11,7 @@ use App\Models\Organization;
 use App\Models\Plan;
 use App\Models\User;
 use App\Rules\Turnstile;
+use App\Support\InicioDeSesion;
 use App\Support\LoginThrottle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -203,24 +204,18 @@ class AuthController extends Controller
 
         $remember = $request->boolean('remember');
 
-        if (Auth::attempt(['email' => $email, 'password' => $credentials['password']], $remember)) {
+        if (Auth::validate(['email' => $email, 'password' => $credentials['password']])) {
             $throttle->exito($email, $ip);
-            $user = Auth::user();
+            $user = Auth::getProvider()->retrieveByCredentials(['email' => $email]);
 
             if (! $user->activo) {
-                Auth::logout();
-
                 return back()->withErrors(['email' => __('Tu acceso a esta organización está desactivado.')])->onlyInput('email');
             }
 
-            $request->session()->regenerate();
-            $user->forceFill([
-                'last_login_at' => now(),
-                'login_count' => (int) $user->login_count + 1,
-            ])->save();
-            AuditLog::record('login');
-
-            return redirect()->intended($user->inicio());
+            // Con verificación en dos pasos no entra hasta dar el código de su app.
+            return $user->tieneDosPasos()
+                ? InicioDeSesion::pedirCodigo($request, $user, $remember)
+                : InicioDeSesion::completar($request, $user, $remember);
         }
 
         $throttle->fallo($email, $ip);

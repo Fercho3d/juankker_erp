@@ -58,6 +58,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'dos_pasos_secreto',
     ];
 
     /**
@@ -74,6 +75,8 @@ class User extends Authenticatable
         'theme' => \App\Support\Theme::class,
         'locale' => \App\Support\Locale::class,
         'activo' => 'boolean',
+        'dos_pasos_secreto' => \App\Casts\EnBoveda::class,
+        'dos_pasos_at' => 'datetime',
     ];
 
     /* -------------------- Perfil y accesos -------------------- */
@@ -113,6 +116,23 @@ class User extends Authenticatable
     public function modulos(): array
     {
         return $this->esAdmin() ? array_keys(Role::MODULOS) : ($this->role?->modulos() ?? []);
+    }
+
+    public function tieneDosPasos(): bool
+    {
+        return $this->dos_pasos_at !== null && $this->dos_pasos_secreto !== null;
+    }
+
+    /** Revisa el código de la app de autenticación; un código usado no vuelve a servir. */
+    public function codigoDosPasosValido(?string $codigo): bool
+    {
+        $paso = $this->tieneDosPasos() ? \App\Support\Totp::verificar($this->dos_pasos_secreto, (string) $codigo, $this->dos_pasos_paso) : null;
+        if ($paso === null) {
+            return false;
+        }
+        $this->forceFill(['dos_pasos_paso' => $paso])->save();
+
+        return true;
     }
 
     public function puede(string $modulo): bool

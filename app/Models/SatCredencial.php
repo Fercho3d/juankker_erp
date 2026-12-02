@@ -17,12 +17,14 @@ class SatCredencial extends Model
 
     protected $fillable = [
         'user_id', 'rfc', 'nombre', 'cer', 'llave', 'key_password_encrypted', 'vigencia',
+        'consentimiento_at', 'consentimiento_ip',
     ];
 
     protected $hidden = ['cer', 'llave', 'key_password_encrypted'];
 
     protected $casts = [
         'vigencia' => 'date',
+        'consentimiento_at' => 'datetime',
         'cer' => EnBoveda::class,
         'llave' => EnBoveda::class,
         'key_password_encrypted' => EnBoveda::class,
