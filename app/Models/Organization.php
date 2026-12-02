@@ -11,9 +11,8 @@ class Organization extends Model
 
     // 14 días: lo justo para probarlo y decidir; al vencer, paga para seguir (o pasa al gratuito si se ofrece).
     const TRIAL_DAYS = 14;
-
-    /** Plan con el que se prueba el ERP al registrarse. */
-    const PLAN_PRUEBA = 'profesional';
+    // La prueba de 14 días sólo es del plan más chico; los demás se pagan desde el inicio.
+    const PLAN_PRUEBA = 'basico';
 
     protected $fillable = [
         'name', 'owner_id', 'plan', 'subscription_status',

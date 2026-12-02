@@ -29,7 +29,7 @@
         ['ia', '#ca8a04', __('Tu ERP dentro de Claude'), __('Conecta tu cuenta con Claude y pregúntale por escrito por tus ventas, clientes o pendientes, desde la computadora o el celular.')],
     ];
     $preguntas = [
-        [__('¿Necesito tarjeta para la prueba?'), __('No. Te registras con tu correo y usas el plan Profesional completo durante 14 días. Si te gusta, eliges un plan y pagas desde el sistema.')],
+        [__('¿Necesito tarjeta para la prueba?'), __('No. Te registras con tu correo y usas el plan Básico durante 14 días. Profesional, Enterprise y Facturación se contratan desde el primer día.')],
         [__('¿Qué pasa cuando termina la prueba?'), __('Para seguir usándolo contratas el plan que te acomode. Si no contratas, tu cuenta queda en pausa y tu información se conserva para cuando regreses.')],
         [__('¿Puedo facturar desde el primer día?'), __('Facturar requiere dar de alta tu RFC con el proveedor de timbrado. Lo pides desde el sistema con tu RFC y tus datos de contacto, nosotros lo tramitamos y te avisamos por correo cuando puedas timbrar.')],
         [__('¿Puedo cambiar de plan o cancelar?'), __('Sí, cuando quieras. Si subes de plan pagas sólo la diferencia por los días que faltan; si cancelas, conservas lo que ya pagaste hasta el final del periodo.')],
@@ -111,7 +111,7 @@
             <div class="lp-wrap">
                 <div class="lp-cabeza">
                     <h2>{{ __('Planes y precios') }}</h2>
-                    <p>{{ __('Precios en pesos mexicanos más IVA. Pago anual: dos meses gratis. Prueba el plan Profesional 14 días gratis.') }}</p>
+                    <p>{{ __('Precios en pesos mexicanos más IVA. Pago anual: dos meses gratis. El plan Básico lo pruebas 14 días gratis.') }}</p>
                 </div>
                 @if($mostrarPrecios && ($descuento = $planes->max(fn ($p) => $p->descuento())))
                     <div class="lp-oferta">
@@ -145,8 +145,8 @@
                                 <li>{!! $svg('check', 16) !!} {{ __(':n productos', ['n' => number_format($plan->max_products)]) }}</li>
                                 @foreach(($plan->features ?? []) as $f)<li>{!! $svg('check', 16) !!} {{ __($f) }}</li>@endforeach
                             </ul>
-                            <a href="{{ route('register') }}" class="lp-btn {{ $plan->destacado ? 'lp-btn-primario' : 'lp-btn-sec' }}">
-                                {{ $plan->isFree() ? __('Empezar gratis') : __('Probar 14 días gratis') }}
+                            <a href="{{ $plan->urlRegistro() }}" class="lp-btn {{ $plan->destacado ? 'lp-btn-primario' : 'lp-btn-sec' }}">
+                                {{ $plan->isFree() ? __('Empezar gratis') : ($plan->conPrueba() ? __('Probar 14 días gratis') : __('Contratar')) }}
                             </a>
                         </article>
                     @endforeach
@@ -165,7 +165,7 @@
                         </div>
                         <div>
                             <ul>@foreach(($plan->features ?? []) as $f)<li>{!! $svg('check', 16) !!} {{ __($f) }}</li>@endforeach</ul>
-                            <a href="{{ route('register') }}" class="lp-btn lp-btn-sec">{{ __('Contratar timbres') }}</a>
+                            <a href="{{ $plan->urlRegistro() }}" class="lp-btn lp-btn-sec">{{ __('Contratar timbres') }}</a>
                         </div>
                     </article>
                 @endforeach
@@ -187,7 +187,7 @@
     <section class="lp-cierre">
         <div class="lp-wrap">
             <h2>{{ __('Pruébalo con tu propio negocio') }}</h2>
-            <p>{{ __('14 días del plan Profesional, sin tarjeta y sin compromiso.') }}</p>
+            <p>{{ __('14 días del plan Básico, sin tarjeta y sin compromiso.') }}</p>
             <a href="{{ route('register') }}" class="lp-btn lp-btn-blanco">{{ __('Crear mi cuenta gratis') }} {!! $svg('flecha', 18) !!}</a>
         </div>
     </section>

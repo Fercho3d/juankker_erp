@@ -131,6 +131,10 @@ organización, y las rutas se protegen con `premium:<modulo>`.
 - `scripts/desplegar.sh` corre `composer install --no-dev` cuando cambia
   `composer.lock`.
 
+- **Prueba sólo del Básico** (`Organization::PLAN_PRUEBA`): el registro normal
+  da 14 días del Básico; Profesional, Enterprise y Facturación se pagan desde el
+  inicio: sus botones llevan a `/register?plan=<clave>` y, al verificar el
+  correo, `AuthController` manda directo a `subscription.upgrade` de ese plan.
 - **Sin plan gratis** (desde 2/12/2026; el plan `gratis` está inactivo): al vencer
   la prueba, al cancelar o si Stripe termina la suscripción, la cuenta queda
   `cancelled` (en pausa, con su información) y `TenantMiddleware` la manda a

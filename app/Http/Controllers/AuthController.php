@@ -23,9 +23,26 @@ class AuthController extends Controller
 {
     /* ==================== REGISTRO (con OTP) ==================== */
 
-    public function showRegisterForm()
+    /**
+     * Con `?plan=` (uno de pago que no es el de prueba) se recuerda el plan:
+     * al verificar el correo pasa directo a pagarlo.
+     */
+    public function showRegisterForm(Request $request)
     {
-        return view('auth.register');
+        $plan = $this->planAContratar($request->query('plan'));
+        if ($plan && Auth::check()) {
+            return redirect()->route('subscription.upgrade', $plan->key);
+        }
+        $plan ? $request->session()->put('plan_a_contratar', $plan->key) : $request->session()->forget('plan_a_contratar');
+
+        return view('auth.register', ['planAContratar' => $plan]);
+    }
+
+    private function planAContratar(?string $key): ?Plan
+    {
+        $plan = $key ? Plan::where('key', $key)->where('activo', true)->first() : null;
+
+        return $plan && ! $plan->conPrueba() && ! $plan->isFree() ? $plan : null;
     }
 
     public function register(Request $request)
@@ -87,9 +104,15 @@ class AuthController extends Controller
 
         $user = $this->createAccount($pending);
         $request->session()->forget(['otp', 'pending_registration']);
+        $plan = $this->planAContratar($request->session()->pull('plan_a_contratar'));
 
         Auth::login($user);
         $request->session()->regenerate();
+
+        if ($plan) {
+            return redirect()->route('subscription.upgrade', $plan->key)
+                ->with('status', __('Tu cuenta está lista. Completa el pago para activar el plan :plan.', ['plan' => __($plan->name)]));
+        }
 
         return redirect('/')->with('status', __('¡Tu prueba gratuita de 14 días está activa!'));
     }
@@ -121,9 +144,9 @@ class AuthController extends Controller
     }
 
     /**
-     * La prueba de 14 días es con el plan completo (`Organization::PLAN_PRUEBA`),
-     * con sus módulos y límites; al vencer, la empresa elige pagar o quedarse
-     * en el gratuito. Una invitación puede traer su propio plan.
+     * La prueba de 14 días es del plan más chico (`Organization::PLAN_PRUEBA`),
+     * con sus módulos y límites; al vencer, la empresa paga para seguir. Los
+     * demás planes se pagan desde el inicio. Una invitación puede traer su plan.
      */
     private function createAccount(array $pending, string $environment = 'produccion', ?string $plan = null): User
     {

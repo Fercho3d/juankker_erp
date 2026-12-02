@@ -17,7 +17,7 @@
     <div class="text-center mb-12">
         <span class="text-blue-600 text-sm font-semibold tracking-widest uppercase">{{ __('Planes') }}</span>
         <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mt-2">{{ __('Un plan para cada etapa de tu empresa') }}</h1>
-        <p class="text-gray-500 mt-3">{{ __('Empieza gratis 14 días. Sin tarjeta, sin compromisos.') }}</p>
+        <p class="text-gray-500 mt-3">{{ __('El plan Básico lo pruebas 14 días gratis, sin tarjeta. Los demás se contratan desde el primer día.') }}</p>
         @if($descuento = $plans->max(fn ($p) => $p->descuento($orgPrecio)))
         <p class="mt-2 text-sm font-semibold text-red-600">{{ __('Oferta de lanzamiento: hasta :p% de descuento', ['p' => $descuento]) }} · {{ \App\Models\Plan::ofertaVigente() ? __('Oferta de lanzamiento hasta el :fecha', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) : __('Te registraste antes del :fecha: te respetamos el precio de lanzamiento.', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) }}</p>
     @endif
@@ -59,7 +59,7 @@
                         <a href="{{ route('subscription.upgrade', $plan->key) }}" class="block text-center w-full py-2.5 rounded-xl {{ $plan->destacado ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-900 text-white hover:bg-gray-800' }} font-semibold transition">{{ __('Elegir :plan', ['plan' => __($plan->name)]) }}</a>
                     @endif
                 @else
-                    <a href="{{ route('register') }}" class="block text-center w-full py-2.5 rounded-xl {{ $plan->destacado ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-900 text-white hover:bg-gray-800' }} font-semibold transition">{{ __('Empezar gratis') }}</a>
+                    <a href="{{ $plan->urlRegistro() }}" class="block text-center w-full py-2.5 rounded-xl {{ $plan->destacado ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-900 text-white hover:bg-gray-800' }} font-semibold transition">{{ $plan->conPrueba() ? __('Probar 14 días gratis') : __('Contratar') }}</a>
                 @endauth
             </div>
         @endforeach

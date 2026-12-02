@@ -12,7 +12,7 @@
 <ul>
     <li>El Cliente es responsable de la veracidad de los datos de registro y de mantener seguras las contraseñas de sus usuarios.</li>
     <li>El Cliente decide qué usuarios invita y qué permisos les da, y responde por lo que hagan dentro de su cuenta.</li>
-    <li>Las cuentas nuevas pueden incluir un periodo de prueba de {{ \App\Models\Organization::TRIAL_DAYS }} días sin costo. Al terminar, para seguir usando el sistema hay que contratar un plan de pago; mientras no se contrate, la cuenta queda en pausa y la información se conserva conforme a la sección 8.</li>
+    <li>Las cuentas nuevas pueden incluir un periodo de prueba de {{ \App\Models\Organization::TRIAL_DAYS }} días sin costo del plan Básico; los demás planes se pagan desde la contratación. Al terminar, para seguir usando el sistema hay que contratar un plan de pago; mientras no se contrate, la cuenta queda en pausa y la información se conserva conforme a la sección 8.</li>
 </ul>
 
 <h2>3. Planes, precios y pago</h2>

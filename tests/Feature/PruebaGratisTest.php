@@ -12,28 +12,31 @@ class PruebaGratisTest extends TestCase
 {
     use DatabaseTransactions;
 
-    private function registrarse(): User
+    private function registrarse(?string $plan = null, string $destino = '/'): User
     {
         Mail::fake();
         $correo = 'prueba'.uniqid().'@empresa.test';
-        $this->withSession([
+        $this->withSession(array_filter([
             'pending_registration' => ['name' => 'Ana', 'organization_name' => 'Refaccionaria Prueba', 'email' => $correo, 'password' => bcrypt('Secreta123!')],
             'otp' => ['code' => '123456', 'expires' => now()->addMinutes(5)->timestamp, 'attempts' => 0],
-        ])->post(route('register.verify'), ['code' => '123456'])->assertRedirect('/');
+            'plan_a_contratar' => $plan,
+        ]))->post(route('register.verify'), ['code' => '123456'])->assertRedirect($destino);
 
         return User::where('email', $correo)->firstOrFail();
     }
 
-    public function test_la_prueba_de_14_dias_es_con_el_plan_completo(): void
+    public function test_la_prueba_de_14_dias_es_solo_del_plan_basico(): void
     {
         $org = $this->registrarse()->organization;
 
-        $this->assertSame(Organization::PLAN_PRUEBA, $org->plan);
+        $this->assertSame('basico', Organization::PLAN_PRUEBA);
+        $this->assertSame('basico', $org->plan);
         $this->assertSame('trial', $org->subscription_status);
         $this->assertTrue($org->inTrial());
         $this->assertTrue($org->trial_ends_at->isSameDay(now()->addDays(14)));
         $this->assertTrue($org->esPremium());
-        $this->assertSame(15, (int) $org->max_users); // límites del plan, no los del gratuito
+        $this->assertSame(5, (int) $org->max_users); // límites del Básico
+        $this->assertFalse($org->allowsModule('cfdi')); // facturación y CRM se pagan desde el inicio
     }
 
     public function test_en_prueba_puede_contratar_el_plan_que_esta_probando(): void
@@ -51,5 +54,21 @@ class PruebaGratisTest extends TestCase
         $user->organization->forceFill(['trial_ends_at' => now()->subDay()])->save();
 
         $this->actingAs($user)->get('/clientes')->assertRedirect(route('pricing'));
+    }
+
+    public function test_los_demas_planes_se_registran_y_pasan_directo_a_pagar(): void
+    {
+        $this->get(route('register', ['plan' => 'profesional']))->assertOk()->assertSee(__('Al verificar tu correo pasas directo al pago del plan :plan.', ['plan' => 'Profesional']));
+        $this->get(route('register', ['plan' => 'basico']))->assertOk()->assertSee(__('Plan Básico · 14 días gratis · sin tarjeta'));
+
+        $this->registrarse('profesional', route('subscription.upgrade', 'profesional'));
+    }
+
+    public function test_la_portada_solo_ofrece_prueba_en_el_basico(): void
+    {
+        $this->get('/')->assertOk()
+            ->assertSee(route('register', ['plan' => 'profesional']), false)
+            ->assertSee(route('register', ['plan' => 'enterprise']), false)
+            ->assertDontSee('plan Profesional 14 días');
     }
 }

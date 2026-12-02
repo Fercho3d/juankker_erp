@@ -111,6 +111,18 @@ class Plan extends Model
         return self::where('key', 'gratis')->where('activo', true)->exists();
     }
 
+    /** Este plan se puede probar 14 días gratis (sólo el más chico). */
+    public function conPrueba(): bool
+    {
+        return $this->key === Organization::PLAN_PRUEBA;
+    }
+
+    /** Registro: el de prueba entra directo; los demás se registran y pasan a pagar. */
+    public function urlRegistro(): string
+    {
+        return $this->conPrueba() ? route('register') : route('register', ['plan' => $this->key]);
+    }
+
     public function isFree(): bool
     {
         return $this->key === 'gratis' || (float) $this->price == 0.0;
