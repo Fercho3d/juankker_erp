@@ -16,7 +16,7 @@
     </div>
     <div class="mt-10 p-5 rounded-xl bg-white border border-gray-200 text-sm text-gray-600">
         <b class="text-gray-900">{{ __('Contacto') }}</b><br>
-        {{ config('legal.responsable') }} ({{ config('legal.nombre_comercial') }}) · {{ config('legal.domicilio') }}<br>
+        {{ config('legal.responsable') }} ({{ config('legal.nombre_comercial') }})<br>
         <a href="mailto:{{ config('legal.correo') }}">{{ config('legal.correo') }}</a> · {{ __('Tel. :tel', ['tel' => config('legal.telefono')]) }}
     </div>
 </div>
