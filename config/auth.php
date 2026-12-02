@@ -110,6 +110,12 @@ return [
     |
     */
 
+    /*
+    | Dispositivos con la sesión abierta a la vez por usuario (para que no se
+    | comparta la cuenta). Al entrar en uno más se cierra el más antiguo.
+    */
+    'max_dispositivos' => (int) env('AUTH_MAX_DISPOSITIVOS', 2),
+
     'password_timeout' => 10800,
 
 ];

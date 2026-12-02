@@ -38,6 +38,7 @@ class Kernel extends HttpKernel
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\TenantMiddleware::class,
             \App\Http\Middleware\SetLocale::class,
+            \App\Http\Middleware\LimitarDispositivos::class,
         ],
 
         'api' => [

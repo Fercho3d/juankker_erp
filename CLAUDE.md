@@ -173,6 +173,14 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
 
 ### Equipo y perfiles
 
+- **Dispositivos:** cada usuario puede tener la sesión abierta en
+  `auth.max_dispositivos` (2, env `AUTH_MAX_DISPOSITIVOS`) navegadores a la vez,
+  para que no se comparta la contraseña. `LimitarDispositivos` (grupo `web`)
+  registra cada navegador en `sesiones_activas` y, al pasar el tope, borra el que
+  lleva más tiempo sin usarse; ese navegador sale al login con aviso y pierde el
+  "recordarme". No cuentan el superadmin ni el superadmin "entrando como" alguien.
+  Pruebas en `tests/Feature/LimiteDispositivosTest.php`.
+
 - `/equipo`: miembros, invitaciones por correo (`TeamInvitation`, 7 días) y
   perfiles (`Role`) con los módulos marcados. El dueño, el perfil Administrador y
   quien no tiene perfil (usuarios de antes) tienen acceso completo.

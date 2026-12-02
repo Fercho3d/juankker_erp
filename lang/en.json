@@ -1168,5 +1168,11 @@
     "Integración de IA": "AI integration",
     "3,001 facturas electrónicas al año": "3,001 electronic invoices per year",
     "Te lo dejamos configurado y funcionando": "We set it up and get it running for you",
-    "Factura electrónica lista y funcionando para tu empresa.": "Electronic invoicing ready and running for your business."
+    "Factura electrónica lista y funcionando para tu empresa.": "Electronic invoicing ready and running for your business.",
+    "Tu sesión se cerró porque tu cuenta se abrió en otro dispositivo. Cada usuario puede tener su sesión abierta en :n dispositivos a la vez.": "You were signed out because your account was opened on another device. Each user can be signed in on up to :n devices at a time.",
+    "Contabilidad": "Accounting",
+    "Declaraciones": "Tax returns",
+    "Descarga SAT": "SAT download",
+    "Facturas": "Invoices",
+    "Resumen": "Summary"
 }

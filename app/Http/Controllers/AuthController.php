@@ -209,6 +209,7 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        \App\Http\Middleware\LimitarDispositivos::liberar($request);
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
