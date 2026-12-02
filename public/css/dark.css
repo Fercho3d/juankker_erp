@@ -168,3 +168,45 @@ html.dark .peer\/card:checked ~ .peer-checked\/card\:bg-blue-50 { background-col
 html.dark .peer\/card:checked ~ .peer-checked\/card\:text-blue-700 { color: #93c5fd; }
 html.dark .peer\/transfer:checked ~ .peer-checked\/transfer\:bg-indigo-50 { background-color: rgba(99, 102, 241, .14); }
 html.dark .peer\/transfer:checked ~ .peer-checked\/transfer\:text-indigo-700 { color: #a5b4fc; }
+
+/* --- Estilos en línea (pantallas de contabilidad, inventario y descarga SAT) ---
+   Traen colores fijos en style="..."; sin esto sus títulos y textos oscuros
+   desaparecen sobre el fondo. !important porque el estilo en línea gana a
+   cualquier hoja. Los fondos van después: "background-color:" contiene "color:". */
+html.dark [style*="color:#111827"], html.dark [style*="color: #111827"] { color: var(--d-t1) !important; }
+html.dark [style*="color:#1f2937"], html.dark [style*="color: #1f2937"] { color: var(--d-t1) !important; }
+html.dark [style*="color:#374151"], html.dark [style*="color: #374151"] { color: var(--d-t2) !important; }
+html.dark [style*="color:#4b5563"], html.dark [style*="color: #4b5563"] { color: var(--d-t3) !important; }
+html.dark [style*="color:#6b7280"], html.dark [style*="color: #6b7280"] { color: var(--d-t4) !important; }
+html.dark [style*="color:#9ca3af"], html.dark [style*="color: #9ca3af"] { color: var(--d-t5) !important; }
+html.dark [style*="color:#166534"], html.dark [style*="color: #166534"] { color: #86efac !important; }
+html.dark [style*="color:#15803d"], html.dark [style*="color: #15803d"] { color: #86efac !important; }
+html.dark [style*="color:#991b1b"], html.dark [style*="color: #991b1b"] { color: #fca5a5 !important; }
+html.dark [style*="color:#92400e"], html.dark [style*="color: #92400e"] { color: #fcd34d !important; }
+html.dark [style*="color:#713f12"], html.dark [style*="color: #713f12"] { color: #fcd34d !important; }
+html.dark [style*="color:#1d4ed8"], html.dark [style*="color: #1d4ed8"] { color: #93c5fd !important; }
+html.dark [style*="color:#1e40af"], html.dark [style*="color: #1e40af"] { color: #93c5fd !important; }
+html.dark [style*="background:#fff"], html.dark [style*="background: #fff"], html.dark [style*="background-color:#fff"], html.dark [style*="background-color: #fff"] { background: var(--d-surface) !important; }
+html.dark [style*="background:#f9fafb"], html.dark [style*="background: #f9fafb"], html.dark [style*="background-color:#f9fafb"], html.dark [style*="background-color: #f9fafb"] { background: var(--d-surface-2) !important; }
+html.dark [style*="background:#fafafa"], html.dark [style*="background: #fafafa"], html.dark [style*="background-color:#fafafa"], html.dark [style*="background-color: #fafafa"] { background: var(--d-surface-2) !important; }
+html.dark [style*="background:#f8fafc"], html.dark [style*="background: #f8fafc"], html.dark [style*="background-color:#f8fafc"], html.dark [style*="background-color: #f8fafc"] { background: var(--d-surface-2) !important; }
+html.dark [style*="background:#f3f4f6"], html.dark [style*="background: #f3f4f6"], html.dark [style*="background-color:#f3f4f6"], html.dark [style*="background-color: #f3f4f6"] { background: var(--d-surface-3) !important; }
+html.dark [style*="background:#fee2e2"], html.dark [style*="background: #fee2e2"], html.dark [style*="background-color:#fee2e2"], html.dark [style*="background-color: #fee2e2"] { background: rgba(239, 68, 68, .14) !important; }
+html.dark [style*="background:#fef2f2"], html.dark [style*="background: #fef2f2"], html.dark [style*="background-color:#fef2f2"], html.dark [style*="background-color: #fef2f2"] { background: rgba(239, 68, 68, .12) !important; }
+html.dark [style*="background:#dcfce7"], html.dark [style*="background: #dcfce7"], html.dark [style*="background-color:#dcfce7"], html.dark [style*="background-color: #dcfce7"] { background: rgba(16, 185, 129, .14) !important; }
+html.dark [style*="background:#f0fdf4"], html.dark [style*="background: #f0fdf4"], html.dark [style*="background-color:#f0fdf4"], html.dark [style*="background-color: #f0fdf4"] { background: rgba(16, 185, 129, .1) !important; }
+html.dark [style*="background:#fefce8"], html.dark [style*="background: #fefce8"], html.dark [style*="background-color:#fefce8"], html.dark [style*="background-color: #fefce8"] { background: rgba(245, 158, 11, .12) !important; }
+html.dark [style*="background:#fef3c7"], html.dark [style*="background: #fef3c7"], html.dark [style*="background-color:#fef3c7"], html.dark [style*="background-color: #fef3c7"] { background: rgba(245, 158, 11, .14) !important; }
+html.dark [style*="background:#fffbeb"], html.dark [style*="background: #fffbeb"], html.dark [style*="background-color:#fffbeb"], html.dark [style*="background-color: #fffbeb"] { background: rgba(245, 158, 11, .1) !important; }
+html.dark [style*="background:#eff6ff"], html.dark [style*="background: #eff6ff"], html.dark [style*="background-color:#eff6ff"], html.dark [style*="background-color: #eff6ff"] { background: rgba(59, 130, 246, .14) !important; }
+html.dark [style*="background:#f5f3ff"], html.dark [style*="background: #f5f3ff"], html.dark [style*="background-color:#f5f3ff"], html.dark [style*="background-color: #f5f3ff"] { background: rgba(139, 92, 246, .14) !important; }
+html.dark [style*="solid #e5e7eb"] { border-color: var(--d-b2) !important; }
+html.dark [style*="solid #d1d5db"] { border-color: var(--d-b3) !important; }
+html.dark [style*="solid #f3f4f6"] { border-color: var(--d-b1) !important; }
+html.dark [style*="solid #fde68a"] { border-color: rgba(245, 158, 11, .4) !important; }
+html.dark [style*="solid #86efac"] { border-color: rgba(16, 185, 129, .4) !important; }
+html.dark [style*="solid #bbf7d0"] { border-color: rgba(16, 185, 129, .3) !important; }
+html.dark [style*="solid #fecaca"] { border-color: rgba(239, 68, 68, .35) !important; }
+html.dark [style*="solid #fca5a5"] { border-color: rgba(239, 68, 68, .45) !important; }
+html.dark [style*="solid #bfdbfe"] { border-color: rgba(59, 130, 246, .35) !important; }
+html.dark [style*="solid #e9d5ff"] { border-color: rgba(139, 92, 246, .35) !important; }

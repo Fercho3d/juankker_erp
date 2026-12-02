@@ -21,7 +21,8 @@
     </div>
 </div>
 <style>
-    .legal h2 { font-size: 1.15rem; font-weight: 700; color: #111827; margin-top: 2rem; }
+    .legal h2 { font-size: 1.15rem; font-weight: 700; color: var(--text-main); margin-top: 2rem; }
+    .legal b, .legal strong { color: var(--text-main); }
     .legal ul { list-style: disc; padding-left: 1.4rem; }
     .legal li { margin: .25rem 0; }
 </style>
