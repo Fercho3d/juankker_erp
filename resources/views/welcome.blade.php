@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=1">@endpush
+@push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=2">@endpush
 
 @section('content')
 @php
