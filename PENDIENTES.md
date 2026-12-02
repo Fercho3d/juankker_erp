@@ -10,10 +10,9 @@ Actualizada el 2 de diciembre de 2026.
 
 | # | Pendiente | Quién | Notas |
 |---|---|---|---|
-| 2 | Respaldo fuera del servidor | Fernando | El respaldo diario (3:30 am, 14 días) vive en el mismo disco. En lightsail.aws.amazon.com → la instancia → Instantáneas → activar **Instantáneas automáticas** (cobro aparte por GB guardado). Las credenciales de AWS de la Mac son de otra cuenta (`frego-power`) y no se usan. |
 | 4 | Llave de Anthropic y WhatsApp con IA | Fernando | Apagado y fuera de lo que se anuncia (`WHATSAPP_IA_ACTIVO`). Para encenderlo: llave con tope mensual en console.anthropic.com y la variable en `true`. Los correos con IA del CRM también la necesitan. |
 
-Hecho el 2/12: PR #1 integrado a `main`; lector del buzón con límite de tiempo, reintentos y gracia de 2 horas (antes una conexión colgada lo detenía).
+Hecho el 2/12: respaldo fuera del servidor sin costo: la Mac de Fernando baja cada día los respaldos a `~/Respaldos/servidor` (30 días, `scripts/bajar-respaldos.sh` + launchd `com.juancker.bajar-respaldos`; avisa con una notificación si falla). Cuando haya clientes que lo paguen, pasar a instantáneas de Lightsail o S3. PR #1 integrado a `main`; lector del buzón con límite de tiempo, reintentos y gracia de 2 horas (antes una conexión colgada lo detenía).
 
 ## 2. Cobro con Stripe
 
