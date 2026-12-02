@@ -2,21 +2,31 @@
 
 namespace App\Models;
 
+use App\Casts\EnBoveda;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\Storage;
 
+/**
+ * e.firma de un usuario para la descarga masiva del SAT. El .cer, el .key y su
+ * contraseña viven sólo en la base, cifrados con la bóveda (App\Support\Boveda);
+ * nunca en disco ni con APP_KEY.
+ */
 class SatCredencial extends Model
 {
     protected $table = 'sat_credenciales';
 
     protected $fillable = [
-        'user_id', 'rfc', 'nombre', 'cer_path', 'key_path',
-        'key_password_encrypted', 'vigencia',
+        'user_id', 'rfc', 'nombre', 'cer', 'llave', 'key_password_encrypted', 'vigencia',
     ];
 
-    protected $casts = ['vigencia' => 'date'];
+    protected $hidden = ['cer', 'llave', 'key_password_encrypted'];
+
+    protected $casts = [
+        'vigencia' => 'date',
+        'cer' => EnBoveda::class,
+        'llave' => EnBoveda::class,
+        'key_password_encrypted' => EnBoveda::class,
+    ];
 
     public function user(): BelongsTo
     {
@@ -25,17 +35,17 @@ class SatCredencial extends Model
 
     public function getPassword(): string
     {
-        return Crypt::decryptString($this->key_password_encrypted);
+        return (string) $this->key_password_encrypted;
     }
 
     public function getCerContents(): string
     {
-        return Storage::disk('local')->get($this->cer_path);
+        return (string) $this->cer;
     }
 
     public function getKeyContents(): string
     {
-        return Storage::disk('local')->get($this->key_path);
+        return (string) $this->llave;
     }
 
     public function estaVigente(): bool

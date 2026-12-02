@@ -1058,7 +1058,7 @@
     "Correo electrónico": "Email",
     "Crear mi cuenta gratis": "Create my free account",
     "Cuando la des de alta, habilítala aquí: :url": "Once registered, enable it here: :url",
-    "Descarga tus facturas emitidas y recibidas directo del SAT y prepara tus declaraciones con los números a la mano.": "Download your issued and received invoices straight from the SAT and prepare your tax returns with the numbers at hand.",
+    "Desde el plan Profesional: descarga tus facturas emitidas y recibidas directo del SAT y prepara tus declaraciones con los números a la mano.": "From the Professional plan: download your issued and received invoices straight from the SAT and prepare your tax returns with the numbers at hand.",
     "ERP en la nube para negocios en México": "Cloud ERP for businesses in Mexico",
     "El RFC no tiene un formato válido.": "The RFC format is not valid.",
     "El historial de cada venta y de cada cliente, con sus datos fiscales listos para facturar.": "The history of every sale and customer, with their tax details ready to invoice.",
@@ -1209,5 +1209,7 @@
     "La empresa :empresa pagó su paquete de facturación (:monto) y pidió activarla. Datos para darla de alta con el PAC:": "The company :empresa paid for its invoicing package (:monto) and asked to activate it. Details to register it with the PAC:",
     "Facturación pagada, dar de alta: :rfc": "Invoicing paid, register: :rfc",
     "Clientes, proveedores y catálogo de productos": "Customers, suppliers and product catalog",
-    "Válida hasta el :fecha": "Valid until :fecha"
+    "Válida hasta el :fecha": "Valid until :fecha",
+    "Disponible desde el plan Profesional": "Available from the Professional plan",
+    "Tu plan no incluye esta función. Cámbiate a un plan que la incluya para usarla.": "Your plan doesn't include this feature. Switch to a plan that includes it to use it."
 }

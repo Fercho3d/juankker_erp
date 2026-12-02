@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\EnBoveda;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -28,11 +29,11 @@ class PacCuenta extends Model
     protected $hidden = ['usuario', 'secreto', 'csd_cer', 'csd_key', 'csd_password'];
 
     protected $casts = [
-        'usuario' => 'encrypted',
-        'secreto' => 'encrypted',
-        'csd_cer' => 'encrypted',
-        'csd_key' => 'encrypted',
-        'csd_password' => 'encrypted',
+        'usuario' => EnBoveda::class,
+        'secreto' => EnBoveda::class,
+        'csd_cer' => EnBoveda::class,
+        'csd_key' => EnBoveda::class,
+        'csd_password' => EnBoveda::class,
         'csd_vigencia' => 'date',
         'vigencia_hasta' => 'date',
         'alerta_80_at' => 'datetime',

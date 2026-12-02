@@ -24,7 +24,7 @@
         ['recibo', '#7c3aed', __('Ventas y clientes'), __('El historial de cada venta y de cada cliente, con sus datos fiscales listos para facturar.')],
         ['cfdi', '#059669', __('Facturación CFDI 4.0'), __('Factura desde la venta con un clic: XML, PDF con QR del SAT, cancelación con motivo y avisos cuando se acaban tus timbres.')],
         ['crm', '#ea580c', __('CRM y seguimiento'), __('Tu embudo de prospectos, los pendientes del día y el seguimiento por correo para que ninguna venta se enfríe.')],
-        ['sat', '#0284c7', __('Contabilidad con el SAT'), __('Descarga tus facturas emitidas y recibidas directo del SAT y prepara tus declaraciones con los números a la mano.')],
+        ['sat', '#0284c7', __('Contabilidad con el SAT'), __('Desde el plan Profesional: descarga tus facturas emitidas y recibidas directo del SAT y prepara tus declaraciones con los números a la mano.')],
         ['equipo', '#db2777', __('Equipo y permisos'), __('Invita a tu equipo y decide qué ve cada quien: cajero, almacén, vendedor o administrador.')],
         ['ia', '#ca8a04', __('Tu ERP dentro de Claude'), __('Conecta tu cuenta con Claude y pregúntale por escrito por tus ventas, clientes o pendientes, desde la computadora o el celular.')],
     ];

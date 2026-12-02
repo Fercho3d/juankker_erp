@@ -149,6 +149,25 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   renueva con el precio de su suscripción); los términos lo dicen. Pruebas en
   `tests/Feature/OfertaLanzamientoTest.php`.
 
+### Bóveda de secretos (e.firma, CSD, PAC)
+
+- `App\Support\Boveda` cifra con XChaCha20-Poly1305 (libsodium) y una llave
+  **propia, fuera del proyecto**: `/etc/erp-boveda/llave` (`config/boveda.php`,
+  env `BOVEDA_LLAVE`), root:www-data 0440, 32 bytes en base64. No está en `.env`,
+  ni en git, ni en los respaldos del despliegue: un volcado de la base o una
+  copia del código no abren nada. En producción, sin ese archivo no se guarda
+  ni se lee ningún secreto; fuera de producción se deriva de APP_KEY.
+- Cada valor va atado a su campo (`tabla.campo` como dato asociado): copiado a
+  otro campo o alterado, no abre. Formato `bv1.<id de llave>.<base64>`.
+- Cast `App\Casts\EnBoveda`: lo usan `SatCredencial` (`cer`, `llave`,
+  `key_password_encrypted`) y `PacCuenta` (usuario, secreto y CSD). Lee todavía
+  lo viejo cifrado con APP_KEY. La e.firma ya **no** se guarda en disco.
+- Si la llave se pierde, las empresas vuelven a subir su e.firma/CSD; nada más.
+- La descarga masiva del SAT (`sat.*`) es desde Profesional: `premium:finanzas`.
+- Contraseñas de e.firma/CSD nunca a la sesión (`Handler::$dontFlash`) ni el
+  error crudo a la pantalla (`AvisoSat` para lo que sí se puede mostrar).
+  Pruebas en `tests/Feature/EfirmaSeguraTest.php`.
+
 ### Facturación CFDI 4.0 (módulo `cfdi`)
 
 - **Es un adicional, no un plan** (desde 2/12/2026; el plan `facturacion` está

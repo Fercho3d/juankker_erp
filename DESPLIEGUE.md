@@ -124,6 +124,18 @@ Para probar un envío sin abrir el sitio:
 
     sudo -u www-data env HOME=/tmp php artisan tinker --execute='Mail::raw("prueba", fn($m) => $m->to("tu@correo")->subject("prueba"));'
 
+## Llave de la bóveda (e.firma, CSD, PAC)
+
+Vive fuera del proyecto y fuera de los respaldos, en `/etc/erp-boveda/llave`.
+Se crea una sola vez, **antes** de desplegar la migración `efirma_y_csd_en_boveda`:
+
+    sudo install -d -m 0750 -o root -g www-data /etc/erp-boveda
+    sudo sh -c 'umask 227; head -c 32 /dev/urandom | base64 > /etc/erp-boveda/llave'
+    sudo chown root:www-data /etc/erp-boveda/llave
+
+No se copia a ningún otro lado ni se manda por chat o correo. Si se pierde,
+las empresas vuelven a subir su e.firma y el superadmin el CSD.
+
 ## Variables de entorno propias del proyecto
 
     DENUE_TOKEN=      # Token del API del DENUE (INEGI), para los comandos de prospección

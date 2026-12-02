@@ -32,7 +32,7 @@
                 [__('Resumen'), 'finanzas.index', ['finanzas.*'], 'grafica', false, 'contabilidad'],
                 [__('Facturas'), 'facturas.index', ['facturas.index', 'facturas.show', 'facturas.create', 'facturas.edit'], 'factura', false, 'contabilidad'],
                 [__('Declaraciones'), 'declaraciones.index', ['declaraciones.*', 'facturas.reporte-*'], 'calculadora', false, 'contabilidad'],
-                [__('Descarga SAT'), 'sat.index', ['sat.*'], 'descarga', false, 'contabilidad'],
+                [__('Descarga SAT'), 'sat.index', ['sat.*'], 'descarga', ($u->isSuperadmin() || $u->organization?->allowsModule('finanzas')) ? false : 'plan', 'contabilidad'],
             ],
             __('Cuenta') => [
                 [__('Equipo'), 'team.index', ['team.*'], 'equipo', false, 'equipo'],
@@ -104,7 +104,7 @@
                            @if ($esActivo) aria-current="page" @endif aria-label="{{ $etiqueta }}">
                             @include('partials.nav-icon', ['icon' => $icono])
                             <span class="shell-link-text">{{ $etiqueta }}</span>
-                            @if ($esPro) @include('partials.pro-badge') @endif
+                            @if ($esPro) @include('partials.pro-badge', ['porPlan' => $esPro === 'plan']) @endif
                         </a>
                     @endforeach
                 </div>

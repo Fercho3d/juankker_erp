@@ -29,8 +29,9 @@ class Premium
         }
 
         if ($blocked) {
-            return redirect()->route('pricing')
-                ->with('premium_required', __('Esta función es Premium. Activa un plan para desbloquearla.'));
+            return redirect()->route('pricing')->with('premium_required', $org && $org->esPremium()
+                ? __('Tu plan no incluye esta función. Cámbiate a un plan que la incluya para usarla.')
+                : __('Esta función es Premium. Activa un plan para desbloquearla.'));
         }
 
         return $next($request);

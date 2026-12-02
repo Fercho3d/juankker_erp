@@ -235,14 +235,17 @@ Route::middleware('auth')->group(function () {
         Route::get('declaraciones/{declaracion}/{archivo}', [App\Http\Controllers\DeclaracionController::class, 'archivo'])
             ->name('declaraciones.archivo')->where('archivo', 'acuse|pago');
 
-        Route::get('sat/descarga', [App\Http\Controllers\SatDescargaController::class, 'index'])->name('sat.index');
-        Route::post('sat/solicitar', [App\Http\Controllers\SatDescargaController::class, 'solicitar'])->name('sat.solicitar');
-        Route::post('sat/verificar/{solicitud}', [App\Http\Controllers\SatDescargaController::class, 'verificar'])->name('sat.verificar');
-        Route::post('sat/descargar/{solicitud}', [App\Http\Controllers\SatDescargaController::class, 'descargar'])->name('sat.descargar');
-        Route::post('sat/reimportar/{solicitud}', [App\Http\Controllers\SatDescargaController::class, 'reimportar'])->name('sat.reimportar');
-        Route::delete('sat/solicitud/{solicitud}', [App\Http\Controllers\SatDescargaController::class, 'eliminarSolicitud'])->name('sat.solicitud.eliminar');
-        Route::post('sat/credencial', [App\Http\Controllers\SatDescargaController::class, 'guardarCredencial'])->name('sat.credencial.guardar');
-        Route::delete('sat/credencial', [App\Http\Controllers\SatDescargaController::class, 'eliminarCredencial'])->name('sat.credencial.eliminar');
+        // Descarga masiva y e.firma guardada: desde el plan Profesional (módulo `finanzas`).
+        Route::middleware('premium:finanzas')->group(function () {
+            Route::get('sat/descarga', [App\Http\Controllers\SatDescargaController::class, 'index'])->name('sat.index');
+            Route::post('sat/solicitar', [App\Http\Controllers\SatDescargaController::class, 'solicitar'])->name('sat.solicitar');
+            Route::post('sat/verificar/{solicitud}', [App\Http\Controllers\SatDescargaController::class, 'verificar'])->name('sat.verificar');
+            Route::post('sat/descargar/{solicitud}', [App\Http\Controllers\SatDescargaController::class, 'descargar'])->name('sat.descargar');
+            Route::post('sat/reimportar/{solicitud}', [App\Http\Controllers\SatDescargaController::class, 'reimportar'])->name('sat.reimportar');
+            Route::delete('sat/solicitud/{solicitud}', [App\Http\Controllers\SatDescargaController::class, 'eliminarSolicitud'])->name('sat.solicitud.eliminar');
+            Route::post('sat/credencial', [App\Http\Controllers\SatDescargaController::class, 'guardarCredencial'])->name('sat.credencial.guardar');
+            Route::delete('sat/credencial', [App\Http\Controllers\SatDescargaController::class, 'eliminarCredencial'])->name('sat.credencial.eliminar');
+        });
     });
 });
 

@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\AvisoSat;
+use App\Models\AuditLog;
 use App\Models\Factura;
 use App\Models\SatCredencial;
 use App\Models\SatSolicitud;
 use App\Services\FacturaSATParser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use PhpCfdi\Credentials\Certificate;
 use PhpCfdi\SatWsDescargaMasiva\RequestBuilder\FielRequestBuilder\Fiel;
@@ -107,7 +108,8 @@ class SatDescargaController extends Controller
                     'mensaje_error' => $errs ? implode(' | ', array_slice($errs, 0, 5)) : null,
                 ]);
             } catch (\Throwable $e) {
-                $sol->update(['mensaje_error' => 'Error auto-proceso: '.$e->getMessage()]);
+                report($e);
+                $sol->update(['mensaje_error' => 'No se pudo descargar automáticamente; intenta con el botón.']);
             }
         }
 
@@ -115,74 +117,32 @@ class SatDescargaController extends Controller
     }
 
     /**
-     * Guarda o actualiza la e.firma del usuario.
+     * Guarda o actualiza la e.firma del usuario (cifrada con la bóveda).
      */
     public function guardarCredencial(Request $request)
     {
         $credencial = SatCredencial::where('user_id', Auth::id())->first();
 
-        $rules = [
-            'key_password' => 'required|string',
+        $request->validate([
+            'key_password' => 'required|string|max:255',
             'cer_file' => ($credencial ? 'nullable' : 'required').'|file|max:512',
             'key_file' => ($credencial ? 'nullable' : 'required').'|file|max:512',
-        ];
-        $request->validate($rules);
+        ]);
+
+        $cerContents = $request->hasFile('cer_file') ? $request->file('cer_file')->get() : $credencial?->getCerContents();
+        $keyContents = $request->hasFile('key_file') ? $request->file('key_file')->get() : $credencial?->getKeyContents();
+
+        if (! $cerContents || ! $keyContents) {
+            return back()->withErrors(['cer_file' => 'Debes subir el .cer y .key la primera vez.']);
+        }
 
         try {
-            // Si suben archivos nuevos los procesamos; si no, usamos los guardados
-            $cerContents = $request->hasFile('cer_file')
-                ? $request->file('cer_file')->get()
-                : ($credencial ? $credencial->getCerContents() : null);
-
-            $keyContents = $request->hasFile('key_file')
-                ? $request->file('key_file')->get()
-                : ($credencial ? $credencial->getKeyContents() : null);
-
-            if (! $cerContents || ! $keyContents) {
-                return back()->withErrors(['cer_file' => 'Debes subir el .cer y .key la primera vez.']);
-            }
-
-            // Validar que la e.firma funcione antes de guardar
-            $fiel = Fiel::create($cerContents, $keyContents, $request->key_password);
-            if (! $fiel->isValid()) {
-                return back()->withErrors(['key_password' => 'La e.firma no es válida o la contraseña es incorrecta.']);
-            }
-
-            // Extraer RFC y vigencia del certificado
-            $cert = new Certificate($cerContents);
-            $rfc = $cert->rfc();
-            $nombre = $cert->legalName();
-            $vigencia = \Carbon\Carbon::instance($cert->validToDateTime())->toDateString();
-
-            // Guardar archivos en disco privado
-            $userId = Auth::id();
-            $cerPath = "sat_efirma/{$userId}/efirma.cer";
-            $keyPath = "sat_efirma/{$userId}/efirma.key";
-
-            if ($request->hasFile('cer_file')) {
-                Storage::disk('local')->put($cerPath, $cerContents);
-            }
-            if ($request->hasFile('key_file')) {
-                Storage::disk('local')->put($keyPath, $keyContents);
-            }
-
-            SatCredencial::updateOrCreate(
-                ['user_id' => $userId],
-                [
-                    'rfc' => $rfc,
-                    'nombre' => $nombre,
-                    'cer_path' => $cerPath,
-                    'key_path' => $keyPath,
-                    'key_password_encrypted' => Crypt::encryptString($request->key_password),
-                    'vigencia' => $vigencia,
-                ]
-            );
-
-            return redirect()->route('sat.index')->with('success', "e.firma guardada. RFC: {$rfc}, vigente hasta: {$vigencia}.");
-
-        } catch (\Exception $e) {
-            return back()->withErrors(['cer_file' => 'Error al guardar: '.$e->getMessage()]);
+            $guardada = $this->guardarEfirma($cerContents, $keyContents, $request->key_password);
+        } catch (\Throwable $e) {
+            return back()->withErrors(['key_password' => $this->mensaje($e, 'La e.firma no es válida o la contraseña es incorrecta.')]);
         }
+
+        return redirect()->route('sat.index')->with('success', "e.firma guardada. RFC: {$guardada->rfc}, vigente hasta: {$guardada->vigencia?->toDateString()}.");
     }
 
     /**
@@ -192,9 +152,8 @@ class SatDescargaController extends Controller
     {
         $credencial = SatCredencial::where('user_id', Auth::id())->first();
         if ($credencial) {
-            Storage::disk('local')->delete($credencial->cer_path);
-            Storage::disk('local')->delete($credencial->key_path);
             $credencial->delete();
+            AuditLog::record('efirma_eliminada');
         }
 
         return redirect()->route('sat.index')->with('success', 'e.firma eliminada del servidor.');
@@ -246,7 +205,7 @@ class SatDescargaController extends Controller
             $result = $service->query($params);
 
             if (! $result->getStatus()->isAccepted()) {
-                throw new \Exception('SAT rechazó la solicitud: '.$result->getStatus()->getMessage());
+                throw new AvisoSat('SAT rechazó la solicitud: '.$result->getStatus()->getMessage());
             }
 
             // Guardar credenciales si el usuario lo pidió
@@ -267,8 +226,9 @@ class SatDescargaController extends Controller
             return redirect()->route('sat.index')
                 ->with('success', 'Solicitud enviada al SAT. Regresa en unos minutos a verificar.');
 
-        } catch (\Exception $e) {
-            return back()->withErrors(['general' => 'Error: '.$e->getMessage()])->withInput();
+        } catch (\Throwable $e) {
+            return back()->withErrors(['general' => $this->mensaje($e, 'No pudimos enviar la solicitud al SAT. Intenta de nuevo en unos minutos.')])
+                ->withInput($request->except('key_password', 'cer_file', 'key_file'));
         }
     }
 
@@ -324,8 +284,8 @@ class SatDescargaController extends Controller
             return redirect()->route('sat.index')
                 ->with('error', 'Solicitud rechazada por el SAT: '.$statusRequest->label());
 
-        } catch (\Exception $e) {
-            return back()->withErrors(['general' => 'Error: '.$e->getMessage()]);
+        } catch (\Throwable $e) {
+            return back()->withErrors(['general' => $this->mensaje($e, 'No pudimos conectar con el SAT. Intenta de nuevo en unos minutos.')]);
         }
     }
 
@@ -366,8 +326,8 @@ class SatDescargaController extends Controller
             return redirect()->route('facturas.index', ['año' => $solicitud->fecha_inicio->year])
                 ->with('success', $msg);
 
-        } catch (\Exception $e) {
-            return back()->withErrors(['general' => 'Error: '.$e->getMessage()]);
+        } catch (\Throwable $e) {
+            return back()->withErrors(['general' => $this->mensaje($e, 'No pudimos conectar con el SAT. Intenta de nuevo en unos minutos.')]);
         }
     }
 
@@ -402,8 +362,8 @@ class SatDescargaController extends Controller
 
             return redirect()->route('facturas.index')->with('success', $msg);
 
-        } catch (\Exception $e) {
-            return back()->withErrors(['general' => 'Error al descargar: '.$e->getMessage()]);
+        } catch (\Throwable $e) {
+            return back()->withErrors(['general' => $this->mensaje($e, 'No pudimos descargar del SAT. Intenta de nuevo en unos minutos.')]);
         }
     }
 
@@ -533,33 +493,43 @@ class SatDescargaController extends Controller
      */
     private function maybeSaveCredentials(Request $request, string $cer, string $key, string $password): void
     {
-        if (! $request->boolean('guardar_credencial')) {
-            return;
+        if ($request->boolean('guardar_credencial')) {
+            rescue(fn () => $this->guardarEfirma($cer, $key, $password)); // no bloquea la solicitud
+        }
+    }
+
+    /**
+     * Valida la e.firma y la guarda cifrada en la base: nunca en disco.
+     */
+    private function guardarEfirma(string $cer, string $key, string $password): SatCredencial
+    {
+        if (! Fiel::create($cer, $key, $password)->isValid()) {
+            throw new AvisoSat('La e.firma no es válida, está vencida o la contraseña es incorrecta.');
         }
 
-        try {
-            $cert = new Certificate($cer);
-            $userId = Auth::id();
-            $cerPath = "sat_efirma/{$userId}/efirma.cer";
-            $keyPath = "sat_efirma/{$userId}/efirma.key";
+        $cert = new Certificate($cer);
+        $credencial = SatCredencial::updateOrCreate(['user_id' => Auth::id()], [
+            'rfc' => $cert->rfc(),
+            'nombre' => $cert->legalName(),
+            'cer' => $cer,
+            'llave' => $key,
+            'key_password_encrypted' => $password,
+            'vigencia' => \Carbon\Carbon::instance($cert->validToDateTime())->toDateString(),
+        ]);
+        AuditLog::record('efirma_guardada');
 
-            Storage::disk('local')->put($cerPath, $cer);
-            Storage::disk('local')->put($keyPath, $key);
+        return $credencial;
+    }
 
-            SatCredencial::updateOrCreate(
-                ['user_id' => $userId],
-                [
-                    'rfc' => $cert->rfc(),
-                    'nombre' => $cert->legalName(),
-                    'cer_path' => $cerPath,
-                    'key_path' => $keyPath,
-                    'key_password_encrypted' => Crypt::encryptString($password),
-                    'vigencia' => \Carbon\Carbon::instance($cert->validToDateTime())->toDateString(),
-                ]
-            );
-        } catch (\Throwable) {
-            // No bloquear la solicitud si falla el guardado
+    /** Mensaje para la pantalla: el de un aviso propio, o uno general (el detalle va al log). */
+    private function mensaje(\Throwable $e, string $general): string
+    {
+        if ($e instanceof AvisoSat) {
+            return $e->getMessage();
         }
+        report($e);
+
+        return $general;
     }
 
     private function buildService(string $cerContents, string $keyContents, string $password): Service
@@ -567,7 +537,7 @@ class SatDescargaController extends Controller
         $fiel = Fiel::create($cerContents, $keyContents, $password);
 
         if (! $fiel->isValid()) {
-            throw new \Exception('La e.firma no es válida o está vencida.');
+            throw new AvisoSat('La e.firma no es válida o está vencida.');
         }
 
         $requestBuilder = new FielRequestBuilder($fiel);
