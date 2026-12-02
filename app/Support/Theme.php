@@ -27,12 +27,15 @@ enum Theme: string
     /** Un año. */
     public const COOKIE_MINUTES = 525_600;
 
-    /** Preferencia guardada del usuario; sin sesión, la cookie; si no, sistema. */
+    /** Quien no ha elegido tema ve el oscuro. */
+    public const DEFAULT = self::Dark;
+
+    /** Preferencia guardada del usuario; sin sesión, la cookie; si no, el oscuro. */
     public static function current(): self
     {
         return auth()->user()?->theme
             ?? self::tryFrom((string) Cookie::get(self::COOKIE))
-            ?? self::System;
+            ?? self::DEFAULT;
     }
 
     /** Claro u oscuro, ya sin el caso `System`: decide la clase `dark` del <html>. */

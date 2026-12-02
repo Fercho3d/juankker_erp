@@ -7,7 +7,7 @@
 <script>
     (function () {
         var raiz = document.documentElement;
-        var tema = raiz.dataset.theme || 'system';
+        var tema = raiz.dataset.theme || 'dark';
         var oscuro = tema === 'dark' ||
             (tema === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
 

@@ -16,6 +16,16 @@ class PreferenciasTest extends TestCase
 {
     use DatabaseTransactions;
 
+    public function test_sin_elegir_tema_se_ve_en_oscuro(): void
+    {
+        $this->get('/')->assertOk()->assertSee('class="dark"', false)->assertSee('data-theme="dark"', false);
+
+        $user = User::find(1);
+        $user->update(['theme' => null]);
+        $this->actingAs($user);
+        $this->assertSame(Theme::Dark, Theme::current());
+    }
+
     public function test_un_visitante_guarda_el_tema_en_cookie(): void
     {
         $this->putJson(route('preferences.theme'), ['theme' => 'dark'])
