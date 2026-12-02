@@ -276,18 +276,12 @@ class CobroStripe
                 $this->avisarActivacion($org, $sub->id);
             }
         } elseif (in_array($sub->status, ['canceled', 'unpaid', 'incomplete_expired'], true)) {
-            if ($gratis = Plan::where('key', 'gratis')->first()) {
-                $org->applyPlan($gratis);
-            }
-            $org->forceFill([
+            $org->terminarSuscripcion([
                 'stripe_subscription_id' => null,
-                'subscription_status' => 'free',
-                'subscription_ends_at' => null,
-                'subscription_ciclo' => null,
                 'cancel_at_period_end' => false,
                 'plan_siguiente' => null,
                 'ciclo_siguiente' => null,
-            ])->save();
+            ]);
             AuditLog::record('suscripcion_terminada', $org);
         }
 

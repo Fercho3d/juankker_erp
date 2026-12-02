@@ -4,13 +4,13 @@
 @section('texto')
 @php($n = config('legal.nombre_comercial'))
 <h2>Cómo cancelar</h2>
-<p>Entre a ERP Juancker → <b>Mi suscripción</b> y elija <b>Pasar al gratuito</b>, o use <b>Tarjeta, facturas y pagos</b> y cancele desde el portal de Stripe. También puede pedirlo escribiendo a <a href="mailto:{{ config('legal.correo') }}">{{ config('legal.correo') }}</a>.</p>
+<p>Entre a ERP Juancker → <b>Mi suscripción</b> y elija <b>Cancelar suscripción</b>, o use <b>Tarjeta, facturas y pagos</b> y cancele desde el portal de Stripe. También puede pedirlo escribiendo a <a href="mailto:{{ config('legal.correo') }}">{{ config('legal.correo') }}</a>.</p>
 
 <h2>Qué pasa al cancelar</h2>
 <ul>
     <li>La suscripción no se renueva y no hay más cobros.</li>
     <li>Conserva su plan y todas sus funciones hasta el último día del periodo que ya pagó.</li>
-    <li>Después, la cuenta pasa al plan gratuito. Su información se conserva y puede volver a contratar cuando quiera.</li>
+    <li>Después, la cuenta queda en pausa. Su información se conserva y puede volver a contratar cuando quiera.</li>
     <li>Puede deshacer la cancelación antes de que termine el periodo con <b>Seguir con mi plan</b>.</li>
 </ul>
 

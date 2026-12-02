@@ -12,7 +12,7 @@
 <ul>
     <li>El Cliente es responsable de la veracidad de los datos de registro y de mantener seguras las contraseñas de sus usuarios.</li>
     <li>El Cliente decide qué usuarios invita y qué permisos les da, y responde por lo que hagan dentro de su cuenta.</li>
-    <li>Las cuentas nuevas pueden incluir un periodo de prueba de {{ \App\Models\Organization::TRIAL_DAYS }} días sin costo. Al terminar, la cuenta pasa al plan gratuito si no se contrata un plan de pago.</li>
+    <li>Las cuentas nuevas pueden incluir un periodo de prueba de {{ \App\Models\Organization::TRIAL_DAYS }} días sin costo. Al terminar, para seguir usando el sistema hay que contratar un plan de pago; mientras no se contrate, la cuenta queda en pausa y la información se conserva conforme a la sección 8.</li>
 </ul>
 
 <h2>3. Planes, precios y pago</h2>
@@ -33,7 +33,7 @@
 </ul>
 
 <h2>5. Pagos rechazados</h2>
-<p>Si un cobro de renovación es rechazado, Stripe lo reintenta y el Cliente conserva el acceso durante {{ config('services.stripe.gracia_dias') }} días. Si el pago no se completa, la cuenta pasa al plan gratuito; la información se conserva conforme a la sección 8.</p>
+<p>Si un cobro de renovación es rechazado, Stripe lo reintenta y el Cliente conserva el acceso durante {{ config('services.stripe.gracia_dias') }} días. Si el pago no se completa, la cuenta queda en pausa hasta que se contrate de nuevo; la información se conserva conforme a la sección 8.</p>
 
 <h2>6. Cancelación</h2>
 <p>El Cliente puede cancelar en cualquier momento desde "Mi suscripción". La cancelación aplica al final del periodo pagado y no genera más cobros. Los detalles están en la política de <a href="{{ route('legal.cancelaciones') }}">cancelaciones y reembolsos</a>.</p>

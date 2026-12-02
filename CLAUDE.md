@@ -131,6 +131,11 @@ organización, y las rutas se protegen con `premium:<modulo>`.
 - `scripts/desplegar.sh` corre `composer install --no-dev` cuando cambia
   `composer.lock`.
 
+- **Sin plan gratis** (desde 2/12/2026; el plan `gratis` está inactivo): al vencer
+  la prueba, al cancelar o si Stripe termina la suscripción, la cuenta queda
+  `cancelled` (en pausa, con su información) y `TenantMiddleware` la manda a
+  `/precios`. `Organization::terminarSuscripcion()` decide; si se reactiva el
+  plan gratis en `/superadmin/planes`, vuelve a pasar al gratuito.
 - **Oferta de lanzamiento** (`config/planes.php`, env `OFERTA_LANZAMIENTO_HASTA`,
   hoy 31/12/2026): hasta ese día, y a las empresas registradas a más tardar ese día aunque contraten después (`Plan::precioDeLanzamientoPara($org)`), se cobra `price`/`precio_anual`; desde el
   siguiente, `precio_regular`/`precio_anual_regular` (lo decide

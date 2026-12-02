@@ -51,7 +51,7 @@
         @endif
         @if($org->cancel_at_period_end)
             <div class="mt-4 flex flex-wrap items-center gap-3">
-                <p class="text-sm text-gray-600 m-0">{{ __('Tu suscripción no se renovará: al terminar el periodo pasarás al plan gratuito.') }}</p>
+                <p class="text-sm text-gray-600 m-0">{{ \App\Models\Plan::gratisDisponible() ? __('Tu suscripción no se renovará: al terminar el periodo pasarás al plan gratuito.') : __('Tu suscripción no se renovará: al terminar el periodo tu cuenta queda en pausa hasta que vuelvas a contratar. Tu información se conserva.') }}</p>
                 <form method="POST" action="{{ route('subscription.resume') }}">@csrf
                     <button class="px-3 py-1.5 text-sm font-semibold rounded-lg bg-gray-900 text-white hover:bg-gray-800 border-0 cursor-pointer">{{ __('Seguir con mi plan') }}</button>
                 </form>
@@ -62,6 +62,12 @@
             <form method="POST" action="{{ route('subscription.portal') }}" class="mt-5 pt-5 border-t border-gray-100">@csrf
                 <button class="px-4 py-2 text-sm font-semibold rounded-lg border border-gray-300 text-gray-800 bg-white hover:border-gray-500 cursor-pointer">{{ __('Tarjeta, facturas y pagos') }}</button>
                 <span class="text-xs text-gray-500 ml-2">{{ __('Se abre el portal seguro de Stripe.') }}</span>
+            </form>
+        @endif
+        @if($org->stripe_subscription_id && ! $org->cancel_at_period_end && ! \App\Models\Plan::gratisDisponible())
+            <form method="POST" action="{{ route('subscription.cancel') }}" class="mt-3"
+                  onsubmit="return confirm({{ Js::from(__('¿Cancelar tu suscripción? Conservas tu plan hasta el final del periodo que ya pagaste.')) }})">@csrf
+                <button class="text-sm text-gray-500 hover:text-rose-600 bg-transparent border-0 p-0 underline cursor-pointer">{{ __('Cancelar suscripción') }}</button>
             </form>
         @endif
     </div>

@@ -149,7 +149,10 @@ class SubscriptionController extends Controller
         return back()->with('status', __('Tu suscripción sigue activa y se renovará normalmente.'));
     }
 
-    /** Pasar al gratuito: con suscripción se conserva lo pagado hasta el fin del periodo. */
+    /**
+     * Cancelar (o pasar al gratuito, si se ofrece): con suscripción se conserva
+     * lo pagado hasta el fin del periodo; sin ella, termina ya.
+     */
     private function aGratis($org)
     {
         if ($org->stripe_subscription_id && $this->stripe->configurado()) {
@@ -165,11 +168,12 @@ class SubscriptionController extends Controller
             return back()->with('status', __('Tu suscripción no se renovará. Conservas tu plan hasta el :fecha.', ['fecha' => $org->refresh()->subscription_ends_at?->format('d/m/Y')]));
         }
 
-        $org->applyPlan(Plan::where('key', 'gratis')->firstOrFail());
-        $org->forceFill(['subscription_status' => 'free', 'subscription_ends_at' => null, 'subscription_ciclo' => null])->save();
+        $org->terminarSuscripcion();
         AuditLog::record('suscripcion_cancelada', $org);
 
-        return redirect()->route('subscription.index')->with('status', __('Ahora estás en el plan gratuito.'));
+        return $org->subscription_status === 'free'
+            ? redirect()->route('subscription.index')->with('status', __('Ahora estás en el plan gratuito.'))
+            : redirect()->route('pricing')->with('status', __('Cancelaste tu suscripción. Tu información se conserva; contrata un plan cuando quieras volver.'));
     }
 
     /** Sólo fuera de producción: activa el plan sin cobrar, para desarrollo y pruebas. */

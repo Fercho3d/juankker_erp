@@ -9,7 +9,7 @@ class Organization extends Model
 {
     use HasFactory;
 
-    // 14 días: lo justo para probarlo y decidir; al vencer, paga o se queda en el gratuito.
+    // 14 días: lo justo para probarlo y decidir; al vencer, paga para seguir (o pasa al gratuito si se ofrece).
     const TRIAL_DAYS = 14;
 
     /** Plan con el que se prueba el ERP al registrarse. */
@@ -59,6 +59,24 @@ class Organization extends Model
     public function esPremium(): bool
     {
         return $this->plan !== 'gratis';
+    }
+
+    /**
+     * Terminó la suscripción (o se canceló sin haber pagado): pasa al plan
+     * gratis si se ofrece; si no, queda suspendida ('cancelled') hasta que
+     * contrate. Su información se conserva en los dos casos.
+     */
+    public function terminarSuscripcion(array $extra = []): void
+    {
+        $gratis = Plan::where('key', 'gratis')->where('activo', true)->first();
+        if ($gratis) {
+            $this->applyPlan($gratis);
+        }
+        $this->forceFill($extra + [
+            'subscription_status' => $gratis ? 'free' : 'cancelled',
+            'subscription_ends_at' => null,
+            'subscription_ciclo' => null,
+        ])->save();
     }
 
     public function inTrial(): bool

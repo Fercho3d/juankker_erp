@@ -105,6 +105,12 @@ class Plan extends Model
         return $this->enOferta($org) ? (int) floor((1 - (float) $this->price / $this->precioMensualRegular()) * 100) : 0;
     }
 
+    /** El plan gratis se ofrece (se apaga desactivándolo en /superadmin/planes). */
+    public static function gratisDisponible(): bool
+    {
+        return self::where('key', 'gratis')->where('activo', true)->exists();
+    }
+
     public function isFree(): bool
     {
         return $this->key === 'gratis' || (float) $this->price == 0.0;

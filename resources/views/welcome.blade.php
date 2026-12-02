@@ -30,7 +30,7 @@
     ];
     $preguntas = [
         [__('¿Necesito tarjeta para la prueba?'), __('No. Te registras con tu correo y usas el plan Profesional completo durante 14 días. Si te gusta, eliges un plan y pagas desde el sistema.')],
-        [__('¿Qué pasa cuando termina la prueba?'), __('El sistema te pide elegir: contratar un plan o quedarte en el gratuito. Tu información se conserva en los dos casos.')],
+        [__('¿Qué pasa cuando termina la prueba?'), __('Para seguir usándolo contratas el plan que te acomode. Si no contratas, tu cuenta queda en pausa y tu información se conserva para cuando regreses.')],
         [__('¿Puedo facturar desde el primer día?'), __('Facturar requiere dar de alta tu RFC con el proveedor de timbrado. Lo pides desde el sistema con tu RFC y tus datos de contacto, nosotros lo tramitamos y te avisamos por correo cuando puedas timbrar.')],
         [__('¿Puedo cambiar de plan o cancelar?'), __('Sí, cuando quieras. Si subes de plan pagas sólo la diferencia por los días que faltan; si cancelas, conservas lo que ya pagaste hasta el final del periodo.')],
         [__('¿Mis datos están seguros?'), __('Cada empresa ve sólo su información, las contraseñas y llaves van cifradas y el sistema corre en servidores de Amazon Web Services.')],

@@ -1064,7 +1064,6 @@
     "El RFC no tiene un formato válido.": "The RFC format is not valid.",
     "El historial de cada venta y de cada cliente, con sus datos fiscales listos para facturar.": "The history of every sale and customer, with their tax details ready to invoice.",
     "El más elegido": "Most popular",
-    "El sistema te pide elegir: contratar un plan o quedarte en el gratuito. Tu información se conserva en los dos casos.": "The system asks you to choose: subscribe to a plan or stay on the free one. Your information is kept either way.",
     "El teléfono debe tener 10 dígitos.": "The phone number must have 10 digits.",
     "Empieza con lo básico y activa más módulos conforme creces.": "Start with the basics and turn on more modules as you grow.",
     "Empiezas hoy mismo": "Start today",
@@ -1181,5 +1180,10 @@
     "Se cobra al terminar la oferta de lanzamiento. Vacío: sin oferta.": "Charged after the launch offer ends. Empty: no offer.",
     "Oferta de lanzamiento hasta el :fecha": "Launch offer until :fecha",
     "Regístrate antes del :fecha y conserva el precio de lanzamiento mientras mantengas tu suscripción, aunque contrates al terminar tu prueba.": "Sign up before :fecha and keep the launch price for as long as you stay subscribed, even if you subscribe after your trial ends.",
-    "Te registraste antes del :fecha: te respetamos el precio de lanzamiento.": "You signed up before :fecha, so you keep the launch price."
+    "Te registraste antes del :fecha: te respetamos el precio de lanzamiento.": "You signed up before :fecha, so you keep the launch price.",
+    "Para seguir usándolo contratas el plan que te acomode. Si no contratas, tu cuenta queda en pausa y tu información se conserva para cuando regreses.": "To keep using it, pick the plan that suits you. If you don't, your account is paused and your data is kept for when you come back.",
+    "Tu suscripción no se renovará: al terminar el periodo tu cuenta queda en pausa hasta que vuelvas a contratar. Tu información se conserva.": "Your subscription will not renew: when the period ends your account is paused until you subscribe again. Your data is kept.",
+    "¿Cancelar tu suscripción? Conservas tu plan hasta el final del periodo que ya pagaste.": "Cancel your subscription? You keep your plan until the end of the period you already paid for.",
+    "Prueba gratis": "Free trial",
+    "Cancelaste tu suscripción. Tu información se conserva; contrata un plan cuando quieras volver.": "You cancelled your subscription. Your data is kept; subscribe whenever you want to come back."
 }

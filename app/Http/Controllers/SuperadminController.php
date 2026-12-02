@@ -315,7 +315,7 @@ class SuperadminController extends Controller
         $invitation = Invitation::create([
             'email' => $betaRequest->email,
             'organization_name' => $betaRequest->empresa,
-            'plan' => 'gratis',
+            'plan' => Organization::PLAN_PRUEBA,
             'environment' => 'beta',
             'token' => Str::random(48),
             'invited_by' => Auth::id(),

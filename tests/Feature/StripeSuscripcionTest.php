@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Organization;
+use App\Models\Plan;
 use App\Models\User;
 use App\Support\Cobro\CobroStripe;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -123,8 +124,21 @@ class StripeSuscripcionTest extends TestCase
         $this->assertFalse($this->org->refresh()->isActive());
     }
 
-    public function test_al_terminar_la_suscripcion_regresa_al_gratuito(): void
+    public function test_sin_plan_gratis_al_terminar_la_suscripcion_la_cuenta_queda_en_pausa(): void
     {
+        $this->webhook('customer.subscription.updated', $this->suscripcion())->assertOk();
+        $this->webhook('customer.subscription.deleted', $this->suscripcion(['status' => 'canceled']))->assertOk();
+
+        $org = $this->org->refresh();
+        $this->assertSame('cancelled', $org->subscription_status);
+        $this->assertNull($org->stripe_subscription_id);
+        $this->assertFalse($org->isActive());
+        $this->actingAs($this->user)->get('/crm')->assertRedirect(route('pricing'));
+    }
+
+    public function test_al_terminar_la_suscripcion_regresa_al_gratuito_si_se_ofrece(): void
+    {
+        Plan::where('key', 'gratis')->update(['activo' => true]);
         $this->webhook('customer.subscription.updated', $this->suscripcion())->assertOk();
         $this->webhook('customer.subscription.deleted', $this->suscripcion(['status' => 'canceled']))->assertOk();
 
@@ -166,8 +180,26 @@ class StripeSuscripcionTest extends TestCase
         $this->assertSame('gratis', $this->org->refresh()->plan);
     }
 
+    public function test_cancelar_con_suscripcion_conserva_lo_pagado_hasta_el_final(): void
+    {
+        $this->org->forceFill(['plan' => 'basico', 'subscription_status' => 'active', 'stripe_subscription_id' => 'sub_1',
+            'subscription_ends_at' => now()->addDays(20)])->save();
+        $this->mock(CobroStripe::class, function ($m) {
+            $m->shouldReceive('configurado')->andReturn(true);
+            $m->shouldReceive('cancelarAlFinal')->once()->withArgs(fn ($org, $cancelar = true) => $cancelar);
+        });
+
+        $this->actingAs($this->user)->get(route('subscription.index'))->assertSee(__('Cancelar suscripción'));
+        $this->actingAs($this->user)->post(route('subscription.cancel'))->assertSessionHasNoErrors();
+
+        $this->assertSame('basico', $this->org->refresh()->plan);
+        $this->assertTrue($this->org->isActive());
+        $this->actingAs($this->user)->post(route('subscription.confirm', 'gratis'))->assertNotFound(); // ya no se ofrece
+    }
+
     public function test_pasar_al_gratuito_con_suscripcion_cancela_al_final_del_periodo(): void
     {
+        Plan::where('key', 'gratis')->update(['activo' => true]);
         $this->org->forceFill(['plan' => 'basico', 'subscription_status' => 'active', 'stripe_subscription_id' => 'sub_1',
             'subscription_ends_at' => now()->addDays(20)])->save();
         $this->mock(CobroStripe::class, function ($m) {

@@ -7,6 +7,9 @@
     @if(session('premium_required'))
         <div class="mb-6 px-4 py-3 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl">🔒 {{ session('premium_required') }}</div>
     @endif
+    @if(session('status'))
+        <div class="mb-6 px-4 py-3 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl">{{ session('status') }}</div>
+    @endif
     @if(session('subscription_expired'))
         <div class="mb-6 px-4 py-3 text-sm text-red-800 bg-red-50 border border-red-200 rounded-xl">{{ __('Tu suscripción expiró. Elige un plan para reactivar tu ERP.') }}</div>
     @endif
