@@ -7,6 +7,15 @@
         @if($cuenta->ambiente === 'pruebas')<span class="font-semibold">{{ __('Ambiente de pruebas: sin validez fiscal') }}</span>@endif
         @if($bloqueo)<span class="font-semibold">{{ $bloqueo }}</span>@endif
     </div>
+@elseif($solicitud ?? null)
+    <div class="px-4 py-3 mb-5 text-sm text-blue-800 bg-blue-50 border border-blue-200 rounded-xl">
+        {{ __('Solicitaste la activación de tu facturación el :fecha para el RFC :rfc. Te avisaremos por correo cuando esté lista.', ['fecha' => $solicitud->created_at->format('d/m/Y'), 'rfc' => $solicitud->rfc]) }}
+        <a href="{{ route('cfdi.activar') }}" class="font-semibold">{{ __('Corregir datos') }}</a>
+    </div>
 @else
-    <div class="px-4 py-3 mb-5 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl">{{ $bloqueo }}</div>
+    <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 mb-5 rounded-xl border border-gray-200 bg-white">
+        <div><b class="text-gray-900">{{ __('Activa tu facturación') }}</b>
+            <p class="text-sm text-gray-500 m-0">{{ __('Damos de alta tu RFC con el PAC y te avisamos cuando puedas timbrar. Sólo necesitamos unos datos.') }}</p></div>
+        <a href="{{ route('cfdi.activar') }}" class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 no-underline">{{ __('Solicitar activación') }}</a>
+    </div>
 @endif

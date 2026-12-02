@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\Plan;
+use App\Models\Setting;
 
+/** Portada pública del ERP: lo que hace, cómo empezar y cuánto cuesta. */
 class WelcomeController extends Controller
 {
     public function index()
@@ -12,7 +14,11 @@ class WelcomeController extends Controller
             return redirect($usuario->inicio());
         }
 
-        $features = config('erp_features');
-        return view('welcome', compact('features'));
+        $mostrarPlanes = Setting::bool('show_plans', true);
+
+        return view('welcome', [
+            'planes' => $mostrarPlanes ? Plan::where('activo', true)->where('visible', true)->orderBy('orden')->get() : collect(),
+            'mostrarPrecios' => Setting::bool('show_prices', true),
+        ]);
     }
 }

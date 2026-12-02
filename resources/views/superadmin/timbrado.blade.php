@@ -8,6 +8,19 @@
     @if(session('status'))<div class="my-4 px-4 py-3 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl">{{ session('status') }}</div>@endif
     @if($errors->any())<div class="my-4 px-4 py-3 text-sm text-rose-800 bg-rose-50 border border-rose-200 rounded-xl"><ul class="list-disc pl-5 m-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
 
+    @if($solicitud)
+        <div class="my-4 p-4 rounded-2xl border {{ $solicitud->estado === 'pendiente' ? 'border-blue-200 bg-blue-50' : 'border-slate-200 bg-white' }} text-sm">
+            <b>{{ $solicitud->estado === 'pendiente' ? __('Solicitud de activación pendiente') : __('Solicitud atendida el :fecha', ['fecha' => $solicitud->atendida_at?->format('d/m/Y')]) }}</b>
+            <span class="text-slate-500">· {{ $solicitud->created_at->format('d/m/Y H:i') }}</span>
+            <div class="grid sm:grid-cols-2 gap-x-6 gap-y-1 mt-2">
+                <span>RFC: <b class="font-mono">{{ $solicitud->rfc }}</b></span><span>{{ __('Razón social') }}: <b>{{ $solicitud->razon_social }}</b></span>
+                <span>{{ __('Correo') }}: {{ $solicitud->correo }}</span><span>{{ __('Teléfono') }}: {{ $solicitud->telefono }}</span>
+                <span>{{ __('Encargado') }}: {{ $solicitud->encargado }}</span>
+            </div>
+            @if($solicitud->estado === 'pendiente')<p class="text-xs text-slate-500 mt-2 m-0">{{ __('Al marcar "Timbrado habilitado" y guardar, se cierra la solicitud y se le avisa por correo.') }}</p>@endif
+        </div>
+    @endif
+
     @if($cuenta->exists)
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 my-6">
             @foreach([[__('Timbres usados'), number_format($cuenta->timbres_usados).' / '.number_format($cuenta->timbres_contratados)], [__('Quedan'), number_format($cuenta->timbresRestantes())],

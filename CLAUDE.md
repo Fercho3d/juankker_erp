@@ -149,6 +149,14 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   (`Factura::emitidasDe`); los de contabilidad son `origen = sat` y siguen por
   usuario. Credenciales y CSD van cifrados; el CSD se valida con
   `phpcfdi/credentials` (que sea de sello y del mismo RFC).
+- **Solicitud de activación** (`/cfdi/activar`, `pac_solicitudes`): la empresa
+  manda RFC, razón social, correo, teléfono y encargado (lo que pide Dinvbox para
+  dar de alta al cliente); soporte (`legal.correo`) recibe el correo, la ve en
+  `/superadmin/timbrado/solicitudes` y al guardar la cuenta con "Timbrado
+  habilitado" se cierra y se le avisa al cliente (`FacturacionActivadaMail`).
+- Dinvbox en `pruebas`: el demo tiene el certificado vencido y un cifrado viejo,
+  así que ahí no se verifica TLS (autorizado por el dueño; producción siempre
+  verifica). Su servidor de pruebas además responde un fault `WSDL` propio.
 - Planes `solo_anual` (Facturación): sólo ciclo anual en la contratación y en
   `CobroStripe`; se edita en `/superadmin/planes`.
 - Pruebas: `tests/Feature/CfdiTimbradoTest.php`. Las pruebas corren sobre la base
@@ -190,6 +198,14 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   y plurales con `trans_choice`. En JavaScript, `{{ Js::from(__('...')) }}`:
   **no** `@json()`, que parte el argumento por las comas. Revisa lo pendiente con
   `php artisan idiomas:revisar`.
+
+### Portada pública
+
+`welcome.blade.php` (estilos en `public/css/landing.css`, con las variables de
+`app.css` para el modo oscuro): módulos, pasos, planes con precio desde `plans`
+(respeta `show_plans`/`show_prices` de superadmin) y preguntas. **Sólo se anuncia
+lo que el sistema hace**: la lista vieja (`config/erp_features.php`) prometía
+tienda en línea, monedero, autofactura y cotizaciones que no existen.
 
 ## Despliegue
 

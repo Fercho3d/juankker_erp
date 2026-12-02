@@ -204,6 +204,8 @@ Route::middleware('auth')->group(function () {
     Route::middleware(['premium:cfdi', 'acceso:cfdi'])->prefix('cfdi')->name('cfdi.')->group(function () {
         Route::get('/', [App\Http\Controllers\CfdiController::class, 'index'])->name('index');
         Route::get('nueva', [App\Http\Controllers\CfdiController::class, 'create'])->name('create');
+        Route::get('activar', [App\Http\Controllers\CfdiActivacionController::class, 'create'])->name('activar');
+        Route::post('activar', [App\Http\Controllers\CfdiActivacionController::class, 'store'])->middleware('throttle:5,60')->name('activar.store');
         Route::post('/', [App\Http\Controllers\CfdiController::class, 'store'])->middleware('pac:timbrar')->name('store');
         Route::get('{factura}', [App\Http\Controllers\CfdiController::class, 'show'])->whereNumber('factura')->name('show');
         Route::get('{factura}/descargar/{tipo}', [App\Http\Controllers\CfdiController::class, 'descargar'])->whereNumber('factura')->where('tipo', 'xml|pdf')->name('descargar');
@@ -248,6 +250,7 @@ Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmi
     Route::get('/org/{organization}', [SuperadminController::class, 'show'])->name('show');
     Route::put('/org/{organization}/suscripcion', [SuperadminController::class, 'updateSubscription'])->name('subscription.update');
     Route::post('/org/{organization}/trial', [SuperadminController::class, 'activateTrial'])->name('subscription.trial');
+    Route::get('/timbrado/solicitudes', [App\Http\Controllers\SuperadminPacController::class, 'solicitudes'])->name('timbrado.solicitudes');
     Route::get('/organizaciones/{organization}/timbrado', [App\Http\Controllers\SuperadminPacController::class, 'edit'])->name('timbrado');
     Route::put('/organizaciones/{organization}/timbrado', [App\Http\Controllers\SuperadminPacController::class, 'update'])->name('timbrado.update');
     Route::post('/organizaciones/{organization}/timbrado/probar', [App\Http\Controllers\SuperadminPacController::class, 'probar'])->name('timbrado.probar');

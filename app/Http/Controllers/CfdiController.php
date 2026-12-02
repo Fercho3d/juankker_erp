@@ -32,6 +32,7 @@ class CfdiController extends Controller
             'facturas' => Factura::emitidasDe($org->id)->latest('fecha_timbrado')->paginate(25),
             'cuenta' => $cuenta,
             'bloqueo' => $cuenta ? $cuenta->bloqueoParaTimbrar() : PacCuenta::bloqueoSinCuenta(),
+            'solicitud' => \App\Models\PacSolicitud::pendienteDe($org->id),
         ]);
     }
 

@@ -71,7 +71,7 @@ class CfdiTimbradoTest extends TestCase
 
     public function test_sin_cuenta_con_el_pac_no_se_timbra(): void
     {
-        $this->actingAs($this->user)->get(route('cfdi.index'))->assertOk()->assertSee(__('Timbrado no habilitado, contacta a soporte.'));
+        $this->actingAs($this->user)->get(route('cfdi.index'))->assertOk()->assertSee(__('Activa tu facturación'))->assertSee(route('cfdi.activar'));
         $this->actingAs($this->user)->post(route('cfdi.store'), $this->datosFactura())->assertSessionHasErrors('pac');
 
         $this->assertSame(0, Factura::emitidasDe($this->org->id)->count());

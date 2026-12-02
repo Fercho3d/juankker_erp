@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Organization;
+use App\Mail\FacturacionActivadaMail;
 use App\Models\PacCuenta;
+use App\Models\PacSolicitud;
 use App\Support\Pac\CatalogosSat;
 use App\Support\Pac\Pac;
 use App\Support\Pac\PacError;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use PhpCfdi\Credentials\Credential;
@@ -20,11 +23,24 @@ use Throwable;
  */
 class SuperadminPacController extends Controller
 {
+    /** Solicitudes de activación pendientes de todas las empresas. */
+    public function solicitudes()
+    {
+        return view('superadmin.timbrado-solicitudes', [
+            'solicitudes' => PacSolicitud::pendientes()->with('organization')->oldest()->get(),
+        ]);
+    }
+
     public function edit(Organization $organization)
     {
+        $solicitud = PacSolicitud::where('organization_id', $organization->id)->latest('id')->first();
+
         return view('superadmin.timbrado', [
             'organization' => $organization,
-            'cuenta' => $organization->pacCuenta ?? new PacCuenta(['proveedor' => 'dinvbox', 'ambiente' => 'pruebas', 'modo' => 'txt', 'serie' => 'A', 'folio_siguiente' => 1]),
+            // Cuenta nueva: arranca con el RFC y la razón social que mandó la empresa.
+            'cuenta' => $organization->pacCuenta ?? new PacCuenta(['proveedor' => 'dinvbox', 'ambiente' => 'pruebas', 'modo' => 'txt', 'serie' => 'A',
+                'folio_siguiente' => 1, 'rfc' => $solicitud?->rfc, 'razon_social' => $solicitud?->razon_social]),
+            'solicitud' => $solicitud,
             'regimenes' => CatalogosSat::REGIMENES,
         ]);
     }
@@ -64,9 +80,22 @@ class SuperadminPacController extends Controller
         if ($cuenta->isDirty('timbres_contratados') && $cuenta->porcentajeUsado() < 80) {
             $cuenta->forceFill(['alerta_80_at' => null, 'alerta_95_at' => null]);
         }
+        $seActiva = $cuenta->activo && ($cuenta->isDirty('activo') || ! $cuenta->exists);
         $cuenta->save();
+        if ($seActiva) {
+            $this->atenderSolicitudes($cuenta);
+        }
 
         return back()->with('status', $cuenta->activo ? __('Timbrado guardado y habilitado.') : __('Timbrado guardado; está deshabilitado.'));
+    }
+
+    /** Al habilitar el timbrado: cierra las solicitudes y le avisa a quien la pidió. */
+    private function atenderSolicitudes(PacCuenta $cuenta): void
+    {
+        PacSolicitud::where('organization_id', $cuenta->organization_id)->pendientes()->get()->each(function (PacSolicitud $s) use ($cuenta) {
+            $s->update(['estado' => 'atendida', 'atendida_at' => now()]);
+            rescue(fn () => Mail::to($s->correo)->send(new FacturacionActivadaMail($cuenta, $s->encargado)), null, false);
+        });
     }
 
     /** Valida que el CSD sea de sello (no FIEL), del mismo RFC y que la contraseña abra la llave. */

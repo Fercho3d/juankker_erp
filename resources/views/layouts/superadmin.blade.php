@@ -21,6 +21,7 @@
                 'superadmin.planes' => ['Planes','💳'],
                 'superadmin.invitations' => ['Invitaciones','✉️'],
                 'superadmin.beta' => ['Solicitudes beta','🧪'],
+                'superadmin.timbrado.solicitudes' => ['Solicitudes de facturación','🧾'],
             ]; @endphp
             <nav class="flex-1 py-4">
                 @foreach($nav as $route => [$label,$icon])
