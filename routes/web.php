@@ -209,6 +209,7 @@ Route::middleware('auth')->group(function () {
         Route::get('nueva', [App\Http\Controllers\CfdiController::class, 'create'])->name('create');
         Route::get('activar', [App\Http\Controllers\CfdiActivacionController::class, 'create'])->name('activar');
         Route::post('activar', [App\Http\Controllers\CfdiActivacionController::class, 'store'])->middleware('throttle:5,60')->name('activar.store');
+        Route::get('activar/pagado', [App\Http\Controllers\CfdiActivacionController::class, 'pagado'])->name('activar.pagado');
         Route::post('/', [App\Http\Controllers\CfdiController::class, 'store'])->middleware('pac:timbrar')->name('store');
         Route::get('{factura}', [App\Http\Controllers\CfdiController::class, 'show'])->whereNumber('factura')->name('show');
         Route::get('{factura}/descargar/{tipo}', [App\Http\Controllers\CfdiController::class, 'descargar'])->whereNumber('factura')->where('tipo', 'xml|pdf')->name('descargar');

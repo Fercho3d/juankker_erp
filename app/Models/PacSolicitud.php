@@ -10,9 +10,15 @@ class PacSolicitud extends Model
 {
     protected $table = 'pac_solicitudes';
 
-    protected $fillable = ['organization_id', 'user_id', 'rfc', 'razon_social', 'correo', 'telefono', 'encargado', 'estado', 'atendida_at'];
+    protected $fillable = ['organization_id', 'user_id', 'rfc', 'razon_social', 'correo', 'telefono', 'encargado', 'estado', 'atendida_at',
+        'monto', 'stripe_session', 'pagada_at'];
 
-    protected $casts = ['atendida_at' => 'datetime'];
+    protected $casts = ['atendida_at' => 'datetime', 'pagada_at' => 'datetime'];
+
+    public function pagada(): bool
+    {
+        return (bool) $this->pagada_at;
+    }
 
     public function scopePendientes($query)
     {

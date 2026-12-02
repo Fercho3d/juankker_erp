@@ -49,6 +49,7 @@
                     <li>☁️ {{ __(':n GB de almacenamiento', ['n' => $plan->max_storage_gb]) }}</li>
                     @foreach(($plan->features ?? []) as $f)<li>✓ {{ __($f) }}</li>@endforeach
                 </ul>
+                @unless($plan->isFree())<p class="-mt-3 mb-5 text-xs text-gray-500">+ {{ __('Adicional: facturación electrónica, :n timbres por $:p + IVA al año', ['n' => number_format(config('services.pac.paquete.timbres')), 'p' => number_format(config('services.pac.paquete.precio'), 0)]) }}</p>@endunless
                 @auth
                     @if($plan->isFree())
                         <form method="POST" action="{{ route('subscription.confirm', $plan->key) }}">

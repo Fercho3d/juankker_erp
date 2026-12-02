@@ -2,9 +2,11 @@
 
 namespace App\Support\Cobro;
 
+use App\Mail\SolicitudFacturacionMail;
 use App\Mail\SuscripcionActivadaMail;
 use App\Models\AuditLog;
 use App\Models\Organization;
+use App\Models\PacSolicitud;
 use App\Models\Plan;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -103,6 +105,66 @@ class CobroStripe
         ]);
 
         return $sesion->url;
+    }
+
+    /** El paquete de facturación (adicional de cualquier plan), sin y con IVA. */
+    public static function montoPaquete(): array
+    {
+        $subtotal = (float) config('services.pac.paquete.precio');
+
+        return ['subtotal' => $subtotal, 'total' => round($subtotal * (1 + config('services.stripe.iva')), 2),
+            'timbres' => (int) config('services.pac.paquete.timbres')];
+    }
+
+    /** Checkout de pago único del paquete de facturación de una solicitud. */
+    public function checkoutPaquete(Organization $org, PacSolicitud $solicitud, User $usuario): string
+    {
+        $monto = self::montoPaquete();
+        $datos = ['tipo' => 'paquete_timbres', 'organization_id' => (string) $org->id, 'solicitud_id' => (string) $solicitud->id];
+        $sesion = $this->cliente()->checkout->sessions->create([
+            'mode' => 'payment',
+            'customer' => $this->clienteDe($org, $usuario),
+            'client_reference_id' => (string) $org->id,
+            'line_items' => [['quantity' => 1, 'price_data' => [
+                'currency' => config('services.stripe.moneda'),
+                'unit_amount' => (int) round($monto['total'] * 100),
+                'product_data' => ['name' => 'ERP Juancker · Facturación electrónica: '.number_format($monto['timbres']).' timbres por un año (IVA incluido)'],
+            ]]],
+            'metadata' => $datos,
+            'payment_intent_data' => ['metadata' => $datos],
+            'locale' => 'es',
+            'success_url' => route('cfdi.activar.pagado').'?session_id={CHECKOUT_SESSION_ID}',
+            'cancel_url' => route('cfdi.activar'),
+        ]);
+        $solicitud->update(['stripe_session' => $sesion->id]);
+
+        return $sesion->url;
+    }
+
+    /**
+     * Pago del paquete confirmado (webhook o regreso del Checkout): marca la
+     * solicitud pagada y avisa a soporte una sola vez.
+     */
+    public function registrarPagoPaquete(StripeObject $sesion): ?PacSolicitud
+    {
+        $meta = $sesion->metadata ?? null;
+        if (($sesion->mode ?? null) !== 'payment' || ($meta->tipo ?? null) !== 'paquete_timbres' || ($sesion->payment_status ?? null) !== 'paid') {
+            return null;
+        }
+        $solicitud = PacSolicitud::where('id', (int) ($meta->solicitud_id ?? 0))
+            ->where('organization_id', (int) ($meta->organization_id ?? 0))->first();
+        if ($solicitud && ! $solicitud->pagada()) {
+            $solicitud->update(['pagada_at' => now(), 'stripe_session' => $sesion->id, 'monto' => ($sesion->amount_total ?? 0) / 100]);
+            self::avisarSolicitudPagada($solicitud);
+        }
+
+        return $solicitud;
+    }
+
+    public static function avisarSolicitudPagada(PacSolicitud $solicitud): void
+    {
+        AuditLog::record('paquete_timbres_pagado', $solicitud->organization);
+        rescue(fn () => Mail::to(config('legal.correo'))->send(new SolicitudFacturacionMail($solicitud->load('organization'))), null, false);
     }
 
     /**

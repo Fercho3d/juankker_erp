@@ -91,6 +91,10 @@
 .lp-plan ul { list-style: none; padding: 0; margin: 1rem 0 1.4rem; display: grid; gap: .45rem; font-size: .9rem; }
 .lp-plan li { display: flex; gap: .45rem; align-items: flex-start; color: var(--text-main); }
 .lp-plan li svg { flex: none; margin-top: .15rem; color: #059669; }
+.lp-plan-adicional { display: flex; gap: .45rem; align-items: flex-start; margin: auto 0 .9rem !important; padding-top: .8rem; border-top: 1px dashed var(--lp-borde);
+  font-size: .8rem; line-height: 1.45; color: var(--text-muted); }
+.lp-plan-adicional svg { flex: none; margin-top: .1rem; color: #059669; }
+.lp-plan-adicional + .lp-btn { margin-top: 0; }
 .lp-plan .lp-btn { margin-top: auto; width: 100%; }
 
 /* Facturación y timbres, aparte de los planes */

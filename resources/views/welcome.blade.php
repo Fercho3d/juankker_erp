@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=3">@endpush
+@push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=4">@endpush
 
 @section('content')
 @php
@@ -29,9 +29,9 @@
         ['ia', '#ca8a04', __('Tu ERP dentro de Claude'), __('Conecta tu cuenta con Claude y pregúntale por escrito por tus ventas, clientes o pendientes, desde la computadora o el celular.')],
     ];
     $preguntas = [
-        [__('¿Necesito tarjeta para la prueba?'), __('No. Te registras con tu correo y usas el plan Básico durante 14 días. Profesional, Enterprise y Facturación se contratan desde el primer día.')],
+        [__('¿Necesito tarjeta para la prueba?'), __('No. Te registras con tu correo y usas el plan Básico durante 14 días. Profesional y Enterprise se contratan desde el primer día.')],
         [__('¿Qué pasa cuando termina la prueba?'), __('Para seguir usándolo contratas el plan que te acomode. Si no contratas, tu cuenta queda en pausa y tu información se conserva para cuando regreses.')],
-        [__('¿Puedo facturar desde el primer día?'), __('Facturar requiere dar de alta tu RFC con el proveedor de timbrado. Lo pides desde el sistema con tu RFC y tus datos de contacto, nosotros lo tramitamos y te avisamos por correo cuando puedas timbrar.')],
+        [__('¿Cuánto cuesta facturar?'), __('La facturación es un adicional de cualquier plan: un paquete de :n timbres por $:p + IVA al año, con el alta de tu RFC, configuración y soporte incluidos. La pides y la pagas desde el sistema y queda lista en aproximadamente :d días hábiles.', ['n' => number_format($paquete['timbres']), 'p' => number_format($paquete['subtotal'], 0), 'd' => config('services.pac.dias_activacion')])],
         [__('¿Puedo cambiar de plan o cancelar?'), __('Sí, cuando quieras. Si subes de plan pagas sólo la diferencia por los días que faltan; si cancelas, conservas lo que ya pagaste hasta el final del periodo.')],
         [__('¿Mis datos están seguros?'), __('Cada empresa ve sólo su información, las contraseñas y llaves van cifradas y el sistema corre en servidores de Amazon Web Services.')],
     ];
@@ -145,6 +145,9 @@
                                 <li>{!! $svg('check', 16) !!} {{ __(':n productos', ['n' => number_format($plan->max_products)]) }}</li>
                                 @foreach(($plan->features ?? []) as $f)<li>{!! $svg('check', 16) !!} {{ __($f) }}</li>@endforeach
                             </ul>
+                            @if($mostrarPrecios && ! $plan->isFree())
+                                <p class="lp-plan-adicional">{!! $svg('cfdi', 15) !!} <span>{{ __('Adicional: facturación electrónica, :n timbres por $:p + IVA al año', ['n' => number_format($paquete['timbres']), 'p' => number_format($paquete['subtotal'], 0)]) }}</span></p>
+                            @endif
                             <a href="{{ $plan->urlRegistro() }}" class="lp-btn {{ $plan->destacado ? 'lp-btn-primario' : 'lp-btn-sec' }}">
                                 {{ $plan->isFree() ? __('Empezar gratis') : ($plan->conPrueba() ? __('Probar 14 días gratis') : __('Contratar')) }}
                             </a>
@@ -152,23 +155,6 @@
                     @endforeach
                 </div>
 
-                {{-- Los timbres se venden aparte: paquete anual, sirve solo o junto con un plan. --}}
-                @foreach($planes->filter->solo_anual as $plan)
-                    <article class="lp-timbres" id="timbres">
-                        <div>
-                            <span class="lp-chip">{{ __('Timbres aparte') }}</span>
-                            <h3 style="margin-top: .8rem">{{ __($plan->name) }}</h3>
-                            <p class="lp-timbres-texto">{{ __('Los planes Profesional y Enterprise traen el módulo de facturación; los timbres se contratan aparte con este paquete. También sirve solo, si únicamente necesitas facturar.') }}</p>
-                            @if($mostrarPrecios)
-                                <div class="lp-precio"><b>${{ number_format((float) $plan->precio_anual, 0) }}</b><span>{{ __('/año + IVA') }}</span></div>
-                            @endif
-                        </div>
-                        <div>
-                            <ul>@foreach(($plan->features ?? []) as $f)<li>{!! $svg('check', 16) !!} {{ __($f) }}</li>@endforeach</ul>
-                            <a href="{{ $plan->urlRegistro() }}" class="lp-btn lp-btn-sec">{{ __('Contratar timbres') }}</a>
-                        </div>
-                    </article>
-                @endforeach
             </div>
         </section>
     @endif

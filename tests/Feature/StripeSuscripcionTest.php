@@ -38,6 +38,12 @@ class StripeSuscripcionTest extends TestCase
         ], $datos);
     }
 
+    /** El plan `facturacion` ya no se vende (es un adicional), pero el mecanismo de planes sólo anuales sigue. */
+    private function planSoloAnualActivo(): void
+    {
+        Plan::where('key', 'facturacion')->update(['activo' => true, 'visible' => true]);
+    }
+
     private function webhook(string $tipo, array $objeto, string $secreto = 'whsec_prueba')
     {
         $cuerpo = json_encode(['id' => 'evt_1', 'object' => 'event', 'type' => $tipo, 'data' => ['object' => $objeto]]);
@@ -306,6 +312,7 @@ class StripeSuscripcionTest extends TestCase
 
     public function test_el_plan_de_facturacion_solo_se_ofrece_anual(): void
     {
+        $this->planSoloAnualActivo();
         $this->actingAs($this->user)->get(route('subscription.upgrade', 'facturacion'))->assertOk()
             ->assertSee('value="anual"', false)->assertDontSee('value="mensual"', false)
             ->assertSee(number_format(5090 * 1.16, 2))->assertSee(__('Contrato anual'));
@@ -313,6 +320,7 @@ class StripeSuscripcionTest extends TestCase
 
     public function test_el_plan_de_facturacion_rechaza_el_ciclo_mensual(): void
     {
+        $this->planSoloAnualActivo();
         $this->mock(CobroStripe::class, function ($m) {
             $m->shouldReceive('configurado')->andReturn(true);
             $m->shouldNotReceive('checkout');
@@ -325,6 +333,7 @@ class StripeSuscripcionTest extends TestCase
 
     public function test_el_plan_de_facturacion_sin_ciclo_se_cobra_anual(): void
     {
+        $this->planSoloAnualActivo();
         $this->mock(CobroStripe::class, function ($m) {
             $m->shouldReceive('configurado')->andReturn(true);
             $m->shouldReceive('checkout')->once()->withArgs(fn ($org, $plan, $ciclo) => $plan->key === 'facturacion' && $ciclo === 'anual')
@@ -345,6 +354,7 @@ class StripeSuscripcionTest extends TestCase
 
     public function test_precios_muestra_el_anual_del_plan_de_facturacion(): void
     {
+        $this->planSoloAnualActivo();
         $this->get(route('pricing'))->assertOk()->assertSee('$5,090')->assertSee(__('/año'));
     }
 

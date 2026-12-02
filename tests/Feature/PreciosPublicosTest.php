@@ -10,17 +10,16 @@ class PreciosPublicosTest extends TestCase
     // Transacciones, no RefreshDatabase: las pruebas corren sobre la base de desarrollo.
     use DatabaseTransactions;
 
-    public function test_un_visitante_ve_los_planes_con_el_de_facturacion(): void
+    public function test_la_facturacion_es_un_adicional_de_cada_plan_y_no_un_plan(): void
     {
-        $this->get(route('pricing'))
-            ->assertOk()
-            ->assertSee('Facturación')
-            ->assertSee('3,001 facturas electrónicas al año')
-            ->assertSee(route('register'));
+        $this->get(route('pricing'))->assertOk()
+            ->assertSee('Adicional: facturación electrónica, 3,001 timbres por $5,090 + IVA al año')
+            ->assertDontSee('3,001 facturas electrónicas al año');
 
-        // En la portada, los timbres van en su propio bloque y no se menciona al PAC.
-        $this->get('/')->assertOk()->assertSee('Contratar timbres')->assertSee('Integración de IA')
+        // En la portada va debajo de cada plan; sin bloque aparte y sin mencionar al PAC.
+        $portada = $this->get('/')->assertOk()->assertDontSee('Contratar timbres')->assertSee('Integración de IA')
             ->assertDontSee('PAC')->assertDontSee('MCP');
+        $this->assertSame(3, substr_count($portada->getContent(), 'class="lp-plan-adicional"'));
     }
 
     public function test_la_portada_y_la_barra_de_visitante_enlazan_los_planes(): void

@@ -151,6 +151,15 @@ organización, y las rutas se protegen con `premium:<modulo>`.
 
 ### Facturación CFDI 4.0 (módulo `cfdi`)
 
+- **Es un adicional, no un plan** (desde 2/12/2026; el plan `facturacion` está
+  inactivo): todos los planes traen el módulo para pedirla, y la activación
+  (`CfdiActivacionController`) muestra el paquete (`services.pac.paquete`: 3,001
+  timbres, $5,090 + IVA al año) y lo cobra con un Checkout de pago único
+  (`CobroStripe::checkoutPaquete`). El pago lo registra
+  `registrarPagoPaquete()` (webhook `checkout.session.completed` en modo
+  `payment` o el regreso a `/cfdi/activar/pagado`), que marca `pagada_at` y
+  avisa a soporte una sola vez. Fuera de producción sin Stripe se da por pagada.
+
 - El plan da el módulo (`premium:cfdi`, `acceso:cfdi`, rutas `/cfdi`); **timbrar y
   cancelar** exigen además la cuenta con el PAC (`pac_cuentas`, una por
   empresa) que habilita el superadmin en `/superadmin/organizaciones/{org}/timbrado`,

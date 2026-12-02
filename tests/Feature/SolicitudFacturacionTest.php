@@ -7,6 +7,8 @@ use App\Mail\SolicitudFacturacionMail;
 use App\Models\PacCuenta;
 use App\Models\PacSolicitud;
 use App\Models\User;
+use App\Support\Cobro\CobroStripe;
+use Stripe\StripeObject;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -36,7 +38,8 @@ class SolicitudFacturacionTest extends TestCase
     public function test_sin_timbrado_invita_a_solicitar_la_activacion(): void
     {
         $this->actingAs($this->user)->get(route('cfdi.index'))->assertOk()->assertSee(route('cfdi.activar'))->assertSee(__('Activa tu facturación'));
-        $this->actingAs($this->user)->get(route('cfdi.activar'))->assertOk()->assertSee(__('Nombre de la persona encargada'));
+        $this->actingAs($this->user)->get(route('cfdi.activar'))->assertOk()->assertSee(__('Nombre de la persona encargada'))
+            ->assertSee('$5,090')->assertSee(__('Continuar al pago · $:total', ['total' => number_format(5090 * 1.16, 2)]));
     }
 
     public function test_la_solicitud_guarda_los_datos_y_avisa_a_soporte(): void
@@ -81,5 +84,56 @@ class SolicitudFacturacionTest extends TestCase
         $this->assertNull(PacSolicitud::pendienteDe($this->user->organization_id));
         Mail::assertSent(FacturacionActivadaMail::class, fn ($m) => $m->hasTo('admin@refaccionaria.test'));
         $this->actingAs($this->user)->get(route('cfdi.activar'))->assertRedirect(route('cfdi.index'));
+    }
+
+    private function sesionPagada(PacSolicitud $s, array $extra = []): StripeObject
+    {
+        return StripeObject::constructFrom($extra + ['id' => 'cs_paquete', 'mode' => 'payment', 'payment_status' => 'paid', 'amount_total' => 590440,
+            'client_reference_id' => (string) $s->organization_id,
+            'metadata' => ['tipo' => 'paquete_timbres', 'organization_id' => (string) $s->organization_id, 'solicitud_id' => (string) $s->id]]);
+    }
+
+    public function test_con_stripe_manda_a_pagar_y_soporte_se_entera_hasta_que_se_paga(): void
+    {
+        $this->mock(CobroStripe::class, function ($m) {
+            $m->shouldReceive('configurado')->andReturn(true);
+            $m->shouldReceive('checkoutPaquete')->once()->andReturn('https://checkout.stripe.test/paquete');
+        });
+
+        $this->actingAs($this->user)->post(route('cfdi.activar.store'), $this->datos())->assertRedirect('https://checkout.stripe.test/paquete');
+
+        $s = PacSolicitud::pendienteDe($this->user->organization_id);
+        $this->assertFalse($s->pagada());
+        Mail::assertNothingSent();
+        $this->actingAs($this->user)->get(route('cfdi.index'))->assertSee(__('Completar pago'));
+    }
+
+    public function test_el_pago_marca_la_solicitud_y_avisa_a_soporte_una_vez(): void
+    {
+        $s = PacSolicitud::create($this->datos(['rfc' => 'RCE010101AB1', 'telefono' => '4491234567']) + ['organization_id' => $this->user->organization_id, 'estado' => 'pendiente']);
+        $cobro = app(CobroStripe::class);
+
+        $cobro->registrarPagoPaquete($this->sesionPagada($s));
+        $cobro->registrarPagoPaquete($this->sesionPagada($s)); // webhook y regreso del Checkout
+
+        $s->refresh();
+        $this->assertTrue($s->pagada());
+        $this->assertSame(5904.40, (float) $s->monto);
+        Mail::assertSent(SolicitudFacturacionMail::class, 1);
+        $this->actingAs($this->user)->get(route('cfdi.index'))->assertSee('Pagaste tu facturación');
+    }
+
+    public function test_un_pago_sin_cobrar_o_de_otra_empresa_no_cuenta(): void
+    {
+        $s = PacSolicitud::create($this->datos(['rfc' => 'RCE010101AB1', 'telefono' => '4491234567']) + ['organization_id' => $this->user->organization_id, 'estado' => 'pendiente']);
+        $cobro = app(CobroStripe::class);
+
+        $cobro->registrarPagoPaquete($this->sesionPagada($s, ['payment_status' => 'unpaid']));
+        $otra = $this->sesionPagada($s);
+        $otra->metadata->organization_id = '999999';
+        $cobro->registrarPagoPaquete($otra);
+
+        $this->assertFalse($s->refresh()->pagada());
+        Mail::assertNothingSent();
     }
 }

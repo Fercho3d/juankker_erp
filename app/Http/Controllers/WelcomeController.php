@@ -19,6 +19,7 @@ class WelcomeController extends Controller
         return view('welcome', [
             'planes' => $mostrarPlanes ? Plan::where('activo', true)->where('visible', true)->orderBy('orden')->get() : collect(),
             'mostrarPrecios' => Setting::bool('show_prices', true),
+            'paquete' => \App\Support\Cobro\CobroStripe::montoPaquete(),
         ]);
     }
 }

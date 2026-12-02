@@ -36,7 +36,8 @@ class PruebaGratisTest extends TestCase
         $this->assertTrue($org->trial_ends_at->isSameDay(now()->addDays(14)));
         $this->assertTrue($org->esPremium());
         $this->assertSame(5, (int) $org->max_users); // límites del Básico
-        $this->assertFalse($org->allowsModule('cfdi')); // facturación y CRM se pagan desde el inicio
+        $this->assertTrue($org->allowsModule('cfdi')); // ve la facturación para pedirla (y pagarla) como adicional
+        $this->assertFalse($org->allowsModule('crm'));
     }
 
     public function test_en_prueba_puede_contratar_el_plan_que_esta_probando(): void

@@ -95,6 +95,7 @@
                     <li>{{ __(':n usuarios', ['n' => $plan->max_users]) }}</li>
                     <li>{{ __(':n productos', ['n' => $plan->max_products]) }} · {{ $plan->max_storage_gb }} GB</li>
                 </ul>
+                @unless($plan->isFree())<p class="text-xs text-gray-500 mb-3">+ {{ __('Adicional: facturación electrónica, :n timbres por $:p + IVA al año', ['n' => number_format(config('services.pac.paquete.timbres')), 'p' => number_format(config('services.pac.paquete.precio'), 0)]) }}</p>@endunless
                 <div class="mt-auto">
                     @if($actual)
                         <span class="block text-center text-sm font-semibold text-blue-600 py-2">{{ __('Plan actual') }}</span>
