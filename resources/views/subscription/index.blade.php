@@ -82,7 +82,7 @@
                     @unless($plan->isFree())<div class="text-xs text-gray-500">{{ __('+ IVA') }}</div>@endunless
                 </div>
                 <ul class="text-xs text-gray-500 space-y-1 mb-4">
-                    <li>{{ __(':n usuarios', ['n' => $plan->max_users]) }} · {{ trans_choice(':n sucursal|:n sucursales', $plan->max_branches, ['n' => $plan->max_branches]) }}</li>
+                    <li>{{ __(':n usuarios', ['n' => $plan->max_users]) }}</li>
                     <li>{{ __(':n productos', ['n' => $plan->max_products]) }} · {{ $plan->max_storage_gb }} GB</li>
                 </ul>
                 <div class="mt-auto">

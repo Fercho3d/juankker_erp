@@ -6,7 +6,7 @@
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-8">
         <h1 class="text-2xl font-bold text-gray-900 mb-1 text-center">{{ __('Plan :plan', ['plan' => __($plan->name)]) }}</h1>
         <ul class="text-sm text-gray-600 space-y-1 mb-6 text-center">
-            <li>{{ __(':n usuarios', ['n' => $plan->max_users]) }} · {{ trans_choice(':n sucursal|:n sucursales', $plan->max_branches, ['n' => $plan->max_branches]) }}</li>
+            <li>{{ __(':n usuarios', ['n' => $plan->max_users]) }}</li>
             <li>{{ __(':n productos', ['n' => $plan->max_products]) }} · {{ $plan->max_storage_gb }} GB</li>
         </ul>
 

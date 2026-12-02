@@ -136,7 +136,6 @@
                             @endif
                             <ul>
                                 <li>{!! $svg('check', 16) !!} {{ trans_choice(':n usuario|:n usuarios', $plan->max_users, ['n' => number_format($plan->max_users)]) }}</li>
-                                <li>{!! $svg('check', 16) !!} {{ trans_choice(':n sucursal|:n sucursales', $plan->max_branches, ['n' => number_format($plan->max_branches)]) }}</li>
                                 <li>{!! $svg('check', 16) !!} {{ __(':n productos', ['n' => number_format($plan->max_products)]) }}</li>
                                 @foreach(($plan->features ?? []) as $f)<li>{!! $svg('check', 16) !!} {{ __($f) }}</li>@endforeach
                             </ul>

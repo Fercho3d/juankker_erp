@@ -36,7 +36,6 @@
                 @endif
                 <ul class="space-y-2 text-sm text-gray-600 mb-6 flex-1">
                     <li>👥 {{ __('Hasta :n usuarios', ['n' => $plan->max_users]) }}</li>
-                    <li>🏢 {{ trans_choice(':n sucursal|:n sucursales', $plan->max_branches, ['n' => $plan->max_branches]) }}</li>
                     <li>📦 {{ __(':n productos', ['n' => $plan->max_products]) }}</li>
                     <li>☁️ {{ __(':n GB de almacenamiento', ['n' => $plan->max_storage_gb]) }}</li>
                     @foreach(($plan->features ?? []) as $f)<li>✓ {{ __($f) }}</li>@endforeach

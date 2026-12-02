@@ -1133,5 +1133,14 @@
     "¿Necesito tarjeta para la prueba?": "Do I need a card for the trial?",
     "¿Puedo cambiar de plan o cancelar?": "Can I change plans or cancel?",
     "¿Puedo facturar desde el primer día?": "Can I invoice from day one?",
-    "¿Qué pasa cuando termina la prueba?": "What happens when the trial ends?"
+    "¿Qué pasa cuando termina la prueba?": "What happens when the trial ends?",
+    "Punto de venta (POS)": "Point of sale (POS)",
+    "Inventario y existencias": "Inventory and stock",
+    "Historial de ventas y tickets": "Sales history and receipts",
+    "Facturación CFDI 4.0 (timbres aparte)": "CFDI 4.0 invoicing (stamps sold separately)",
+    "CRM y seguimiento de prospectos": "CRM and prospect follow-up",
+    "Contabilidad: descarga de facturas del SAT": "Accounting: SAT invoice download",
+    "Equipo y permisos por módulo": "Team and per-module permissions",
+    "Conexión con Claude (MCP) y API": "Claude (MCP) connection and API",
+    "Más usuarios y productos": "More users and products"
 }

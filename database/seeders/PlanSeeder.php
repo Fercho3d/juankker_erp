@@ -35,7 +35,7 @@ class PlanSeeder extends Seeder
                 'max_products' => 1000,
                 'max_storage_gb' => 5,
                 'modules' => ['clientes', 'productos', 'categorias', 'proveedores', 'inventario', 'pos', 'ventas', 'compras'],
-                'features' => ['Todo lo de Gratis', 'Punto de Venta (POS)', 'Inventario y almacén', 'Compras y proveedores'],
+                'features' => ['Todo lo de Gratis', 'Punto de venta (POS)', 'Inventario y existencias', 'Historial de ventas y tickets'],
                 'orden' => 2, 'destacado' => false,
             ],
             [
@@ -49,7 +49,7 @@ class PlanSeeder extends Seeder
                 'max_products' => 5000,
                 'max_storage_gb' => 25,
                 'modules' => ['clientes', 'productos', 'categorias', 'proveedores', 'inventario', 'pos', 'ventas', 'compras', 'cfdi', 'finanzas', 'crm', 'reportes'],
-                'features' => ['Todo lo de Básico', 'Facturación CFDI 4.0', 'Finanzas y contabilidad', 'CRM y reportes BI', 'Hasta 3 sucursales'],
+                'features' => ['Todo lo de Básico', 'Facturación CFDI 4.0 (timbres aparte)', 'CRM y seguimiento de prospectos', 'WhatsApp con IA', 'Contabilidad: descarga de facturas del SAT', 'Equipo y permisos por módulo'],
                 'orden' => 3, 'destacado' => true,
             ],
             [
@@ -63,7 +63,7 @@ class PlanSeeder extends Seeder
                 'max_products' => 100000,
                 'max_storage_gb' => 100,
                 'modules' => ['clientes', 'productos', 'categorias', 'proveedores', 'inventario', 'pos', 'ventas', 'compras', 'cfdi', 'finanzas', 'crm', 'reportes', 'nomina', 'produccion', 'api'],
-                'features' => ['Todo lo de Profesional', 'Nómina y RH (CFDI)', 'Producción y manufactura', 'API y multisucursal ilimitada', 'Soporte prioritario'],
+                'features' => ['Todo lo de Profesional', 'Conexión con Claude (MCP) y API', 'Más usuarios y productos', 'Soporte prioritario'],
                 'orden' => 4, 'destacado' => false,
             ],
             [
