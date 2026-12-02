@@ -29,7 +29,7 @@
         ['ia', '#ca8a04', __('Tu ERP dentro de Claude'), __('Conecta tu cuenta con Claude y pregúntale por escrito por tus ventas, clientes o pendientes, desde la computadora o el celular.')],
     ];
     $preguntas = [
-        [__('¿Necesito tarjeta para la prueba?'), __('No. Te registras con tu correo y usas el plan Profesional completo durante 30 días. Si te gusta, eliges un plan y pagas desde el sistema.')],
+        [__('¿Necesito tarjeta para la prueba?'), __('No. Te registras con tu correo y usas el plan Profesional completo durante 14 días. Si te gusta, eliges un plan y pagas desde el sistema.')],
         [__('¿Qué pasa cuando termina la prueba?'), __('El sistema te pide elegir: contratar un plan o quedarte en el gratuito. Tu información se conserva en los dos casos.')],
         [__('¿Puedo facturar desde el primer día?'), __('Facturar requiere dar de alta tu RFC con el proveedor de timbrado. Lo pides desde el sistema con tu RFC y tus datos de contacto, nosotros lo tramitamos y te avisamos por correo cuando puedas timbrar.')],
         [__('¿Puedo cambiar de plan o cancelar?'), __('Sí, cuando quieras. Si subes de plan pagas sólo la diferencia por los días que faltan; si cancelas, conservas lo que ya pagaste hasta el final del periodo.')],
@@ -46,7 +46,7 @@
                 <h1>{{ __('Vende, controla tu inventario y factura') }} <span>{{ __('desde un solo sistema.') }}</span></h1>
                 <p class="lp-lede">{{ __('Punto de venta, inventario, clientes, CRM y facturación CFDI 4.0. Sin instalar nada y desde cualquier dispositivo.') }}</p>
                 <div class="lp-acciones">
-                    <a href="{{ route('register') }}" class="lp-btn lp-btn-primario">{{ __('Prueba gratis 30 días') }} {!! $svg('flecha', 18) !!}</a>
+                    <a href="{{ route('register') }}" class="lp-btn lp-btn-primario">{{ __('Prueba gratis 14 días') }} {!! $svg('flecha', 18) !!}</a>
                     @if($planes->isNotEmpty())<a href="#planes" class="lp-btn lp-btn-sec">{{ __('Ver planes y precios') }}</a>@endif
                 </div>
                 <ul class="lp-confianza">
@@ -111,10 +111,10 @@
             <div class="lp-wrap">
                 <div class="lp-cabeza">
                     <h2>{{ __('Planes y precios') }}</h2>
-                    <p>{{ __('Precios en pesos mexicanos más IVA. Pago anual: dos meses gratis. Prueba el plan Profesional 30 días gratis.') }}</p>
+                    <p>{{ __('Precios en pesos mexicanos más IVA. Pago anual: dos meses gratis. Prueba el plan Profesional 14 días gratis.') }}</p>
                 </div>
                 <div class="lp-planes">
-                    @foreach($planes as $plan)
+                    @foreach($planes->reject->solo_anual as $plan)
                         <article class="lp-plan {{ $plan->destacado ? 'destacado' : '' }}">
                             @if($plan->destacado)<span class="lp-plan-etiqueta">{{ __('El más elegido') }}</span>@endif
                             <h3>{{ __($plan->name) }}</h3>
@@ -129,9 +129,7 @@
                                         <b>${{ number_format((float) $plan->price, 0) }}</b><span>{{ __('/mes + IVA') }}</span>
                                     @endif
                                 </div>
-                                @if(! $plan->isFree() && ! $plan->solo_anual && $plan->precio_anual)
-                                    <p class="lp-plan-anual">{{ __('o $:monto al año', ['monto' => number_format((float) $plan->precio_anual, 0)]) }}</p>
-                                @endif
+                                <p class="lp-plan-anual">@if(! $plan->isFree() && $plan->precio_anual){{ __('o $:monto al año', ['monto' => number_format((float) $plan->precio_anual, 0)]) }}@endif</p>
                             @endif
                             <ul>
                                 <li>{!! $svg('check', 16) !!} {{ trans_choice(':n usuario|:n usuarios', $plan->max_users, ['n' => number_format($plan->max_users)]) }}</li>
@@ -139,11 +137,29 @@
                                 @foreach(($plan->features ?? []) as $f)<li>{!! $svg('check', 16) !!} {{ __($f) }}</li>@endforeach
                             </ul>
                             <a href="{{ route('register') }}" class="lp-btn {{ $plan->destacado ? 'lp-btn-primario' : 'lp-btn-sec' }}">
-                                {{ $plan->isFree() ? __('Empezar gratis') : __('Probar 30 días gratis') }}
+                                {{ $plan->isFree() ? __('Empezar gratis') : __('Probar 14 días gratis') }}
                             </a>
                         </article>
                     @endforeach
                 </div>
+
+                {{-- Los timbres se venden aparte: paquete anual, sirve solo o junto con un plan. --}}
+                @foreach($planes->filter->solo_anual as $plan)
+                    <article class="lp-timbres" id="timbres">
+                        <div>
+                            <span class="lp-chip">{{ __('Timbres aparte') }}</span>
+                            <h3 style="margin-top: .8rem">{{ __($plan->name) }}</h3>
+                            <p class="lp-timbres-texto">{{ __('Los planes Profesional y Enterprise traen el módulo de facturación; los timbres se contratan aparte con este paquete. También sirve solo, si únicamente necesitas facturar.') }}</p>
+                            @if($mostrarPrecios)
+                                <div class="lp-precio"><b>${{ number_format((float) $plan->precio_anual, 0) }}</b><span>{{ __('/año + IVA') }}</span></div>
+                            @endif
+                        </div>
+                        <div>
+                            <ul>@foreach(($plan->features ?? []) as $f)<li>{!! $svg('check', 16) !!} {{ __($f) }}</li>@endforeach</ul>
+                            <a href="{{ route('register') }}" class="lp-btn lp-btn-sec">{{ __('Contratar timbres') }}</a>
+                        </div>
+                    </article>
+                @endforeach
             </div>
         </section>
     @endif
@@ -162,7 +178,7 @@
     <section class="lp-cierre">
         <div class="lp-wrap">
             <h2>{{ __('Pruébalo con tu propio negocio') }}</h2>
-            <p>{{ __('30 días del plan Profesional, sin tarjeta y sin compromiso.') }}</p>
+            <p>{{ __('14 días del plan Profesional, sin tarjeta y sin compromiso.') }}</p>
             <a href="{{ route('register') }}" class="lp-btn lp-btn-blanco">{{ __('Crear mi cuenta gratis') }} {!! $svg('flecha', 18) !!}</a>
         </div>
     </section>

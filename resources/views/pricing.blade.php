@@ -13,7 +13,7 @@
     <div class="text-center mb-12">
         <span class="text-blue-600 text-sm font-semibold tracking-widest uppercase">{{ __('Planes') }}</span>
         <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mt-2">{{ __('Un plan para cada etapa de tu empresa') }}</h1>
-        <p class="text-gray-500 mt-3">{{ __('Empieza gratis 30 días. Sin tarjeta, sin compromisos.') }}</p>
+        <p class="text-gray-500 mt-3">{{ __('Empieza gratis 14 días. Sin tarjeta, sin compromisos.') }}</p>
     </div>
 
     <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">

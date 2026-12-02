@@ -36,7 +36,7 @@
         </form>
 
         <p class="text-sm text-gray-500 mt-6 text-center">{{ __('¿No tienes cuenta?') }}
-            <a href="{{ route('register') }}" class="text-blue-600 font-semibold hover:underline">{{ __('Prueba 30 días gratis') }}</a>
+            <a href="{{ route('register') }}" class="text-blue-600 font-semibold hover:underline">{{ __('Prueba 14 días gratis') }}</a>
         </p>
     </div>
 </div>

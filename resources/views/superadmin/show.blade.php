@@ -47,7 +47,7 @@
             </form>
             <form method="POST" action="{{ route('superadmin.subscription.trial', $organization) }}" class="mt-3">
                 @csrf
-                <button class="text-brand text-sm font-semibold hover:underline">Activar prueba de 30 días</button>
+                <button class="text-brand text-sm font-semibold hover:underline">Activar prueba de 14 días</button>
             </form>
         </div>
 

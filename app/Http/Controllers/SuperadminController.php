@@ -138,7 +138,7 @@ class SuperadminController extends Controller
             'is_active' => true,
         ]);
 
-        return back()->with('status', __('Prueba de 30 días activada.'));
+        return back()->with('status', __('Prueba de 14 días activada.'));
     }
 
     /* ==================== IMPERSONACIÓN ==================== */

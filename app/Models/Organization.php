@@ -9,7 +9,8 @@ class Organization extends Model
 {
     use HasFactory;
 
-    const TRIAL_DAYS = 30;
+    // 14 días: lo justo para probarlo y decidir; al vencer, paga o se queda en el gratuito.
+    const TRIAL_DAYS = 14;
 
     /** Plan con el que se prueba el ERP al registrarse. */
     const PLAN_PRUEBA = 'profesional';

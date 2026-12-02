@@ -24,13 +24,14 @@ class PruebaGratisTest extends TestCase
         return User::where('email', $correo)->firstOrFail();
     }
 
-    public function test_la_prueba_de_30_dias_es_con_el_plan_completo(): void
+    public function test_la_prueba_de_14_dias_es_con_el_plan_completo(): void
     {
         $org = $this->registrarse()->organization;
 
         $this->assertSame(Organization::PLAN_PRUEBA, $org->plan);
         $this->assertSame('trial', $org->subscription_status);
         $this->assertTrue($org->inTrial());
+        $this->assertTrue($org->trial_ends_at->isSameDay(now()->addDays(14)));
         $this->assertTrue($org->esPremium());
         $this->assertSame(15, (int) $org->max_users); // límites del plan, no los del gratuito
     }

@@ -46,7 +46,7 @@ Hecho el 2/12: respaldo fuera del servidor sin costo: la Mac de Fernando baja ca
 
 | # | Pendiente | Quién | Notas |
 |---|---|---|---|
-| 18 | Línea de prueba gratis en los correos de software | Fernando aprueba | Texto propuesto: "Si prefieren conocerlo por su cuenta, pueden probar ERP Juancker gratis durante 30 días en erp.juancker.com, sin tarjeta." |
+| 18 | Línea de prueba gratis en los correos de software | Fernando aprueba | Texto propuesto: "Si prefieren conocerlo por su cuenta, pueden probar ERP Juancker gratis durante 14 días en erp.juancker.com, sin tarjeta." |
 | 19 | Tarjeta de servicios en los correos | Fernando aprueba | Apagada (`CRM_TARJETA`); menciona ciberseguridad, encender cuando esté la alianza con trueciso. |
 | 20 | Campaña a consultorios dentales | Fernando decide | WhatsApp con IA sobre SmileIntelli como producto masivo; depende de los puntos 4 y 15. |
 | 21 | Demo de CargoSuite para reuniones | Claude | Las cuentas demo están cerradas; reactivar una con contraseña que capture Fernando cuando haya reunión. |

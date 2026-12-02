@@ -19,7 +19,7 @@ class PruebaActivadaMail extends Mailable implements ShouldQueue
 
     public function build()
     {
-        return $this->subject('Tu prueba gratuita de 30 días está activa 🎉')
+        return $this->subject('Tu prueba gratuita de 14 días está activa 🎉')
             ->view('emails.prueba-activada');
     }
 }

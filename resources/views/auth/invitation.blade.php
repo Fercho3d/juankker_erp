@@ -4,7 +4,7 @@
 @section('content')
 <div class="min-h-[80vh] flex items-center justify-center px-4 py-12">
     <div class="w-full max-w-md bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
-        <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold mb-3">{{ __('Invitación · 30 días gratis') }}</span>
+        <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold mb-3">{{ __('Invitación · 14 días gratis') }}</span>
         <h1 class="text-2xl font-bold text-gray-900 mb-1">{{ __('Activa tu cuenta') }}</h1>
         <p class="text-sm text-gray-500 mb-6">{{ __('Invitación para') }} <strong>{{ $invitation->email }}</strong>.</p>
 

@@ -5,7 +5,7 @@
 .lp p { margin: 0; }
 
 /* Botones */
-.lp-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .8rem 1.35rem; border-radius: 10px;
+.lp-btn { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .8rem 1.35rem; border-radius: 10px;
   font-weight: 600; font-size: .95rem; text-decoration: none; transition: transform .15s, box-shadow .15s, background .15s; }
 .lp-btn:hover { transform: translateY(-1px); }
 .lp-btn-primario { background: var(--primary-color); color: #fff; box-shadow: 0 8px 20px -8px rgba(37, 99, 235, .6); }
@@ -76,15 +76,25 @@
 .lp-plan-etiqueta { position: absolute; top: -.75rem; left: 50%; transform: translateX(-50%); padding: .2rem .75rem; border-radius: 999px;
   background: var(--primary-color); color: #fff; font-size: .72rem; font-weight: 700; white-space: nowrap; }
 .lp-plan h3 { font-size: 1.15rem; font-weight: 700; }
-.lp-plan-tag { color: var(--text-muted); font-size: .85rem; margin-top: .25rem !important; min-height: 2.4em; }
+.lp-plan-tag { color: var(--text-muted); font-size: .85rem; line-height: 1.5; margin-top: .25rem !important; min-height: 3em; }
 .lp-precio { margin: 1rem 0 .2rem; }
 .lp-precio b { font-size: 2.1rem; font-weight: 800; letter-spacing: -.03em; }
 .lp-precio span { color: var(--text-muted); font-size: .85rem; margin-left: .2rem; }
-.lp-plan-anual { font-size: .8rem; color: #059669; font-weight: 600; }
+.lp-plan-anual { font-size: .8rem; color: #059669; font-weight: 600; min-height: 1.3em; }
 .lp-plan ul { list-style: none; padding: 0; margin: 1rem 0 1.4rem; display: grid; gap: .45rem; font-size: .9rem; }
 .lp-plan li { display: flex; gap: .45rem; align-items: flex-start; color: var(--text-main); }
 .lp-plan li svg { flex: none; margin-top: .15rem; color: #059669; }
 .lp-plan .lp-btn { margin-top: auto; width: 100%; }
+
+/* Facturación y timbres, aparte de los planes */
+.lp-timbres { display: grid; grid-template-columns: 1fr 1.2fr; gap: 2rem; align-items: center; margin-top: 2.5rem; padding: 1.8rem;
+  border-radius: 14px; background: var(--surface); border: 1px solid var(--lp-borde); }
+.lp-timbres h3 { font-size: 1.3rem; font-weight: 800; }
+.lp-timbres-texto { color: var(--text-muted); margin-top: .5rem !important; line-height: 1.55; }
+.lp-timbres ul { list-style: none; padding: 0; margin: 0 0 1.2rem; display: grid; grid-template-columns: 1fr 1fr; gap: .45rem 1rem; font-size: .9rem; }
+.lp-timbres li { display: flex; gap: .45rem; align-items: flex-start; }
+.lp-timbres li svg { flex: none; margin-top: .15rem; color: #059669; }
+.lp-timbres .lp-btn { width: 100%; }
 
 /* Preguntas */
 .lp-faq { max-width: 760px; }
@@ -102,9 +112,10 @@
 @media (max-width: 960px) {
   .lp-hero-grid { grid-template-columns: 1fr; }
   .lp-modulos { grid-template-columns: repeat(2, 1fr); }
+  .lp-timbres { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .lp-hero { padding: 3rem 0; }
-  .lp-modulos, .lp-pasos { grid-template-columns: 1fr; }
+  .lp-modulos, .lp-pasos, .lp-timbres ul { grid-template-columns: 1fr; }
   .lp-panel-kpis b { font-size: 1rem; }
 }

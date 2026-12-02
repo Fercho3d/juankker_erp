@@ -3,7 +3,7 @@
 @section('content')
     <h1 style="font-size:22px;margin:0 0 12px;">¡Bienvenido, {{ $user->name }}! 🎉</h1>
     <p style="margin:0 0 16px;color:#475569;">
-        Tu prueba gratuita de <strong>30 días</strong> para <strong>{{ $organization->name }}</strong> ya está activa.
+        Tu prueba gratuita de <strong>14 días</strong> para <strong>{{ $organization->name }}</strong> ya está activa.
         Tienes acceso completo para administrar clientes, inventario, ventas y más.
     </p>
     <div style="text-align:center;margin:28px 0;">

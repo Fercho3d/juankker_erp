@@ -91,7 +91,7 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect('/')->with('status', __('¡Tu prueba gratuita de 30 días está activa!'));
+        return redirect('/')->with('status', __('¡Tu prueba gratuita de 14 días está activa!'));
     }
 
     public function resendOtp(Request $request)
@@ -121,7 +121,7 @@ class AuthController extends Controller
     }
 
     /**
-     * La prueba de 30 días es con el plan completo (`Organization::PLAN_PRUEBA`),
+     * La prueba de 14 días es con el plan completo (`Organization::PLAN_PRUEBA`),
      * con sus módulos y límites; al vencer, la empresa elige pagar o quedarse
      * en el gratuito. Una invitación puede traer su propio plan.
      */
@@ -254,6 +254,6 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect('/')->with('status', __('¡Bienvenido! Tu prueba de 30 días está activa.'));
+        return redirect('/')->with('status', __('¡Bienvenido! Tu prueba de 14 días está activa.'));
     }
 }
