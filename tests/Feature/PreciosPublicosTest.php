@@ -15,8 +15,12 @@ class PreciosPublicosTest extends TestCase
         $this->get(route('pricing'))
             ->assertOk()
             ->assertSee('Facturación')
-            ->assertSee('3,001 timbres CFDI 4.0 por año')
+            ->assertSee('3,001 facturas electrónicas al año')
             ->assertSee(route('register'));
+
+        // En la portada, los timbres van en su propio bloque y no se menciona al PAC.
+        $this->get('/')->assertOk()->assertSee('Contratar timbres')->assertSee('Integración de IA')
+            ->assertDontSee('PAC')->assertDontSee('MCP');
     }
 
     public function test_la_portada_y_la_barra_de_visitante_enlazan_los_planes(): void
