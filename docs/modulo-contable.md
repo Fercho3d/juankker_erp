@@ -24,8 +24,8 @@ Resumen, Declaraciones) y los CFDI que emite el ERP.
 | 5 | Cierre de periodo y ejercicio | ✅ | `Cierre`: póliza de diario en el periodo 13 (resultados, grupos 4–7, contra 305) y traspaso al 1 de enero (305 → 304). Se regenera y avisa si el año cambió después. Balanza del periodo 13 con `mes=AAAA-13` |
 | 6 | Multimoneda y revaluación | 🟡 | Convierte a MXN con el tipo de cambio del CFDI; sin revaluación |
 | 7 | Centros de costo | ❌ | |
-| 8 | Contabilidad electrónica XML (catálogo, balanza, pólizas) | ❌ | Fase 2 |
-| 9 | DIOT | ❌ | Fase 2 |
+| 8 | Contabilidad electrónica XML (catálogo, balanza, pólizas) | 🟡 | `ContabilidadElectronica`: catálogo (CT), balanza normal/complementaria y de cierre mes 13 (BN/BC) y pólizas con `CompNal` (PL, AF/FC/DE/CO), versión 1.3, en ZIP con el nombre del SAT y sin sello. **Falta validarlos contra los XSD oficiales** y los auxiliares de folios y cuentas (XF/XC) |
+| 9 | DIOT | 🟡 | `Diot`: papel de trabajo por proveedor (IVA 16/8/0, exento, no objeto, devoluciones, IVA retenido, en pesos) con lo pagado en el mes: PUE, notas de crédito PUE y complementos de pago. Desglose por tasa en `cfdis_contables.impuestos`. **Falta el TXT de carga batch**: el layout de 54 campos de 2025 no se pudo verificar con el SAT (las guías públicas no coinciden en el orden); se agrega con el layout oficial en mano |
 | 10 | Papel de trabajo ISR/IVA | 🟡 | Existe para el usuario (`DeclaracionSat`, persona física actividad empresarial); no por contribuyente del despacho |
 | 11 | Estatus de CFDI y 69-B | 🟡 | Consulta pública del SAT para cancelaciones del ERP (`ConsultaSat`); no se aplica a los CFDI del despacho ni hay 69-B |
 | 12 | Complementos de pago ligados a CxC/CxP | 🟡 | Pago 2.0 contabiliza cobro/pago y pasa el IVA a cobrado/pagado; no liga contra cada factura (saldo por documento) |
@@ -72,7 +72,7 @@ tipo de cambio. Nómina y traslados se marcan como no contabilizables.
 ## Siguiente (fase 2, en orden)
 
 1. ~~Saldos iniciales (#25) y póliza de cierre (#5).~~ Hecho.
-2. Contabilidad electrónica XML (#8) y DIOT (#9), probados contra los XSD del SAT.
+2. ~~Contabilidad electrónica XML (#8) y DIOT (#9).~~ Hecho, salvo la validación contra los XSD y el TXT de la DIOT.
 3. e.firma y descarga masiva por contribuyente (#13), con la misma bóveda y 2FA.
 4. Importador de XML de contabilidad electrónica de CONTPAQi (#27a).
 5. Validar el TXT de CONTPAQi con un despacho piloto (#27).

@@ -106,7 +106,7 @@ class DespachoReportesController extends Controller
     }
 
     /** CSV con BOM para que Excel respete los acentos. */
-    private function csv(string $nombre, array $encabezados, iterable $filas): StreamedResponse
+    public static function csv(string $nombre, array $encabezados, iterable $filas): StreamedResponse
     {
         return response()->streamDownload(function () use ($encabezados, $filas) {
             $out = fopen('php://output', 'w');

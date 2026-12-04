@@ -95,6 +95,7 @@ class ImportadorCfdi
             'direccion' => $direccion,
             'fecha' => $datos['fecha_emision'],
             'pago' => $datos['tipo_comprobante'] === 'P' ? self::pago($contenido) : null,
+            'impuestos' => self::desglose($contenido),
             'xml_path' => $ruta,
         ] + array_intersect_key($datos, array_flip(['uuid', 'tipo_comprobante', 'rfc_emisor', 'nombre_emisor', 'rfc_receptor',
             'nombre_receptor', 'uso_cfdi', 'metodo_pago', 'forma_pago', 'moneda', 'tipo_cambio', 'subtotal', 'descuento',
@@ -151,5 +152,67 @@ class ImportadorCfdi
             'monto' => (float) $totales['MontoTotalPagos'],
             'iva' => round($iva, 2),
         ];
+    }
+
+    /**
+     * IVA por tasa, en la moneda del comprobante (el pago, en MXN): base e
+     * impuesto al 16 y al 8, base al 0, exento, no objeto y retenciones. Lo
+     * usa la DIOT.
+     *
+     * @return array<string, float>|null
+     */
+    public static function desglose(string $xml): ?array
+    {
+        try {
+            $x = new SimpleXMLElement($xml);
+        } catch (Throwable) {
+            return null;
+        }
+        $d = array_fill_keys(['base16', 'iva16', 'base8', 'iva8', 'base0', 'exento', 'no_objeto', 'iva_retenido', 'isr_retenido'], 0.0);
+        $base = fn ($importe, $tasa) => round((float) $importe / $tasa, 2);
+
+        $totales = ($x->xpath('//*[local-name()="Pagos"]/*[local-name()="Totales"]') ?: [null])[0];
+        if ($totales) {
+            $d['iva16'] = (float) ($totales['TotalTrasladosImpuestoIVA16'] ?? 0);
+            $d['base16'] = isset($totales['TotalTrasladosBaseIVA16']) ? (float) $totales['TotalTrasladosBaseIVA16'] : $base($d['iva16'], 0.16);
+            $d['iva8'] = (float) ($totales['TotalTrasladosImpuestoIVA8'] ?? 0);
+            $d['base8'] = isset($totales['TotalTrasladosBaseIVA8']) ? (float) $totales['TotalTrasladosBaseIVA8'] : $base($d['iva8'], 0.08);
+            $d['base0'] = (float) ($totales['TotalTrasladosBaseIVA0'] ?? 0);
+            $d['exento'] = (float) ($totales['TotalTrasladosBaseIVAExento'] ?? 0);
+            $d['iva_retenido'] = (float) ($totales['TotalRetencionesIVA'] ?? 0);
+            $d['isr_retenido'] = (float) ($totales['TotalRetencionesISR'] ?? 0);
+            $d['no_objeto'] = max(round((float) $totales['MontoTotalPagos'] - $d['base16'] - $d['iva16'] - $d['base8'] - $d['iva8']
+                - $d['base0'] - $d['exento'] + $d['iva_retenido'] + $d['isr_retenido'], 2), 0.0);
+
+            return $d;
+        }
+
+        // Impuestos del comprobante (los del nodo raíz, no los de cada concepto)
+        $raiz = '/*[local-name()="Comprobante"]/*[local-name()="Impuestos"]';
+        foreach ($x->xpath($raiz.'/*[local-name()="Traslados"]/*[local-name()="Traslado"][@Impuesto="002"]') ?: [] as $t) {
+            $tasa = round((float) $t['TasaOCuota'], 6);
+            $importe = (float) $t['Importe'];
+            if ((string) $t['TipoFactor'] === 'Exento') {
+                $d['exento'] += (float) $t['Base'];
+            } elseif ($tasa == 0.16) {
+                $d['base16'] += isset($t['Base']) ? (float) $t['Base'] : $base($importe, 0.16);
+                $d['iva16'] += $importe;
+            } elseif ($tasa == 0.08) {
+                $d['base8'] += isset($t['Base']) ? (float) $t['Base'] : $base($importe, 0.08);
+                $d['iva8'] += $importe;
+            } elseif ($tasa == 0.0) {
+                $d['base0'] += (float) $t['Base'];
+            }
+        }
+        $retenciones = ['001' => 'isr_retenido', '002' => 'iva_retenido'];
+        foreach ($x->xpath($raiz.'/*[local-name()="Retenciones"]/*[local-name()="Retencion"]') ?: [] as $r) {
+            if ($campo = $retenciones[(string) $r['Impuesto']] ?? null) {
+                $d[$campo] += (float) $r['Importe'];
+            }
+        }
+        $neto = (float) $x['SubTotal'] - (float) ($x['Descuento'] ?? 0);
+        $d['no_objeto'] = max(round($neto - $d['base16'] - $d['base8'] - $d['base0'] - $d['exento'], 2), 0.0);
+
+        return array_map(fn ($v) => round($v, 2), $d);
     }
 }

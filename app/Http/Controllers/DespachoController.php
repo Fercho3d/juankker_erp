@@ -8,6 +8,8 @@ use App\Support\Contable\Balanza;
 use App\Support\Contable\Catalogo;
 use App\Support\Contable\Cierre;
 use App\Support\Contable\Contabilizador;
+use App\Support\Contable\ContabilidadElectronica;
+use App\Support\Contable\Diot;
 use App\Support\Contable\ImportadorCfdi;
 use App\Support\Contable\SaldosIniciales;
 use Illuminate\Http\Request;
@@ -21,7 +23,7 @@ use Illuminate\Validation\Rule;
  */
 class DespachoController extends Controller
 {
-    public const PESTAÑAS = ['cfdi', 'polizas', 'catalogo', 'balanza', 'apertura'];
+    public const PESTAÑAS = ['cfdi', 'polizas', 'catalogo', 'balanza', 'apertura', 'sat'];
 
     public static function contribuyente(int $id): Contribuyente
     {
@@ -80,6 +82,7 @@ class DespachoController extends Controller
             'catalogo' => ['cuentas' => $c->cuentas()->withCount('movimientos')->orderBy('codigo')->get()],
             'balanza' => ['balanza' => Balanza::del($c, $ejercicio, $periodo), 'cierre' => (new Cierre($c))->poliza($ejercicio)],
             'apertura' => $this->datosApertura($c, $ejercicio),
+            'sat' => $this->datosSat($c, $ejercicio, $periodo),
         };
 
         return view('despacho.show', $datos);
@@ -99,6 +102,14 @@ class DespachoController extends Controller
             'cfdis' => $q->paginate(50)->withQueryString(),
             'afectables' => $c->cuentas()->where('afectable', true)->whereNull('rfc_tercero')->orderBy('codigo')->get(['id', 'codigo', 'nombre']),
         ];
+    }
+
+    private function datosSat(Contribuyente $c, int $ejercicio, int $periodo): array
+    {
+        $diot = new Diot($c);
+        $renglones = $periodo <= 12 ? $diot->del($ejercicio, $periodo) : collect();
+
+        return ['diot' => $renglones, 'diotAvisos' => $diot->avisos, 'sinAgrupador' => (new ContabilidadElectronica($c))->sinAgrupador()];
     }
 
     private function datosApertura(Contribuyente $c, int $ejercicio): array

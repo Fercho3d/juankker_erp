@@ -250,8 +250,13 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   clasifica por ejercicio/periodo, no por fecha, y la apertura siempre es saldo
   inicial. Las cuentas del cierre y de cada asiento automático son roles del
   catálogo (`Catalogo::ROLES`, `asignarRoles`).
-- Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`)
-  y `DespachoSaldosCierreTest.php`.
+- Pestaña SAT: `ContabilidadElectronica` (XML 1.3 de catálogo, balanza y pólizas,
+  ZIP con nombre del SAT, sin sello) y `Diot` (papel de trabajo por proveedor,
+  flujo de efectivo, desglose de IVA por tasa en `cfdis_contables.impuestos`).
+  El TXT de la DIOT 2025 (54 campos) **no** se genera hasta tener el layout
+  oficial del SAT: columnas mal puestas se aceptan y declaran mal el IVA.
+- Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`),
+  `DespachoSaldosCierreTest.php` y `DespachoSatTest.php`.
 
 ### Equipo y perfiles
 

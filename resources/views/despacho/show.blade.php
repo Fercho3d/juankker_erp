@@ -8,7 +8,7 @@
     $dinero = fn ($n) => number_format((float) $n, 2);
     $nombresMes = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre', 'cierre del ejercicio'];
     $tituloMes = __($nombresMes[$periodo]).' '.$ejercicio;
-    $tabs = ['cfdi' => __('CFDI'), 'polizas' => __('Pólizas'), 'catalogo' => __('Catálogo'), 'balanza' => __('Balanza'), 'apertura' => __('Saldos y cierre')];
+    $tabs = ['cfdi' => __('CFDI'), 'polizas' => __('Pólizas'), 'catalogo' => __('Catálogo'), 'balanza' => __('Balanza'), 'apertura' => __('Saldos y cierre'), 'sat' => __('SAT')];
 @endphp
 
 @section('content')
@@ -51,5 +51,6 @@
     @includeWhen($pestaña === 'catalogo', 'despacho._catalogo')
     @includeWhen($pestaña === 'balanza', 'despacho._balanza')
     @includeWhen($pestaña === 'apertura', 'despacho._apertura')
+    @includeWhen($pestaña === 'sat', 'despacho._sat')
 </div>
 @endsection

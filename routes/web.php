@@ -263,6 +263,11 @@ Route::middleware('auth')->group(function () {
             Route::delete('{contribuyente}/saldos-iniciales', [$k, 'borrarSaldos'])->whereNumber('contribuyente')->name('saldos.destroy');
             Route::post('{contribuyente}/cierre', [$k, 'cierre'])->whereNumber('contribuyente')->name('cierre');
             Route::post('{contribuyente}/roles', [$k, 'roles'])->whereNumber('contribuyente')->name('roles');
+            $s = App\Http\Controllers\DespachoSatController::class;
+            Route::get('{contribuyente}/sat/catalogo', [$s, 'catalogo'])->whereNumber('contribuyente')->name('sat.catalogo');
+            Route::get('{contribuyente}/sat/balanza', [$s, 'balanza'])->whereNumber('contribuyente')->name('sat.balanza');
+            Route::get('{contribuyente}/sat/polizas', [$s, 'polizas'])->whereNumber('contribuyente')->name('sat.polizas');
+            Route::get('{contribuyente}/sat/diot', [$s, 'diot'])->whereNumber('contribuyente')->name('sat.diot');
         });
 
         // Descarga masiva y e.firma guardada: desde el plan Profesional (módulo `finanzas`),
