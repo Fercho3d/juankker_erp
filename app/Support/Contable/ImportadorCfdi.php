@@ -89,8 +89,13 @@ class ImportadorCfdi
         Storage::disk('local')->put($ruta, $contenido);
         $this->nuevos++;
 
+        // Ya viene en una póliza (importada de otro sistema): no se contabiliza otra vez
+        $polizaId = \App\Models\PolizaMovimiento::where('uuid', strtoupper($datos['uuid']))
+            ->whereHas('poliza', fn ($q) => $q->where('contribuyente_id', $this->contribuyente->id))->value('poliza_id');
+
         return CfdiContable::create([
             'organization_id' => $this->contribuyente->organization_id,
+            'estado' => $polizaId ? 'contabilizado' : 'pendiente', 'poliza_id' => $polizaId,
             'contribuyente_id' => $this->contribuyente->id,
             'direccion' => $direccion,
             'fecha' => $datos['fecha_emision'],

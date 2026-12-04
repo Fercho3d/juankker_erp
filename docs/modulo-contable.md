@@ -42,9 +42,9 @@ Resumen, Declaraciones) y los CFDI que emite el ERP.
 | 23 | Bitácora | 🟡 | `AuditLog` en altas; falta en pólizas |
 | 24 | Importar catálogo | ✅ | CSV/TXT: código, nombre, agrupador, padre. Las cuentas de cada asiento automático (roles) se eligen en el catálogo |
 | 25 | Saldos iniciales | ✅ | `SaldosIniciales`: póliza de apertura (origen `apertura`) que la balanza toma como saldo inicial. Se pega o sube la balanza anterior (1, 2, 4 o 6 cifras por renglón); tiene que cuadrar y ser el primer mes. Clientes y proveedores, por subcuenta |
-| 26 | Pólizas históricas | ❌ | |
+| 26 | Pólizas históricas | ✅ | Desde el XML de pólizas de contabilidad electrónica (`ImportadorContpaqi`, origen `importada`); reimportar un mes lo reemplaza. Sus UUID ligan los CFDI para no contabilizarlos dos veces |
 | 27 | Exportar pólizas a CONTPAQi | ✅ | TXT con layout P/M1/AD medido contra CONTPAQi 18.5. **Probar con un despacho real** antes de venderlo |
-| 27a | Importador de CONTPAQi | 🟡 | ZIP del ADD ✅ (mismo importador de XML); XML de contabilidad electrónica y `.bak` ❌ |
+| 27a | Importador de CONTPAQi | ✅ | ZIP del ADD (importador de XML) y XML de contabilidad electrónica 1.1/1.3 (`ImportadorContpaqi`): catálogo con naturaleza, balanza del mes anterior como saldos iniciales y pólizas históricas; opcionalmente quita la plantilla sin uso y asigna roles por código agrupador. `.bak` ❌ |
 | 28 | Flujo, cartera por antigüedad, márgenes | 🟡 | Resumen por usuario (`FinanzasController`); no por contribuyente |
 | 29 | Exportar a Excel | ✅ | Pólizas y balanza en CSV (abre en Excel) |
 | 30 | Vista móvil | 🟡 | Pantallas responsivas |
@@ -74,5 +74,5 @@ tipo de cambio. Nómina y traslados se marcan como no contabilizables.
 1. ~~Saldos iniciales (#25) y póliza de cierre (#5).~~ Hecho.
 2. ~~Contabilidad electrónica XML (#8) y DIOT (#9).~~ Hecho, salvo la validación contra los XSD y el TXT de la DIOT.
 3. ~~e.firma y descarga masiva por contribuyente (#13).~~ Hecho.
-4. Importador de XML de contabilidad electrónica de CONTPAQi (#27a).
+4. ~~Importador de XML de contabilidad electrónica de CONTPAQi (#27a).~~ Hecho.
 5. Validar el TXT de CONTPAQi con un despacho piloto (#27).

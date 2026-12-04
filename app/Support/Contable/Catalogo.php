@@ -217,7 +217,6 @@ class Catalogo
      */
     public function importar(string $texto): array
     {
-        $nuevas = $actualizadas = 0;
         $errores = [];
         $filas = [];
         foreach (preg_split('/\r\n|\r|\n/', trim($texto)) as $i => $linea) {
@@ -242,6 +241,21 @@ class Catalogo
             $filas[] = compact('codigo', 'nombre', 'agrupador', 'padre');
         }
 
+        $r = $this->importarFilas($filas);
+
+        return ['nuevas' => $r['nuevas'], 'actualizadas' => $r['actualizadas'], 'errores' => array_merge($errores, $r['errores'])];
+    }
+
+    /**
+     * Alta o corrección de cuentas. Cada fila: codigo, nombre, agrupador, padre
+     * (código) y, si se sabe, naturaleza (D/A). Los padres van antes que sus hijas.
+     *
+     * @return array{nuevas: int, actualizadas: int, errores: array<int, string>}
+     */
+    public function importarFilas(array $filas): array
+    {
+        $nuevas = $actualizadas = 0;
+        $errores = [];
         DB::transaction(function () use ($filas, &$nuevas, &$actualizadas, &$errores) {
             $codigos = $this->contribuyente->cuentas()->pluck('id', 'codigo');
             foreach ($filas as $f) {
@@ -251,7 +265,8 @@ class Catalogo
                 }
                 $existente = $this->contribuyente->cuentas()->where('codigo', $f['codigo'])->first();
                 if ($existente) {
-                    $existente->update(['nombre' => $f['nombre']] + ($f['agrupador'] !== '' ? ['codigo_agrupador' => $f['agrupador'], 'naturaleza' => CodigoAgrupador::naturaleza($f['agrupador'])] : []));
+                    $existente->update(['nombre' => $f['nombre']] + ($f['agrupador'] !== '' ? ['codigo_agrupador' => $f['agrupador'],
+                        'naturaleza' => $f['naturaleza'] ?? CodigoAgrupador::naturaleza($f['agrupador'])] : []));
                     $actualizadas++;
 
                     continue;
@@ -261,7 +276,7 @@ class Catalogo
                 $cuenta = CuentaContable::create([
                     'organization_id' => $this->contribuyente->organization_id, 'contribuyente_id' => $this->contribuyente->id,
                     'padre_id' => $padreId, 'codigo' => $f['codigo'], 'nombre' => $f['nombre'], 'codigo_agrupador' => $agrupador,
-                    'naturaleza' => $agrupador ? CodigoAgrupador::naturaleza($agrupador) : ($padre?->naturaleza ?? 'D'),
+                    'naturaleza' => $f['naturaleza'] ?? ($agrupador ? CodigoAgrupador::naturaleza($agrupador) : ($padre?->naturaleza ?? 'D')),
                     'nivel' => $padre ? $padre->nivel + 1 : 1, 'afectable' => true,
                 ]);
                 $padre?->update(['afectable' => false]);
@@ -271,5 +286,59 @@ class Catalogo
         });
 
         return compact('nuevas', 'actualizadas', 'errores');
+    }
+
+    /**
+     * Quita las cuentas de la plantilla (y sus subcuentas por tercero) que no se
+     * usan: sin movimientos, sin hijas que se queden. Para cuando el catálogo
+     * viene de otro sistema.
+     */
+    public function quitarPlantillaSinUso(): int
+    {
+        $plantilla = array_column(self::PLANTILLA, 0);
+        $quitadas = 0;
+        DB::transaction(function () use ($plantilla, &$quitadas) {
+            $cuentas = $this->contribuyente->cuentas()->withCount('movimientos')->orderByDesc('nivel')->get();
+            $hijas = $cuentas->whereNotNull('padre_id')->countBy('padre_id')->all();
+            foreach ($cuentas as $c) {
+                $deLaPlantilla = in_array($c->codigo, $plantilla, true) || ($c->rfc_tercero && in_array($c->padre?->codigo, $plantilla, true));
+                if (! $deLaPlantilla || $c->movimientos_count || ($hijas[$c->id] ?? 0)) {
+                    continue;
+                }
+                if ($c->padre_id) {
+                    $hijas[$c->padre_id]--;
+                }
+                $c->delete();
+                $quitadas++;
+            }
+        });
+        $this->porRol = [];
+
+        return $quitadas;
+    }
+
+    /**
+     * Roles sin cuenta: la del mismo código agrupador que en la plantilla. Para
+     * clientes y proveedores la de nivel más alto (ahí cuelgan los terceros).
+     */
+    public function asignarRolesPorAgrupador(): int
+    {
+        $asignados = 0;
+        foreach (self::PLANTILLA as [, , $agrupador, $rol]) {
+            if (! $rol || $this->contribuyente->cuentas()->where('rol', $rol)->exists()) {
+                continue;
+            }
+            $q = $this->contribuyente->cuentas()->where('codigo_agrupador', $agrupador)->whereNull('rfc_tercero')->whereNull('rol');
+            $cuenta = in_array($rol, self::ROLES_CON_SUBCUENTAS, true)
+                ? $q->orderBy('nivel')->orderBy('codigo')->first()
+                : $q->where('afectable', true)->orderBy('codigo')->first();
+            if ($cuenta) {
+                $cuenta->update(['rol' => $rol]);
+                $asignados++;
+            }
+        }
+        $this->porRol = [];
+
+        return $asignados;
     }
 }

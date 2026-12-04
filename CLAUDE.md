@@ -261,9 +261,14 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   `efirma`; la confirmación (`sat.confirmar`, ya fuera de `premium:finanzas`)
   regresa a la página que la pidió. En pruebas el SAT se simula con
   `DescargaSat::$fabrica`.
+- Migración desde CONTPAQi (`ImportadorContpaqi`, tarjeta en el catálogo): XML de
+  contabilidad electrónica 1.1/1.3. Catálogo → cuentas; una sola balanza (la del
+  mes anterior a las primeras pólizas, o la última) → saldos iniciales; pólizas →
+  origen `importada`. Un CFDI cuyo UUID ya está en una póliza entra contabilizado
+  y ligado a ella (`ImportadorCfdi::xml`), para no duplicar asientos.
 - Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`),
-  `DespachoSaldosCierreTest.php`, `DespachoSatTest.php` y `DespachoDescargaSatTest.php`
-  (genera una e.firma autofirmada con `efirma()`).
+  `DespachoSaldosCierreTest.php`, `DespachoSatTest.php`, `DespachoDescargaSatTest.php`
+  (genera una e.firma autofirmada con `efirma()`) y `DespachoContpaqiTest.php`.
 
 ### Equipo y perfiles
 

@@ -254,6 +254,7 @@ Route::middleware('auth')->group(function () {
             Route::post('{contribuyente}/cfdi/{cfdi}/reactivar', [$d, 'reactivar'])->whereNumber(['contribuyente', 'cfdi'])->name('cfdi.reactivar');
             Route::post('{contribuyente}/cuentas', [$r, 'agregarCuenta'])->whereNumber('contribuyente')->name('cuentas.store');
             Route::post('{contribuyente}/catalogo', [$r, 'importarCatalogo'])->whereNumber('contribuyente')->name('catalogo.importar');
+            Route::post('{contribuyente}/contpaqi', [$r, 'importarContpaqi'])->whereNumber('contribuyente')->name('contpaqi.importar');
             Route::delete('{contribuyente}/polizas/{poliza}', [$r, 'borrarPoliza'])->whereNumber(['contribuyente', 'poliza'])->name('polizas.destroy');
             Route::get('{contribuyente}/exportar/contpaqi', [$r, 'contpaqi'])->whereNumber('contribuyente')->name('exportar.contpaqi');
             Route::get('{contribuyente}/exportar/polizas', [$r, 'polizasCsv'])->whereNumber('contribuyente')->name('exportar.polizas');

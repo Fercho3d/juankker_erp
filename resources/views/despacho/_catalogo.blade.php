@@ -24,6 +24,18 @@
     </form>
 </div>
 
+<form method="POST" action="{{ route('despacho.contpaqi.importar', $c->id) }}" enctype="multipart/form-data" class="bg-white border border-gray-200 rounded-xl p-4 mb-5 space-y-2">
+    @csrf
+    <div class="font-semibold text-gray-900 text-sm">{{ __('Migrar desde CONTPAQi') }}</div>
+    <p class="text-xs text-gray-500">{{ __('Sube los XML (o ZIP) de contabilidad electrónica que CONTPAQi genera para el SAT: el catálogo da de alta las cuentas, la balanza del mes anterior al que empiezas aquí queda como saldos iniciales y las pólizas como históricas. Sirven los de cualquier sistema.') }}</p>
+    <input type="file" name="archivos[]" multiple accept=".xml,.zip" required class="text-sm w-full">
+    <label class="flex gap-2 text-xs text-gray-600">
+        <input type="checkbox" name="quitar_plantilla" value="1" @checked($cuentas->sum('movimientos_count') === 0) class="mt-0.5">
+        <span>{{ __('Quitar las cuentas de la plantilla que no tengan movimientos (para quedarte sólo con el catálogo de CONTPAQi).') }}</span>
+    </label>
+    <button class="{{ $boton }} bg-indigo-600 text-white hover:bg-indigo-700">{{ __('Importar') }}</button>
+</form>
+
 {{-- Qué cuenta usa cada asiento automático: hace falta sobre todo con un catálogo importado. --}}
 <details class="bg-white border border-gray-200 rounded-xl p-4 mb-5" @if($errors->has('roles.*') || $cuentas->whereNotNull('rol')->isEmpty()) open @endif>
     <summary class="font-semibold text-gray-900 text-sm cursor-pointer">{{ __('Cuentas de la contabilización automática y del cierre') }}</summary>

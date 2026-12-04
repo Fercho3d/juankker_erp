@@ -46,6 +46,36 @@ class DespachoReportesController extends Controller
             ->withErrors($r['errores'] ? ['catalogo' => implode(' ', array_slice($r['errores'], 0, 8))] : []);
     }
 
+    /** Migración desde CONTPAQi con sus XML de contabilidad electrónica (catálogo, balanza, pólizas). */
+    public function importarContpaqi(Request $request, int $contribuyente)
+    {
+        $c = DespachoController::contribuyente($contribuyente);
+        $request->validate([
+            'archivos' => 'required|array|max:60',
+            'archivos.*' => 'file|max:102400|mimes:xml,zip,txt',
+        ], ['archivos.required' => __('Elige los XML o ZIP de contabilidad electrónica.')]);
+
+        $imp = new \App\Support\Contable\ImportadorContpaqi($c);
+        foreach ($request->file('archivos') as $archivo) {
+            $imp->archivo($archivo->getRealPath(), $archivo->getClientOriginalName());
+        }
+        $imp->procesar($request->boolean('quitar_plantilla'));
+        $r = $imp->resumen;
+        \App\Models\AuditLog::record('contpaqi_importado', $c);
+
+        $partes = array_filter([
+            $r['cuentas_nuevas'] || $r['cuentas_actualizadas'] ? __(':n cuentas nuevas y :a actualizadas.', ['n' => $r['cuentas_nuevas'], 'a' => $r['cuentas_actualizadas']]) : null,
+            $r['plantilla_quitada'] ? __(':n cuentas de la plantilla quitadas.', ['n' => $r['plantilla_quitada']]) : null,
+            $r['roles'] ? __(':n cuentas de la contabilización automática asignadas por su código agrupador.', ['n' => $r['roles']]) : null,
+            $r['saldos'] ? __('Saldos iniciales de :m.', ['m' => $r['saldos']]) : null,
+            $r['polizas'] ? __(':n pólizas importadas.', ['n' => $r['polizas']]) : null,
+            $r['cfdis_ligados'] ? __(':n CFDI ya cargados quedaron ligados a esas pólizas.', ['n' => $r['cfdis_ligados']]) : null,
+        ]);
+
+        return back()->with('status', $partes ? implode(' ', $partes) : __('No se importó nada.'))
+            ->withErrors($imp->errores ? ['contpaqi' => implode(' ', array_slice($imp->errores, 0, 8)).(count($imp->errores) > 8 ? ' '.__('(y :n más)', ['n' => count($imp->errores) - 8]) : '')] : []);
+    }
+
     public function borrarPoliza(int $contribuyente, int $poliza)
     {
         $modelo = DespachoController::contribuyente($contribuyente)->polizas()->findOrFail($poliza);
