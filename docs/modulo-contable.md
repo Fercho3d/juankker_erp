@@ -32,7 +32,7 @@ Resumen, Declaraciones) y los CFDI que emite el ERP.
 | 13 | Descarga masiva del SAT por RFC | ✅ | `DescargaSat`: e.firma de cada contribuyente en `contribuyente_efirmas` (bóveda, mismo RFC, consentimiento con fecha e IP, aviso por correo al que la sube y al dueño) y solicitudes en `contribuyente_descargas`; al terminar baja los paquetes, importa y contabiliza. Rutas con `efirma` (dos pasos + confirmación de 15 min). Se verifica a mano (botón), sin tarea programada |
 | 14 | Contabilización automática con reglas | ✅ | `App\Support\Contable\Contabilizador`; reglas por RFC, uso o ambos; lo dudoso queda pendiente con motivo |
 | 15 | Clasificación con IA | ❌ | Las reglas "recordar" ya son el aprendizaje manual |
-| 16 | Conciliación bancaria | ❌ | |
+| 16 | Conciliación bancaria | ✅ | Pestaña Bancos (`ConciliacionBancaria`): estado de cuenta en CSV/TSV/";"/XLSX (columnas por encabezado; no duplica al resubir), emparejado automático por importe exacto y fecha ±10 días, ligado a mano (varios movimientos de póliza contra un renglón), póliza nueva para comisiones o intereses (con IVA 16% opcional, origen `banco`) y conciliación al cierre del mes (libros ± partidas en tránsito = banco). **Probar con estados de cuenta reales de varios bancos** |
 | 17 | Pólizas desde la operación del ERP | ❌ | |
 | 18 | Alertas | 🟡 | Contador de pendientes por cliente en el panel |
 | 19 | Multi-RFC con cambio rápido | ✅ | `/despacho` |

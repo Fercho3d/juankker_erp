@@ -278,9 +278,15 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   `dark.css` es `media="screen"` para que el papel salga en claro. Agrupa por el primer dígito del código agrupador; las llaves
   `'4'`, `'5'`… se vuelven enteras en PHP, compáralas con `(string)`. Excel en
   `despacho.exportar.reporte` (CSV, sin el tope de 3,000 de la pantalla).
+- Conciliación bancaria (pestaña `bancos`, `ConciliacionBancaria`,
+  `DespachoBancosController`): renglones en `movimientos_bancarios` (huella para
+  no duplicar), saldo del estado de cuenta por mes en `saldos_bancarios`, y la
+  liga del lado contable en `poliza_movimientos.movimiento_bancario_id` (varios
+  movimientos pueden explicar un renglón). Apertura, cierre y traspaso no cuentan
+  como dinero del banco. Se concilia desde el mes del primer estado de cuenta.
 - Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`),
   `DespachoSaldosCierreTest.php`, `DespachoSatTest.php`, `DespachoDescargaSatTest.php`
-  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php` y `DespachoReportesTest.php`.
+  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php` y `DespachoConciliacionTest.php`.
 
 ### Equipo y perfiles
 

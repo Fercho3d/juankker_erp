@@ -55,4 +55,9 @@ class Contribuyente extends Model
     {
         return $this->hasMany(ContribuyenteDescarga::class);
     }
+
+    public function movimientosBancarios(): HasMany
+    {
+        return $this->hasMany(MovimientoBancario::class);
+    }
 }

@@ -265,6 +265,14 @@ Route::middleware('auth')->group(function () {
             Route::delete('{contribuyente}/saldos-iniciales', [$k, 'borrarSaldos'])->whereNumber('contribuyente')->name('saldos.destroy');
             Route::post('{contribuyente}/cierre', [$k, 'cierre'])->whereNumber('contribuyente')->name('cierre');
             Route::post('{contribuyente}/roles', [$k, 'roles'])->whereNumber('contribuyente')->name('roles');
+            $b = App\Http\Controllers\DespachoBancosController::class;
+            Route::post('{contribuyente}/bancos', [$b, 'importar'])->whereNumber('contribuyente')->name('bancos.importar');
+            Route::post('{contribuyente}/bancos/emparejar', [$b, 'emparejar'])->whereNumber('contribuyente')->name('bancos.emparejar');
+            Route::post('{contribuyente}/bancos/saldo', [$b, 'saldo'])->whereNumber('contribuyente')->name('bancos.saldo');
+            Route::post('{contribuyente}/bancos/{bancario}/vincular', [$b, 'vincular'])->whereNumber(['contribuyente', 'bancario'])->name('bancos.vincular');
+            Route::post('{contribuyente}/bancos/{bancario}/registrar', [$b, 'registrar'])->whereNumber(['contribuyente', 'bancario'])->name('bancos.registrar');
+            Route::delete('{contribuyente}/bancos/{bancario}/liga', [$b, 'desvincular'])->whereNumber(['contribuyente', 'bancario'])->name('bancos.desvincular');
+            Route::delete('{contribuyente}/bancos/{bancario}', [$b, 'borrar'])->whereNumber(['contribuyente', 'bancario'])->name('bancos.destroy');
             $s = App\Http\Controllers\DespachoSatController::class;
             Route::get('{contribuyente}/sat/catalogo', [$s, 'catalogo'])->whereNumber('contribuyente')->name('sat.catalogo');
             Route::get('{contribuyente}/sat/balanza', [$s, 'balanza'])->whereNumber('contribuyente')->name('sat.balanza');
