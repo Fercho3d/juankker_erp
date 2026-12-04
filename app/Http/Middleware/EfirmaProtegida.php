@@ -21,17 +21,23 @@ class EfirmaProtegida
             abort(403, __('Por seguridad, la e.firma no se puede usar entrando como otro usuario.'));
         }
 
+        $vuelta = $request->isMethod('GET') ? $request->fullUrl() : route('sat.index');
         if (! $request->user()->tieneDosPasos()) {
-            $request->session()->put('url.intended', route('sat.index'));
+            $request->session()->put('url.intended', $vuelta);
 
             return redirect()->route('dos-pasos.mostrar')
                 ->with('status', __('Para usar tu e.firma activa primero la verificación en dos pasos.'));
         }
 
         if (! self::confirmada($request) && ! $request->routeIs('sat.confirmar')) {
-            return $request->isMethod('GET')
-                ? response()->view('sat-descarga.confirmar', [], 200)
-                : redirect()->route('sat.index')->withErrors(['codigo' => __('Por seguridad confirma tu identidad otra vez.')]);
+            if ($request->isMethod('GET')) {
+                $request->session()->put('url.intended', $vuelta); // al confirmar regresa aquí
+
+                return response()->view('sat-descarga.confirmar', [], 200);
+            }
+
+            return ($request->routeIs('sat.*') ? redirect()->route('sat.index') : back())
+                ->withErrors(['codigo' => __('Por seguridad confirma tu identidad otra vez.')]);
         }
 
         return $next($request);

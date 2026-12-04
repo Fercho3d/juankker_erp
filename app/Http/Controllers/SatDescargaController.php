@@ -143,7 +143,7 @@ class SatDescargaController extends Controller
         RateLimiter::clear($clave);
         $request->session()->put('efirma.confirmada_at', now()->timestamp);
 
-        return redirect()->route('sat.index');
+        return redirect()->intended(route('sat.index'));
     }
 
     /**

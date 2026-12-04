@@ -255,8 +255,15 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   flujo de efectivo, desglose de IVA por tasa en `cfdis_contables.impuestos`).
   El TXT de la DIOT 2025 (54 campos) **no** se genera hasta tener el layout
   oficial del SAT: columnas mal puestas se aceptan y declaran mal el IVA.
+- Descarga masiva por contribuyente (`DescargaSat`, `/despacho/{c}/descarga-sat`):
+  e.firma propia de cada RFC en `contribuyente_efirmas` (bóveda; tiene que ser
+  del mismo RFC; consentimiento y aviso por correo). Todas sus rutas van con
+  `efirma`; la confirmación (`sat.confirmar`, ya fuera de `premium:finanzas`)
+  regresa a la página que la pidió. En pruebas el SAT se simula con
+  `DescargaSat::$fabrica`.
 - Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`),
-  `DespachoSaldosCierreTest.php` y `DespachoSatTest.php`.
+  `DespachoSaldosCierreTest.php`, `DespachoSatTest.php` y `DespachoDescargaSatTest.php`
+  (genera una e.firma autofirmada con `efirma()`).
 
 ### Equipo y perfiles
 

@@ -29,7 +29,7 @@ Resumen, Declaraciones) y los CFDI que emite el ERP.
 | 10 | Papel de trabajo ISR/IVA | 🟡 | Existe para el usuario (`DeclaracionSat`, persona física actividad empresarial); no por contribuyente del despacho |
 | 11 | Estatus de CFDI y 69-B | 🟡 | Consulta pública del SAT para cancelaciones del ERP (`ConsultaSat`); no se aplica a los CFDI del despacho ni hay 69-B |
 | 12 | Complementos de pago ligados a CxC/CxP | 🟡 | Pago 2.0 contabiliza cobro/pago y pasa el IVA a cobrado/pagado; no liga contra cada factura (saldo por documento) |
-| 13 | Descarga masiva del SAT por RFC | 🟡 | Existe por usuario con e.firma en bóveda + 2FA; el despacho trae esos XML con "Traer de mi Descarga SAT". Falta e.firma por contribuyente |
+| 13 | Descarga masiva del SAT por RFC | ✅ | `DescargaSat`: e.firma de cada contribuyente en `contribuyente_efirmas` (bóveda, mismo RFC, consentimiento con fecha e IP, aviso por correo al que la sube y al dueño) y solicitudes en `contribuyente_descargas`; al terminar baja los paquetes, importa y contabiliza. Rutas con `efirma` (dos pasos + confirmación de 15 min). Se verifica a mano (botón), sin tarea programada |
 | 14 | Contabilización automática con reglas | ✅ | `App\Support\Contable\Contabilizador`; reglas por RFC, uso o ambos; lo dudoso queda pendiente con motivo |
 | 15 | Clasificación con IA | ❌ | Las reglas "recordar" ya son el aprendizaje manual |
 | 16 | Conciliación bancaria | ❌ | |
@@ -73,6 +73,6 @@ tipo de cambio. Nómina y traslados se marcan como no contabilizables.
 
 1. ~~Saldos iniciales (#25) y póliza de cierre (#5).~~ Hecho.
 2. ~~Contabilidad electrónica XML (#8) y DIOT (#9).~~ Hecho, salvo la validación contra los XSD y el TXT de la DIOT.
-3. e.firma y descarga masiva por contribuyente (#13), con la misma bóveda y 2FA.
+3. ~~e.firma y descarga masiva por contribuyente (#13).~~ Hecho.
 4. Importador de XML de contabilidad electrónica de CONTPAQi (#27a).
 5. Validar el TXT de CONTPAQi con un despacho piloto (#27).

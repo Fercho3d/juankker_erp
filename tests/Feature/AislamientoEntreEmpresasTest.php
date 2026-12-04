@@ -147,6 +147,10 @@ class AislamientoEntreEmpresasTest extends TestCase
             'organization_id' => $org, 'contribuyente_id' => $contribuyente->id, 'tipo' => 'D', 'numero' => 1, 'fecha' => now(),
             'ejercicio' => now()->year, 'periodo' => now()->month, 'concepto' => $this->secreto('poliza'),
         ]);
+        $this->blancos['descarga'] = \App\Models\ContribuyenteDescarga::create([
+            'organization_id' => $org, 'contribuyente_id' => $contribuyente->id, 'id_solicitud' => $this->secreto('descarga'),
+            'tipo' => 'recibida', 'desde' => now()->subMonth(), 'hasta' => now()->subDay(),
+        ]);
     }
 
     /** Estado completo del registro, para comparar antes y después (incluso si "se borró"). */

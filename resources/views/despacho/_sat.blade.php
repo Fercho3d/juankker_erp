@@ -54,6 +54,13 @@
         </div>
     </form>
 </div>
+<a href="{{ route('despacho.descarga.index', $c->id) }}" class="flex items-center justify-between gap-3 bg-white border border-gray-200 rounded-xl p-4 mb-4 hover:border-indigo-300">
+    <span>
+        <span class="block font-semibold text-gray-900 text-sm">{{ __('Descarga masiva del SAT') }}</span>
+        <span class="block text-xs text-gray-500">{{ $efirma ? __('e.firma guardada, vigente hasta :f.', ['f' => $efirma->vigencia?->format('d/m/Y')]) : __('Guarda su e.firma para bajar sus CFDI directo del SAT.') }}</span>
+    </span>
+    <span class="text-indigo-600 text-sm">→</span>
+</a>
 <p class="text-xs text-gray-500 mb-6">{{ __('Cada XML sale en un ZIP con el nombre que pide el SAT. Se envían sin sello: el portal de Contabilidad Electrónica los firma con la e.firma del contribuyente.') }}</p>
 
 <div class="flex flex-wrap items-center justify-between gap-3 mb-3">

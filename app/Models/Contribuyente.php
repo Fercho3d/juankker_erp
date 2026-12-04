@@ -45,4 +45,14 @@ class Contribuyente extends Model
     {
         return strlen($this->rfc) === 12;
     }
+
+    public function efirma(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(ContribuyenteEfirma::class);
+    }
+
+    public function descargas(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ContribuyenteDescarga::class);
+    }
 }

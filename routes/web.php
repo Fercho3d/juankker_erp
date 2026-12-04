@@ -268,12 +268,22 @@ Route::middleware('auth')->group(function () {
             Route::get('{contribuyente}/sat/balanza', [$s, 'balanza'])->whereNumber('contribuyente')->name('sat.balanza');
             Route::get('{contribuyente}/sat/polizas', [$s, 'polizas'])->whereNumber('contribuyente')->name('sat.polizas');
             Route::get('{contribuyente}/sat/diot', [$s, 'diot'])->whereNumber('contribuyente')->name('sat.diot');
+            // Descarga masiva con la e.firma del contribuyente: dos pasos y confirmación reciente
+            Route::middleware('efirma')->controller(App\Http\Controllers\DespachoDescargaController::class)->group(function () {
+                Route::get('{contribuyente}/descarga-sat', 'index')->whereNumber('contribuyente')->name('descarga.index');
+                Route::post('{contribuyente}/efirma', 'guardarEfirma')->whereNumber('contribuyente')->name('efirma.store');
+                Route::delete('{contribuyente}/efirma', 'borrarEfirma')->whereNumber('contribuyente')->name('efirma.destroy');
+                Route::post('{contribuyente}/descarga-sat', 'solicitar')->whereNumber('contribuyente')->name('descarga.store');
+                Route::post('{contribuyente}/descarga-sat/{descarga}/verificar', 'verificar')->whereNumber(['contribuyente', 'descarga'])->name('descarga.verificar');
+                Route::delete('{contribuyente}/descarga-sat/{descarga}', 'borrar')->whereNumber(['contribuyente', 'descarga'])->name('descarga.destroy');
+            });
         });
 
         // Descarga masiva y e.firma guardada: desde el plan Profesional (módulo `finanzas`),
         // con verificación en dos pasos y confirmación reciente (EfirmaProtegida).
+        // Confirmar la identidad sirve a la e.firma propia y a las del despacho: no depende del plan.
+        Route::post('sat/confirmar', [App\Http\Controllers\SatDescargaController::class, 'confirmar'])->middleware('efirma')->name('sat.confirmar');
         Route::middleware(['premium:finanzas', 'efirma'])->group(function () {
-            Route::post('sat/confirmar', [App\Http\Controllers\SatDescargaController::class, 'confirmar'])->name('sat.confirmar');
             Route::get('sat/descarga', [App\Http\Controllers\SatDescargaController::class, 'index'])->name('sat.index');
             Route::post('sat/solicitar', [App\Http\Controllers\SatDescargaController::class, 'solicitar'])->name('sat.solicitar');
             Route::post('sat/verificar/{solicitud}', [App\Http\Controllers\SatDescargaController::class, 'verificar'])->name('sat.verificar');

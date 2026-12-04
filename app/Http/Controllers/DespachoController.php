@@ -109,7 +109,7 @@ class DespachoController extends Controller
         $diot = new Diot($c);
         $renglones = $periodo <= 12 ? $diot->del($ejercicio, $periodo) : collect();
 
-        return ['diot' => $renglones, 'diotAvisos' => $diot->avisos, 'sinAgrupador' => (new ContabilidadElectronica($c))->sinAgrupador()];
+        return ['diot' => $renglones, 'diotAvisos' => $diot->avisos, 'sinAgrupador' => (new ContabilidadElectronica($c))->sinAgrupador(), 'efirma' => $c->efirma];
     }
 
     private function datosApertura(Contribuyente $c, int $ejercicio): array
