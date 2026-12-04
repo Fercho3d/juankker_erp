@@ -251,7 +251,9 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   inicial. Las cuentas del cierre y de cada asiento automático son roles del
   catálogo (`Catalogo::ROLES`, `asignarRoles`).
 - Pestaña SAT: `ContabilidadElectronica` (XML 1.3 de catálogo, balanza y pólizas,
-  ZIP con nombre del SAT, sin sello) y `Diot` (papel de trabajo por proveedor,
+  ZIP con nombre del SAT, sin sello; cada XML pasa por `validar()` contra los XSD
+  oficiales en `resources/data/xsd/ContabilidadE_1_3`, con `schemaLocation` local
+  y `LIBXML_NONET`, y si no pasa no se entrega) y `Diot` (papel de trabajo por proveedor,
   flujo de efectivo, desglose de IVA por tasa en `cfdis_contables.impuestos`).
   El TXT de la DIOT 2025 (54 campos) **no** se genera hasta tener el layout
   oficial del SAT: columnas mal puestas se aceptan y declaran mal el IVA.

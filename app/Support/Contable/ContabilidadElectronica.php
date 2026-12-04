@@ -159,6 +159,35 @@ class ContabilidadElectronica
         return $this->contribuyente->rfc.$anio.sprintf('%02d', $mes).$tipo;
     }
 
+    /**
+     * Valida contra el XSD oficial 1.3 del SAT (copia local en
+     * resources/data/xsd/ContabilidadE_1_3, sin pedir nada a internet).
+     *
+     * @return array<int, string> errores; vacío si es válido
+     */
+    public static function validar(string $xml): array
+    {
+        $doc = new DOMDocument;
+        $previo = libxml_use_internal_errors(true);
+        try {
+            if (! $doc->loadXML($xml, LIBXML_NONET)) {
+                return [__('El XML no está bien formado.')];
+            }
+            $esquema = substr((string) $doc->documentElement->namespaceURI, strlen(self::BASE));
+            $xsd = resource_path("data/xsd/ContabilidadE_1_3/{$esquema}_1_3.xsd");
+            if (! preg_match('/^[A-Za-z]+$/', $esquema) || ! is_file($xsd)) {
+                return [__('No hay esquema del SAT para :e.', ['e' => $esquema ?: '?'])];
+            }
+            libxml_clear_errors();
+            $doc->schemaValidate($xsd, LIBXML_NONET);
+
+            return array_values(array_unique(array_map(fn ($e) => trim($e->message), libxml_get_errors())));
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previo);
+        }
+    }
+
     /** ZIP con el XML adentro, mismo nombre. */
     public static function zip(string $nombre, string $xml): string
     {

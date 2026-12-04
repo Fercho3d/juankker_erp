@@ -1609,5 +1609,8 @@
     "Se muestran las primeras :n pólizas de :total; el Excel trae todas.": "Showing the first :n of :total journal entries; the Excel file has all of them.",
     "Totales (:n pólizas)": "Totals (:n journal entries)",
     "acreedora": "credit",
-    "deudora": "debit"
+    "deudora": "debit",
+    "El XML no está bien formado.": "The XML is not well formed.",
+    "El XML no pasa la validación del SAT, avísanos: :e": "The XML does not pass SAT validation, please let us know: :e",
+    "No hay esquema del SAT para :e.": "There is no SAT schema for :e."
 }

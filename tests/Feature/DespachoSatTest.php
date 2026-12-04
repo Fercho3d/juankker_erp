@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use SimpleXMLElement;
+use App\Support\Contable\ContabilidadElectronica;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -149,6 +150,26 @@ class DespachoSatTest extends TestCase
         $this->assertSame(['0.00', '-1160.00'], [self::a($ctas['102-01'])['SaldoIni'], self::a($ctas['102-01'])['SaldoFin']]); // salió del banco
         $this->assertSame(['0.00', '1160.00'], [self::a($ctas['102-01']->children('AuxiliarCtas', true)->DetalleAux)['Debe'],
             self::a($ctas['102-01']->children('AuxiliarCtas', true)->DetalleAux)['Haber']]);
+    }
+
+    public function test_los_xml_pasan_el_xsd_oficial_y_uno_alterado_no(): void
+    {
+        $this->subir([DespachoContableTest::cfdi(['uuid' => 'ABCDEF12-3456-7890-ABCD-EF1234567890']),
+            DespachoContableTest::cfdi(['emisor' => self::RFC, 'receptor' => 'BBB010101BBB', 'subtotal' => 5000, 'iva' => 800])]);
+        $ce = new ContabilidadElectronica($this->c);
+        $xmls = [
+            'CT' => $ce->catalogo(2026, 11), 'BN' => $ce->balanza(2026, 11), 'BC' => $ce->balanza(2026, 11, 'C', '2026-12-20'),
+            'PL' => $ce->polizas(2026, 11, 'AF', 'ABC6912345/24'), 'XF' => $ce->auxiliarFolios(2026, 11, 'DE', null, 'DE123456789012'),
+            'XC' => $ce->auxiliarCuentas(2026, 11, 'CO', null, 'CO123456789012'),
+        ];
+        foreach ($xmls as $tipo => $xml) {
+            $this->assertSame([], ContabilidadElectronica::validar($xml), $tipo);
+        }
+
+        // Un mes 14 o un código agrupador inventado no pasan
+        $this->assertNotEmpty(ContabilidadElectronica::validar(str_replace('Mes="11"', 'Mes="14"', $xmls['BN'])));
+        $this->assertNotEmpty(ContabilidadElectronica::validar(str_replace('CodAgrup="102.01"', 'CodAgrup="999.99"', $xmls['CT'])));
+        $this->assertNotEmpty(ContabilidadElectronica::validar('<a>'));
     }
 
     public function test_desglose_de_iva_por_tasa(): void

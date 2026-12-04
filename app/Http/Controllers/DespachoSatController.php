@@ -81,8 +81,14 @@ class DespachoSatController extends Controller
         return [new ContabilidadElectronica($c), $a, $m];
     }
 
+    /** Nunca se entrega un XML que el SAT rechazaría por esquema. */
     private function zip(string $nombre, string $xml)
     {
+        if ($errores = ContabilidadElectronica::validar($xml)) {
+            report(new \RuntimeException("Contabilidad electrónica $nombre no pasa el XSD: ".implode(' | ', array_slice($errores, 0, 5))));
+            throw ValidationException::withMessages(['ce' => __('El XML no pasa la validación del SAT, avísanos: :e', ['e' => implode(' ', array_slice($errores, 0, 3))])]);
+        }
+
         return response(ContabilidadElectronica::zip($nombre, $xml), 200, [
             'Content-Type' => 'application/zip',
             'Content-Disposition' => 'attachment; filename="'.$nombre.'.zip"',
