@@ -266,9 +266,16 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   mes anterior a las primeras pólizas, o la última) → saldos iniciales; pólizas →
   origen `importada`. Un CFDI cuyo UUID ya está en una póliza entra contabilizado
   y ligado a ella (`ImportadorCfdi::xml`), para no duplicar asientos.
+- Reportes (pestaña `reportes`, `App\Support\Contable\Estados`): estado de
+  resultados (acumulado o del mes; sin la póliza de cierre), balance general
+  (mayores de la `Balanza`; lo que quede en cuentas 4–7 entra como resultado del
+  ejercicio dentro del capital) y auxiliar de una cuenta con sus subcuentas y
+  saldo corrido. Agrupa por el primer dígito del código agrupador; las llaves
+  `'4'`, `'5'`… se vuelven enteras en PHP, compáralas con `(string)`. Excel en
+  `despacho.exportar.reporte` (CSV, sin el tope de 3,000 de la pantalla).
 - Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`),
   `DespachoSaldosCierreTest.php`, `DespachoSatTest.php`, `DespachoDescargaSatTest.php`
-  (genera una e.firma autofirmada con `efirma()`) y `DespachoContpaqiTest.php`.
+  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php` y `DespachoReportesTest.php`.
 
 ### Equipo y perfiles
 

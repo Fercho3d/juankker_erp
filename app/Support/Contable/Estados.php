@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Support\Contable;
+
+use App\Models\Contribuyente;
+use App\Models\CuentaContable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Estados financieros y auxiliares de un contribuyente. Las cuentas se agrupan
+ * por el primer dígito del código agrupador (o del código si no tiene):
+ * 1 activo, 2 pasivo, 3 capital, 4 ingresos, 5 costos, 6 gastos, 7 resultado
+ * integral de financiamiento y otros.
+ */
+class Estados
+{
+    /** Secciones: grupo => [nombre, signo de presentación] (+1: abonos − cargos). Ojo: PHP vuelve enteras las llaves. */
+    public const RESULTADOS = [
+        '4' => ['Ingresos', 1], '5' => ['Costos', -1], '6' => ['Gastos', -1], '7' => ['Resultado integral de financiamiento y otros', 1],
+    ];
+
+    public const BALANCE = ['1' => 'Activo', '2' => 'Pasivo', '3' => 'Capital contable'];
+
+    public function __construct(private Contribuyente $c) {}
+
+    public static function grupo(CuentaContable $cuenta): string
+    {
+        return (string) (($cuenta->codigo_agrupador ?: $cuenta->codigo)[0] ?? '');
+    }
+
+    /**
+     * Estado de resultados de los periodos desde..hasta del ejercicio. Acumulado
+     * (desde enero) incluye la apertura, por si el año empezó a llevarse a medias.
+     *
+     * @return array{secciones: array<string, array{nombre: string, cuentas: Collection, total: float}>, bruta: float, operacion: float, neta: float}
+     */
+    public function resultados(int $ejercicio, int $desde, int $hasta): array
+    {
+        $netos = DB::table('poliza_movimientos as m')->join('polizas as p', 'p.id', '=', 'm.poliza_id')
+            ->where('p.contribuyente_id', $this->c->id)->where('p.ejercicio', $ejercicio)
+            ->whereBetween('p.periodo', [$desde, min($hasta, 12)])->where('p.origen', '!=', 'cierre')
+            ->when($desde > 1, fn ($q) => $q->where('p.origen', '!=', 'apertura'))
+            ->groupBy('m.cuenta_contable_id')->selectRaw('m.cuenta_contable_id id, SUM(m.abono - m.cargo) neto')->pluck('neto', 'id');
+
+        $mayores = $this->acumularEnMayores($netos);
+        $secciones = [];
+        foreach (self::RESULTADOS as $g => [$nombre, $signo]) {
+            $cuentas = $mayores->filter(fn ($r) => self::grupo($r['cuenta']) === (string) $g)
+                ->map(fn ($r) => ['cuenta' => $r['cuenta'], 'importe' => round($r['neto'] * $signo, 2)])->values();
+            $secciones[$g] = ['nombre' => $nombre, 'cuentas' => $cuentas, 'total' => round($cuentas->sum('importe'), 2)];
+        }
+        $bruta = round($secciones['4']['total'] - $secciones['5']['total'], 2);
+        $operacion = round($bruta - $secciones['6']['total'], 2);
+
+        return compact('secciones', 'bruta', 'operacion') + ['neta' => round($operacion + $secciones['7']['total'], 2)];
+    }
+
+    /**
+     * Balance general al cierre del periodo. Lo que quede en cuentas de
+     * resultados (año sin cerrar) se muestra como resultado dentro del capital.
+     *
+     * @return array{secciones: array<string, array{nombre: string, cuentas: Collection, total: float}>, resultado: float, cuadra: bool}
+     */
+    public function balance(int $ejercicio, int $periodo): array
+    {
+        $mayores = Balanza::del($this->c, $ejercicio, $periodo)->filter(fn ($r) => $r->cuenta->padre_id === null);
+        $secciones = [];
+        foreach (self::BALANCE as $g => $nombre) {
+            $cuentas = $mayores->filter(fn ($r) => self::grupo($r->cuenta) === (string) $g && round($r->final, 2) != 0)
+                ->map(fn ($r) => ['cuenta' => $r->cuenta, 'importe' => round($r->final, 2)])->values();
+            $secciones[$g] = ['nombre' => $nombre, 'cuentas' => $cuentas, 'total' => round($cuentas->sum('importe'), 2)];
+        }
+        // Saldo final con signo de su naturaleza → a "abonos − cargos" (utilidad positiva)
+        $resultado = round($mayores->filter(fn ($r) => in_array(self::grupo($r->cuenta), ['4', '5', '6', '7'], true))
+            ->sum(fn ($r) => $r->cuenta->naturaleza === 'A' ? $r->final : -$r->final), 2);
+        $capital = round($secciones['3']['total'] + $resultado, 2);
+
+        return compact('secciones', 'resultado') + ['capital' => $capital,
+            'cuadra' => abs($secciones['1']['total'] - $secciones['2']['total'] - $capital) < 0.01];
+    }
+
+    /**
+     * Auxiliar de una cuenta (con sus subcuentas) en los periodos desde..hasta,
+     * con saldo corrido en el signo de su naturaleza.
+     *
+     * @return array{inicial: float, movimientos: Collection, cargos: float, abonos: float, final: float}
+     */
+    public function auxiliar(CuentaContable $cuenta, int $ejercicio, int $desde, int $hasta, ?int $tope = null): array
+    {
+        $ids = $this->descendientes($cuenta);
+        $inicial = (float) (Balanza::del($this->c, $ejercicio, $desde)->first(fn ($r) => $r->cuenta->id === $cuenta->id)?->inicial ?? 0);
+        $signo = $cuenta->naturaleza === 'A' ? -1 : 1;
+
+        $movimientos = DB::table('poliza_movimientos as m')->join('polizas as p', 'p.id', '=', 'm.poliza_id')
+            ->join('cuentas_contables as c', 'c.id', '=', 'm.cuenta_contable_id')
+            ->where('p.contribuyente_id', $this->c->id)->where('p.ejercicio', $ejercicio)->whereIn('m.cuenta_contable_id', $ids)
+            ->whereBetween('p.periodo', [$desde, $hasta])
+            // La apertura de un periodo ya incluido en el saldo inicial no se repite
+            ->where(fn ($q) => $q->where('p.origen', '!=', 'apertura')->orWhere('p.periodo', '>', $desde))
+            ->orderBy('p.fecha')->orderBy('p.periodo')->orderBy('p.tipo')->orderBy('p.numero')->orderBy('m.orden')
+            ->when($tope, fn ($q) => $q->limit($tope))
+            ->get(['p.id as poliza_id', 'p.fecha', 'p.tipo', 'p.numero', 'p.periodo', 'c.codigo', 'm.concepto', 'm.cargo', 'm.abono', 'm.uuid']);
+
+        $saldo = $inicial;
+        foreach ($movimientos as $m) {
+            $saldo = round($saldo + $signo * ($m->cargo - $m->abono), 2);
+            $m->saldo = $saldo;
+        }
+        $cargos = round($movimientos->sum('cargo'), 2);
+        $abonos = round($movimientos->sum('abono'), 2);
+
+        return compact('inicial', 'movimientos', 'cargos', 'abonos') + ['final' => round($inicial + $signo * ($cargos - $abonos), 2)];
+    }
+
+    /** @return array<int, int> la cuenta y todas sus subcuentas */
+    private function descendientes(CuentaContable $cuenta): array
+    {
+        $hijas = $this->c->cuentas()->whereNotNull('padre_id')->pluck('padre_id', 'id')->groupBy(fn ($padre) => $padre, true);
+        $ids = [$cuenta->id];
+        for ($i = 0; $i < count($ids); $i++) {
+            foreach (array_keys(($hijas[$ids[$i]] ?? collect())->all()) as $hija) {
+                $ids[] = $hija;
+            }
+        }
+
+        return $ids;
+    }
+
+    /** Neto por cuenta sumado hacia arriba; regresa sólo las de mayor con importe. */
+    private function acumularEnMayores(Collection $netos): Collection
+    {
+        $cuentas = $this->c->cuentas()->get()->keyBy('id');
+        $suma = [];
+        foreach ($netos as $id => $neto) {
+            for ($c = $cuentas[$id] ?? null; $c; $c = $c->padre_id ? ($cuentas[$c->padre_id] ?? null) : null) {
+                $suma[$c->id] = ($suma[$c->id] ?? 0) + (float) $neto;
+            }
+        }
+
+        return collect($suma)->filter(fn ($v, $id) => $cuentas[$id]->padre_id === null && round($v, 2) != 0)
+            ->map(fn ($v, $id) => ['cuenta' => $cuentas[$id], 'neto' => $v])->sortBy(fn ($r) => $r['cuenta']->codigo);
+    }
+}

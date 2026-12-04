@@ -19,8 +19,8 @@ Resumen, Declaraciones) y los CFDI que emite el ERP.
 |---|---|---|---|
 | 1 | Catálogo con código agrupador, plantilla | ✅ | Plantilla de ~80 cuentas; agrupador oficial del Anexo 24 (DOF 22/01/2024) en `resources/data/codigo_agrupador_sat.json`. Plantillas por giro: ❌ |
 | 2 | Pólizas I/E/D con UUID por movimiento | ✅ | `polizas`, `poliza_movimientos.uuid` |
-| 3 | Balanza, auxiliares, diario y mayor | 🟡 | Balanza mensual ✅; auxiliares y libros ❌ |
-| 4 | Balance general y estado de resultados | ❌ | |
+| 3 | Balanza, auxiliares, diario y mayor | 🟡 | Balanza mensual ✅; auxiliar de cuentas con saldo corrido y Excel ✅; libro diario y mayor impresos ❌ |
+| 4 | Balance general y estado de resultados | ✅ | Pestaña Reportes (`Estados`): resultados acumulado o del mes, balance con resultado sin cerrar y aviso si no cuadra; Excel |
 | 5 | Cierre de periodo y ejercicio | ✅ | `Cierre`: póliza de diario en el periodo 13 (resultados, grupos 4–7, contra 305) y traspaso al 1 de enero (305 → 304). Se regenera y avisa si el año cambió después. Balanza del periodo 13 con `mes=AAAA-13` |
 | 6 | Multimoneda y revaluación | 🟡 | Convierte a MXN con el tipo de cambio del CFDI; sin revaluación |
 | 7 | Centros de costo | ❌ | |

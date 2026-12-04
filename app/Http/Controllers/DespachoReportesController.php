@@ -46,6 +46,41 @@ class DespachoReportesController extends Controller
             ->withErrors($r['errores'] ? ['catalogo' => implode(' ', array_slice($r['errores'], 0, 8))] : []);
     }
 
+    /** Estado de resultados, balance general o auxiliar del mes elegido, en CSV. */
+    public function reporteCsv(Request $request, int $contribuyente)
+    {
+        [$c, $ejercicio, $periodo] = $this->mes($request, $contribuyente);
+        $d = DespachoController::datosReportes($request, $c, $ejercicio, $periodo);
+        $sufijo = sprintf('%s_%04d_%02d.csv', $c->rfc, $ejercicio, $periodo);
+
+        if ($d['reporte'] === 'auxiliar') {
+            abort_unless($d['auxiliar'], 404);
+            $a = $d['auxiliar'];
+            $filas = collect([['', '', '', '', __('Saldo inicial'), '', '', $a['inicial']]])
+                ->concat($a['movimientos']->map(fn ($m) => [substr($m->fecha, 0, 10), $m->tipo.'-'.$m->numero, $m->codigo, $m->uuid, $m->concepto, $m->cargo, $m->abono, $m->saldo]));
+
+            return self::csv('Auxiliar_'.$d['cuenta']->codigo.'_'.$sufijo, ['Fecha', 'Póliza', 'Cuenta', 'UUID', 'Concepto', 'Cargo', 'Abono', 'Saldo'], $filas);
+        }
+
+        $filas = [];
+        $estado = $d['resultados'] ?? $d['balance'];
+        foreach ($estado['secciones'] as $s) {
+            $filas[] = [__($s['nombre']), '', ''];
+            foreach ($s['cuentas'] as $r) {
+                $filas[] = ['', $r['cuenta']->codigo.' '.$r['cuenta']->nombre, $r['importe']];
+            }
+            $filas[] = [__('Total :s', ['s' => mb_strtolower(__($s['nombre']))]), '', $s['total']];
+        }
+        if ($d['reporte'] === 'resultados') {
+            $filas[] = [__('Utilidad (pérdida) neta'), '', $estado['neta']];
+        } else {
+            $filas[] = [__('Resultado de cuentas sin cerrar'), '', $estado['resultado']];
+            $filas[] = [__('Pasivo más capital'), '', round($estado['secciones']['2']['total'] + $estado['capital'], 2)];
+        }
+
+        return self::csv(($d['reporte'] === 'resultados' ? 'Estado_de_resultados_' : 'Balance_general_').$sufijo, ['Concepto', 'Cuenta', 'Importe'], $filas);
+    }
+
     /** Migración desde CONTPAQi con sus XML de contabilidad electrónica (catálogo, balanza, pólizas). */
     public function importarContpaqi(Request $request, int $contribuyente)
     {

@@ -10,6 +10,7 @@ use App\Support\Contable\Cierre;
 use App\Support\Contable\Contabilizador;
 use App\Support\Contable\ContabilidadElectronica;
 use App\Support\Contable\Diot;
+use App\Support\Contable\Estados;
 use App\Support\Contable\ImportadorCfdi;
 use App\Support\Contable\SaldosIniciales;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ use Illuminate\Validation\Rule;
  */
 class DespachoController extends Controller
 {
-    public const PESTAÑAS = ['cfdi', 'polizas', 'catalogo', 'balanza', 'apertura', 'sat'];
+    public const PESTAÑAS = ['cfdi', 'polizas', 'catalogo', 'balanza', 'reportes', 'apertura', 'sat'];
 
     public static function contribuyente(int $id): Contribuyente
     {
@@ -83,6 +84,7 @@ class DespachoController extends Controller
             'balanza' => ['balanza' => Balanza::del($c, $ejercicio, $periodo), 'cierre' => (new Cierre($c))->poliza($ejercicio)],
             'apertura' => $this->datosApertura($c, $ejercicio),
             'sat' => $this->datosSat($c, $ejercicio, $periodo),
+            'reportes' => self::datosReportes($request, $c, $ejercicio, $periodo),
         };
 
         return view('despacho.show', $datos);
@@ -102,6 +104,31 @@ class DespachoController extends Controller
             'cfdis' => $q->paginate(50)->withQueryString(),
             'afectables' => $c->cuentas()->where('afectable', true)->whereNull('rfc_tercero')->orderBy('codigo')->get(['id', 'codigo', 'nombre']),
         ];
+    }
+
+    public const REPORTES = ['resultados', 'balance', 'auxiliar'];
+
+    /** Estado de resultados, balance general o auxiliar de una cuenta (también para su Excel). */
+    public static function datosReportes(Request $request, Contribuyente $c, int $ejercicio, int $periodo): array
+    {
+        $reporte = in_array($request->input('reporte'), self::REPORTES, true) ? $request->input('reporte') : 'resultados';
+        $estados = new Estados($c);
+        $datos = ['reporte' => $reporte];
+
+        if ($reporte === 'resultados') {
+            $acumulado = ! $request->has('acumulado') || $request->boolean('acumulado');
+            $datos += ['acumulado' => $acumulado, 'resultados' => $estados->resultados($ejercicio, $acumulado ? 1 : min($periodo, 12), $periodo)];
+        } elseif ($reporte === 'balance') {
+            $datos += ['balance' => $estados->balance($ejercicio, $periodo)];
+        } else {
+            $desde = max(1, min((int) $request->input('desde', $periodo), $periodo));
+            $cuenta = $request->filled('cuenta') ? $c->cuentas()->find((int) $request->input('cuenta')) : null;
+            $datos += ['desde' => $desde, 'cuenta' => $cuenta,
+                'cuentas' => $c->cuentas()->orderBy('codigo')->get(['id', 'codigo', 'nombre', 'nivel']),
+                'auxiliar' => $cuenta ? $estados->auxiliar($cuenta, $ejercicio, $desde, $periodo, $request->routeIs('despacho.show') ? 3000 : null) : null];
+        }
+
+        return $datos;
     }
 
     private function datosSat(Contribuyente $c, int $ejercicio, int $periodo): array

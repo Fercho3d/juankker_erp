@@ -8,7 +8,7 @@
     $dinero = fn ($n) => number_format((float) $n, 2);
     $nombresMes = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre', 'cierre del ejercicio'];
     $tituloMes = __($nombresMes[$periodo]).' '.$ejercicio;
-    $tabs = ['cfdi' => __('CFDI'), 'polizas' => __('Pólizas'), 'catalogo' => __('Catálogo'), 'balanza' => __('Balanza'), 'apertura' => __('Saldos y cierre'), 'sat' => __('SAT')];
+    $tabs = ['cfdi' => __('CFDI'), 'polizas' => __('Pólizas'), 'catalogo' => __('Catálogo'), 'balanza' => __('Balanza'), 'reportes' => __('Reportes'), 'apertura' => __('Saldos y cierre'), 'sat' => __('SAT')];
 @endphp
 
 @section('content')
@@ -22,6 +22,9 @@
         @if($pestaña !== 'catalogo')
             <form method="GET" class="flex items-center gap-2">
                 <input type="hidden" name="ver" value="{{ $pestaña }}">
+                @if($pestaña === 'reportes')
+                    @foreach(request()->only(['reporte', 'acumulado', 'cuenta', 'desde']) as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
+                @endif
                 @if($pestaña === 'cfdi')<input type="hidden" name="estado" value="{{ $estado === 'pendiente' ? 'todos' : $estado }}">@endif
                 <label class="text-sm text-gray-500">{{ __('Mes') }}</label>
                 <input type="month" name="mes" value="{{ sprintf('%04d-%02d', $ejercicio, min($periodo, 12)) }}" onchange="this.form.submit()" class="{{ $input }}">
@@ -50,6 +53,7 @@
     @includeWhen($pestaña === 'polizas', 'despacho._polizas')
     @includeWhen($pestaña === 'catalogo', 'despacho._catalogo')
     @includeWhen($pestaña === 'balanza', 'despacho._balanza')
+    @includeWhen($pestaña === 'reportes', 'despacho._reportes')
     @includeWhen($pestaña === 'apertura', 'despacho._apertura')
     @includeWhen($pestaña === 'sat', 'despacho._sat')
 </div>
