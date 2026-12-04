@@ -585,4 +585,6 @@ html.dark .pro-badge { background: rgba(245, 158, 11, .16); color: #fcd34d; }
 @media print {
     .shell-sidebar, .shell-header, .shell-backdrop, .shell-trial, .shell-guestbar { display: none !important; }
     .shell-main { padding-left: 0 !important; }
+    /* dark.css es sólo de pantalla; el papel siempre va en claro */
+    .shell-body { background: #fff !important; color: #111827 !important; }
 }

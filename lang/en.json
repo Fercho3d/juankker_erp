@@ -1598,5 +1598,16 @@
     "Utilidad neta": "Net income",
     "Ver acumulado del año": "View year to date",
     "Ver sólo el mes": "View month only",
-    "hasta :mes": "through :mes"
+    "hasta :mes": "through :mes",
+    ":a a :b": ":a to :b",
+    "Cuentas de mayor, con sus subcuentas sumadas. Saldos en el signo de la naturaleza de la cuenta.": "Control accounts, with their subaccounts added in. Balances carry the sign of the account’s normal balance.",
+    "Imprimir": "Print",
+    "Libro diario": "General journal",
+    "Libro mayor": "General ledger",
+    "No hay pólizas en esos meses.": "There are no journal entries in those months.",
+    "No hay saldos ni movimientos en esos meses.": "There are no balances or activity in those months.",
+    "Se muestran las primeras :n pólizas de :total; el Excel trae todas.": "Showing the first :n of :total journal entries; the Excel file has all of them.",
+    "Totales (:n pólizas)": "Totals (:n journal entries)",
+    "acreedora": "credit",
+    "deudora": "debit"
 }

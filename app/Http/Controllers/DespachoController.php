@@ -106,9 +106,9 @@ class DespachoController extends Controller
         ];
     }
 
-    public const REPORTES = ['resultados', 'balance', 'auxiliar'];
+    public const REPORTES = ['resultados', 'balance', 'auxiliar', 'diario', 'mayor'];
 
-    /** Estado de resultados, balance general o auxiliar de una cuenta (también para su Excel). */
+    /** Estado de resultados, balance general, auxiliar de una cuenta, libro diario o mayor (también para su Excel). */
     public static function datosReportes(Request $request, Contribuyente $c, int $ejercicio, int $periodo): array
     {
         $reporte = in_array($request->input('reporte'), self::REPORTES, true) ? $request->input('reporte') : 'resultados';
@@ -117,15 +117,27 @@ class DespachoController extends Controller
 
         if ($reporte === 'resultados') {
             $acumulado = ! $request->has('acumulado') || $request->boolean('acumulado');
-            $datos += ['acumulado' => $acumulado, 'resultados' => $estados->resultados($ejercicio, $acumulado ? 1 : min($periodo, 12), $periodo)];
-        } elseif ($reporte === 'balance') {
-            $datos += ['balance' => $estados->balance($ejercicio, $periodo)];
+
+            return $datos + ['acumulado' => $acumulado, 'resultados' => $estados->resultados($ejercicio, $acumulado ? 1 : min($periodo, 12), $periodo)];
+        }
+        if ($reporte === 'balance') {
+            return $datos + ['balance' => $estados->balance($ejercicio, $periodo)];
+        }
+
+        // Auxiliar, diario y mayor: de un mes inicial al elegido arriba
+
+        $desde = max(1, min((int) $request->input('desde', $periodo), $periodo));
+        $pantalla = $request->routeIs('despacho.show');
+        $datos['desde'] = $desde;
+        if ($reporte === 'diario') {
+            $datos['diario'] = $estados->diario($ejercicio, $desde, $periodo, $pantalla ? 500 : null);
+        } elseif ($reporte === 'mayor') {
+            $datos['mayor'] = $estados->mayor($ejercicio, $desde, $periodo);
         } else {
-            $desde = max(1, min((int) $request->input('desde', $periodo), $periodo));
             $cuenta = $request->filled('cuenta') ? $c->cuentas()->find((int) $request->input('cuenta')) : null;
-            $datos += ['desde' => $desde, 'cuenta' => $cuenta,
+            $datos += ['cuenta' => $cuenta,
                 'cuentas' => $c->cuentas()->orderBy('codigo')->get(['id', 'codigo', 'nombre', 'nivel']),
-                'auxiliar' => $cuenta ? $estados->auxiliar($cuenta, $ejercicio, $desde, $periodo, $request->routeIs('despacho.show') ? 3000 : null) : null];
+                'auxiliar' => $cuenta ? $estados->auxiliar($cuenta, $ejercicio, $desde, $periodo, $pantalla ? 3000 : null) : null];
         }
 
         return $datos;

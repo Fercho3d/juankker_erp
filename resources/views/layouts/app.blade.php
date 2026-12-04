@@ -77,7 +77,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <link rel="stylesheet" href="{{ $version('css/shell.css') }}">
-    <link rel="stylesheet" href="{{ $version('css/dark.css') }}">
+    <link rel="stylesheet" href="{{ $version('css/dark.css') }}" media="screen">{{-- impresiones siempre en claro --}}
     @stack('styles')
 </head>
 

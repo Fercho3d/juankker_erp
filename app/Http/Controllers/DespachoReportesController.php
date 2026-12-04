@@ -62,6 +62,22 @@ class DespachoReportesController extends Controller
             return self::csv('Auxiliar_'.$d['cuenta']->codigo.'_'.$sufijo, ['Fecha', 'Póliza', 'Cuenta', 'UUID', 'Concepto', 'Cargo', 'Abono', 'Saldo'], $filas);
         }
 
+        if ($d['reporte'] === 'diario') {
+            $filas = $d['diario']['polizas']->flatMap(fn ($p) => $p->movimientos->map(fn ($m) => [
+                $p->fecha->format('Y-m-d'), $p->nombreTipo(), $p->numero, $p->concepto,
+                $m->cuenta?->codigo, $m->cuenta?->nombre, $m->concepto, $m->uuid, $m->cargo, $m->abono,
+            ]))->push(['', '', '', __('Totales (:n pólizas)', ['n' => $d['diario']['total']]), '', '', '', '', $d['diario']['cargos'], $d['diario']['abonos']]);
+
+            return self::csv('Libro_diario_'.$sufijo, ['Fecha', 'Tipo', 'Número', 'Concepto de la póliza', 'Cuenta', 'Nombre', 'Concepto', 'UUID', 'Cargo', 'Abono'], $filas);
+        }
+        if ($d['reporte'] === 'mayor') {
+            $filas = $d['mayor']->flatMap(fn ($cta) => $cta['meses']->map(fn ($r) => [
+                $cta['cuenta']->codigo, $cta['cuenta']->nombre, sprintf('%04d-%02d', $ejercicio, $r['periodo']), $r['inicial'], $r['cargos'], $r['abonos'], $r['final'],
+            ]));
+
+            return self::csv('Libro_mayor_'.$sufijo, ['Cuenta', 'Nombre', 'Mes', 'Saldo inicial', 'Cargos', 'Abonos', 'Saldo final'], $filas);
+        }
+
         $filas = [];
         $estado = $d['resultados'] ?? $d['balance'];
         foreach ($estado['secciones'] as $s) {

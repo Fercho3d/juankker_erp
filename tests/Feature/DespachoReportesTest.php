@@ -11,7 +11,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** Estado de resultados, balance general y auxiliar de cuentas del despacho. */
+/** Estado de resultados, balance general, auxiliar de cuentas, libro diario y mayor del despacho. */
 class DespachoReportesTest extends TestCase
 {
     use DatabaseTransactions;
@@ -97,5 +97,35 @@ class DespachoReportesTest extends TestCase
         if ($ajena) {
             $this->get("/despacho/{$this->c->id}/exportar/reporte?reporte=auxiliar&cuenta=$ajena&mes=2026-11")->assertNotFound();
         }
+    }
+
+    public function test_libro_diario_con_todas_las_polizas_del_rango(): void
+    {
+        $d = (new Estados($this->c))->diario(2026, 10, 11);
+        $this->assertSame($this->c->polizas()->where('ejercicio', 2026)->whereBetween('periodo', [10, 11])->count(), $d['total']);
+        $this->assertGreaterThanOrEqual(4, $d['total']); // apertura, venta de octubre, venta y gasto de noviembre
+        $this->assertSame($d['cargos'], $d['abonos']);
+        $this->assertSame('apertura', $d['polizas']->first()->origen);
+
+        // Sólo noviembre: sin la apertura ni la venta de octubre
+        $this->assertSame($d['total'] - 2, (new Estados($this->c))->diario(2026, 11, 11)['total']);
+
+        $this->get("/despacho/{$this->c->id}?ver=reportes&reporte=diario&mes=2026-11&desde=10")->assertOk()
+            ->assertSee(__('Libro diario'))->assertSee(number_format($d['cargos'], 2));
+        $csv = $this->get("/despacho/{$this->c->id}/exportar/reporte?reporte=diario&mes=2026-11&desde=10")->assertOk()->streamedContent();
+        $this->assertStringContainsString('102-01', $csv);
+    }
+
+    public function test_libro_mayor_mes_por_mes(): void
+    {
+        $bancos = (new Estados($this->c))->mayor(2026, 10, 11)->first(fn ($r) => $r['cuenta']->codigo === '102');
+        $this->assertSame([10, 11], $bancos['meses']->pluck('periodo')->all());
+        $this->assertSame([100000.0, 5800.0, 0.0, 105800.0], [$bancos['meses'][0]['inicial'], $bancos['meses'][0]['cargos'], $bancos['meses'][0]['abonos'], $bancos['meses'][0]['final']]);
+        $this->assertSame([105800.0, 3480.0, 1160.0, 108120.0], [$bancos['meses'][1]['inicial'], $bancos['meses'][1]['cargos'], $bancos['meses'][1]['abonos'], $bancos['meses'][1]['final']]);
+        $this->assertSame([100000.0, 9280.0, 1160.0, 108120.0], [$bancos['inicial'], $bancos['cargos'], $bancos['abonos'], $bancos['final']]);
+
+        $this->get("/despacho/{$this->c->id}?ver=reportes&reporte=mayor&mes=2026-11&desde=10")->assertOk()->assertSee('108,120.00');
+        $csv = $this->get("/despacho/{$this->c->id}/exportar/reporte?reporte=mayor&mes=2026-11&desde=10")->assertOk()->streamedContent();
+        $this->assertStringContainsString('2026-10', $csv);
     }
 }

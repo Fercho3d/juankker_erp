@@ -269,8 +269,10 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
 - Reportes (pestaña `reportes`, `App\Support\Contable\Estados`): estado de
   resultados (acumulado o del mes; sin la póliza de cierre), balance general
   (mayores de la `Balanza`; lo que quede en cuentas 4–7 entra como resultado del
-  ejercicio dentro del capital) y auxiliar de una cuenta con sus subcuentas y
-  saldo corrido. Agrupa por el primer dígito del código agrupador; las llaves
+  ejercicio dentro del capital), auxiliar de una cuenta con sus subcuentas y
+  saldo corrido, libro diario y libro mayor (mes por mes, de la `Balanza`). Se
+  imprimen con `window.print()`: lo que no va en papel lleva `print:hidden` y
+  `dark.css` es `media="screen"` para que el papel salga en claro. Agrupa por el primer dígito del código agrupador; las llaves
   `'4'`, `'5'`… se vuelven enteras en PHP, compáralas con `(string)`. Excel en
   `despacho.exportar.reporte` (CSV, sin el tope de 3,000 de la pantalla).
 - Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`),

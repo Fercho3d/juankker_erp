@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
  * Estados financieros y auxiliares de un contribuyente. Las cuentas se agrupan
  * por el primer dígito del código agrupador (o del código si no tiene):
  * 1 activo, 2 pasivo, 3 capital, 4 ingresos, 5 costos, 6 gastos, 7 resultado
- * integral de financiamiento y otros.
+ * integral de financiamiento y otros. También el libro diario y el mayor.
  */
 class Estados
 {
@@ -111,6 +111,50 @@ class Estados
         $abonos = round($movimientos->sum('abono'), 2);
 
         return compact('inicial', 'movimientos', 'cargos', 'abonos') + ['final' => round($inicial + $signo * ($cargos - $abonos), 2)];
+    }
+
+    /**
+     * Libro diario: las pólizas de los periodos desde..hasta en orden de fecha,
+     * con sus movimientos. Los totales son de todo el rango aunque haya tope.
+     *
+     * @return array{polizas: Collection, total: int, cargos: float, abonos: float}
+     */
+    public function diario(int $ejercicio, int $desde, int $hasta, ?int $tope = null): array
+    {
+        $polizas = $this->c->polizas()->where('ejercicio', $ejercicio)->whereBetween('periodo', [$desde, $hasta]);
+        $sumas = DB::table('poliza_movimientos as m')->join('polizas as p', 'p.id', '=', 'm.poliza_id')
+            ->where('p.contribuyente_id', $this->c->id)->where('p.ejercicio', $ejercicio)->whereBetween('p.periodo', [$desde, $hasta])
+            ->selectRaw('COALESCE(SUM(m.cargo), 0) cargos, COALESCE(SUM(m.abono), 0) abonos')->first();
+
+        return [
+            'total' => (clone $polizas)->count(),
+            'polizas' => $polizas->orderBy('fecha')->orderBy('periodo')->orderBy('tipo')->orderBy('numero')
+                ->with(['movimientos' => fn ($q) => $q->orderBy('orden'), 'movimientos.cuenta'])
+                ->when($tope, fn ($q) => $q->limit($tope))->get(),
+            'cargos' => round((float) $sumas->cargos, 2), 'abonos' => round((float) $sumas->abonos, 2),
+        ];
+    }
+
+    /**
+     * Libro mayor: cada cuenta de mayor con su saldo inicial, cargos, abonos y
+     * saldo final mes por mes (de la balanza), en el signo de su naturaleza.
+     *
+     * @return Collection<int, array{cuenta: CuentaContable, meses: Collection, inicial: float, cargos: float, abonos: float, final: float}>
+     */
+    public function mayor(int $ejercicio, int $desde, int $hasta): Collection
+    {
+        $meses = [];
+        for ($p = $desde; $p <= $hasta; $p++) {
+            $meses[$p] = Balanza::del($this->c, $ejercicio, $p)->filter(fn ($r) => $r->cuenta->padre_id === null)->keyBy(fn ($r) => $r->cuenta->id);
+        }
+
+        return collect($meses)->flatMap(fn ($m) => $m->map(fn ($r) => $r->cuenta))->unique('id')->sortBy('codigo')->values()
+            ->map(function (CuentaContable $cuenta) use ($meses) {
+                $filas = collect($meses)->map(fn ($m, $p) => ($r = $m->get($cuenta->id)) ? ['periodo' => $p] + (array) $r : null)->filter()->values();
+
+                return ['cuenta' => $cuenta, 'meses' => $filas, 'inicial' => $filas->first()['inicial'],
+                    'cargos' => round($filas->sum('cargos'), 2), 'abonos' => round($filas->sum('abonos'), 2), 'final' => $filas->last()['final']];
+            });
     }
 
     /** @return array<int, int> la cuenta y todas sus subcuentas */

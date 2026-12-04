@@ -13,14 +13,14 @@
 
 @section('content')
 <div class="w-full px-4 sm:px-6 py-6">
-    <a href="{{ route('despacho.index') }}" class="text-sm text-indigo-600 hover:underline">← {{ __('Despacho contable') }}</a>
+    <a href="{{ route('despacho.index') }}" class="text-sm text-indigo-600 hover:underline print:hidden">← {{ __('Despacho contable') }}</a>
     <div class="flex flex-wrap items-end justify-between gap-4 mt-2 mb-4">
         <div>
             <h1 class="text-2xl font-bold text-gray-900">{{ $c->razon_social }}</h1>
             <p class="text-sm text-gray-500">{{ $c->rfc }}@if($c->regimen_fiscal) · {{ __('Régimen') }} {{ $c->regimen_fiscal }}@endif</p>
         </div>
         @if($pestaña !== 'catalogo')
-            <form method="GET" class="flex items-center gap-2">
+            <form method="GET" class="flex items-center gap-2 print:hidden">
                 <input type="hidden" name="ver" value="{{ $pestaña }}">
                 @if($pestaña === 'reportes')
                     @foreach(request()->only(['reporte', 'acumulado', 'cuenta', 'desde']) as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
@@ -32,7 +32,7 @@
         @endif
     </div>
 
-    <nav class="flex gap-1 border-b border-gray-200 mb-5 overflow-x-auto">
+    <nav class="flex gap-1 border-b border-gray-200 mb-5 overflow-x-auto print:hidden">
         @foreach($tabs as $clave => $etiqueta)
             <a href="{{ route('despacho.show', [$c->id, 'ver' => $clave, 'mes' => $mes]) }}"
                class="px-4 py-2 text-sm font-semibold border-b-2 -mb-px whitespace-nowrap {{ $pestaña === $clave ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-800' }}">
