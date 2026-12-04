@@ -254,6 +254,11 @@ class DespachoContableTest extends TestCase
         $this->assertSame('Otros gastos (renombrada)', $c->cuentas()->where('codigo', '601-84')->value('nombre'));
     }
 
+    public function test_un_despacho_sin_crm_empieza_en_sus_clientes(): void
+    {
+        $this->assertSame(route('despacho.index'), $this->user->inicio());
+    }
+
     public function test_sin_el_modulo_en_el_plan_no_entra(): void
     {
         $org = Organization::create(['name' => 'Sin despacho '.uniqid(), 'plan' => 'profesional', 'subscription_status' => 'active']);
