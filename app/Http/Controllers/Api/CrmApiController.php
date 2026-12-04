@@ -8,6 +8,7 @@ use App\Models\CrmActivity;
 use App\Models\CrmBorrador;
 use App\Models\CrmStage;
 use App\Models\Lead;
+use App\Support\EnvioDeCorreos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -164,6 +165,10 @@ class CrmApiController extends Controller
             'leads.*.valor_estimado' => 'nullable|numeric|min:0',
             'leads.*.valor_mensual' => 'nullable|numeric|min:0',
             'leads.*.notas' => 'nullable|string',
+            'leads.*.municipio' => 'nullable|string|max:100',
+            'leads.*.giro' => 'nullable|string|max:255',
+            'leads.*.sector' => 'nullable|string|max:100',
+            'leads.*.sitio_web' => 'nullable|string|max:255',
             'stage_id' => ['nullable', 'integer', Rule::exists('crm_stages', 'id')->where('organization_id', $request->user()->organization_id)],
         ]);
 
@@ -203,6 +208,10 @@ class CrmApiController extends Controller
                     'valor_mensual' => $fila['valor_mensual'] ?? 0,
                     'probabilidad' => 10,
                     'notas' => $fila['notas'] ?? null,
+                    'municipio' => $fila['municipio'] ?? null,
+                    'giro' => $fila['giro'] ?? null,
+                    'sector' => $fila['sector'] ?? null,
+                    'sitio_web' => $fila['sitio_web'] ?? null,
                 ]);
 
                 $creados[] = ['id' => $lead->id, 'empresa' => $lead->empresa];
@@ -252,6 +261,31 @@ class CrmApiController extends Controller
         ]);
 
         return response()->json(['borrador_id' => $borrador->id], 201);
+    }
+
+    /**
+     * Manda un borrador de la bandeja al prospecto desde el buzón de la empresa
+     * (igual que el botón "Enviar" de /crm/correos) y lo deja en su bitácora.
+     */
+    public function enviarBorrador(Request $request, int $borrador): JsonResponse
+    {
+        $modelo = CrmBorrador::where('organization_id', $this->orgId($request))->whereNull('enviado_at')->findOrFail($borrador);
+        $lead = $modelo->lead;
+        abort_unless($lead?->visiblePara($request->user()), 404);
+        abort_unless($lead->email, 422, 'El prospecto no tiene correo.');
+        abort_unless(EnvioDeCorreos::cupoDelDia($modelo->organization_id), 429, 'Ya se mandaron los correos de hoy. Mañana hay más.');
+
+        if (! EnvioDeCorreos::mandar($modelo, strtolower($lead->email), true, $request->user())) {
+            abort(502, 'No se pudo enviar el correo. Intenta en un momento.');
+        }
+        EnvioDeCorreos::registrarEnviado($modelo, $request->user());
+
+        return response()->json([
+            'enviado' => true,
+            'para' => $lead->email,
+            'desde' => EnvioDeCorreos::remitente($request->user()),
+            'lead_id' => $lead->id,
+        ]);
     }
 
     /**

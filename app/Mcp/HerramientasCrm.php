@@ -18,7 +18,8 @@ use Throwable;
  * existe, con el usuario del token: el alcance por organización, lo que el
  * perfil puede ver y las validaciones son los mismos que en la API.
  *
- * Ninguna manda correos: eso sólo lo hacen los envíos programados.
+ * La única que manda correos es enviar_borrador, y sólo el borrador que se le
+ * indica; los demás envíos los hacen las campañas programadas.
  */
 class HerramientasCrm
 {
@@ -31,7 +32,7 @@ class HerramientasCrm
                 'name' => $nombre,
                 'description' => $d['descripcion'],
                 'inputSchema' => ['type' => 'object', 'properties' => (object) $d['campos'], 'required' => $d['requeridos'] ?? []],
-                'annotations' => ['readOnlyHint' => ! $d['escribe'], 'destructiveHint' => false, 'openWorldHint' => false],
+                'annotations' => ['readOnlyHint' => ! $d['escribe'], 'destructiveHint' => false, 'openWorldHint' => $d['externo'] ?? false],
             ])->values()->all();
     }
 
@@ -205,6 +206,37 @@ class HerramientasCrm
                 'campos' => $id + ['asunto' => ['type' => 'string'], 'cuerpo' => ['type' => 'string']],
                 'requeridos' => ['id', 'asunto', 'cuerpo'],
                 'accion' => fn ($a) => self::api($api, 'borrador', self::args($a, ['asunto' => 'asunto', 'cuerpo' => 'cuerpo']), (int) $a['id'], 'POST'),
+            ],
+            'crear_prospecto' => [
+                'descripcion' => 'Da de alta un prospecto nuevo en la primera etapa del embudo. Si ya existe uno con la misma empresa, teléfono o correo, no lo duplica y devuelve el que ya estaba.',
+                'escribe' => true,
+                'campos' => [
+                    'empresa' => ['type' => 'string', 'description' => 'Nombre del negocio'],
+                    'nombre' => ['type' => 'string', 'description' => 'Persona de contacto (si no se sabe, se usa la empresa)'],
+                    'telefono' => ['type' => 'string'],
+                    'email' => ['type' => 'string'],
+                    'municipio' => ['type' => 'string', 'description' => 'Ciudad, p. ej. "Aguascalientes"'],
+                    'giro' => ['type' => 'string', 'description' => 'A qué se dedica, p. ej. "Despacho contable"'],
+                    'sector' => ['type' => 'string'],
+                    'sitio_web' => ['type' => 'string'],
+                    'origen' => ['type' => 'string', 'description' => 'De dónde salió, p. ej. "Google Maps" (prospeccion por omisión)'],
+                    'notas' => ['type' => 'string'],
+                ],
+                'requeridos' => ['empresa'],
+                'accion' => function ($a) use ($api) {
+                    $r = self::api($api, 'importar', ['leads' => [self::args($a, array_combine($c = ['empresa', 'nombre', 'telefono', 'email', 'municipio', 'giro', 'sector', 'sitio_web', 'origen', 'notas'], $c))]], null, 'POST');
+
+                    return $r['creados']
+                        ? ['creado' => true, 'id' => $r['leads'][0]['id'], 'empresa' => $r['leads'][0]['empresa']]
+                        : ['creado' => false, 'ya_existia' => $r['duplicados'][0]];
+                },
+            ],
+            'enviar_borrador' => [
+                'descripcion' => 'ENVÍA DE VERDAD al prospecto un borrador de /crm/correos, desde el buzón de la empresa, y lo anota en su bitácora. Confirma con el usuario el destinatario y el texto antes de usarla. Respeta el cupo diario de envíos.',
+                'escribe' => true, 'externo' => true,
+                'campos' => ['borrador_id' => ['type' => 'integer', 'description' => 'ID que devolvió dejar_borrador']],
+                'requeridos' => ['borrador_id'],
+                'accion' => fn ($a) => self::api($api, 'enviarBorrador', [], (int) $a['borrador_id'], 'POST'),
             ],
             'preparar_muestra_web' => [
                 'descripcion' => 'Arma la página web de muestra para un prospecto que la pidió y devuelve el enlace. Queda pública (sin indexar): úsala sólo si el prospecto la pidió.',

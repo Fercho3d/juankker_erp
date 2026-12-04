@@ -47,6 +47,7 @@ Route::middleware(['auth:sanctum', 'acceso:crm'])->prefix('crm')->name('api.crm.
         Route::post('leads/{lead}/mover', [$crm, 'mover'])->whereNumber('lead')->name('leads.mover');
         Route::put('borradores/{borrador}', [$crm, 'actualizarBorrador'])->whereNumber('borrador')->name('borradores.update');
         Route::post('leads/{lead}/borradores', [$crm, 'borrador'])->whereNumber('lead')->name('leads.borrador');
+        Route::post('borradores/{borrador}/enviar', [$crm, 'enviarBorrador'])->whereNumber('borrador')->name('borradores.enviar');
         Route::post('leads/{lead}/actividades', [$crm, 'actividad'])->whereNumber('lead')->name('leads.actividad');
         Route::post('leads/{lead}/muestra-web', [$prospeccion, 'muestraWeb'])->whereNumber('lead')->name('leads.muestra-web');
     });

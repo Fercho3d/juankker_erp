@@ -162,6 +162,56 @@ class CrmMcpTest extends TestCase
         File::delete($archivo);
     }
 
+    public function test_crea_un_prospecto_sin_duplicarlo(): void
+    {
+        $token = $this->token();
+        $datos = ['empresa' => 'DESPACHO CONTABLE PRUEBA MCP', 'telefono' => '4490000001', 'municipio' => 'Aguascalientes',
+            'giro' => 'Despacho contable', 'sector' => 'Servicios profesionales', 'origen' => 'Google Maps'];
+
+        $primero = json_decode($this->herramienta($token, 'crear_prospecto', $datos)['content'][0]['text'], true);
+        $this->assertTrue($primero['creado']);
+        $lead = Lead::findOrFail($primero['id']);
+        $this->assertSame('Aguascalientes', $lead->municipio);
+        $this->assertSame('Despacho contable', $lead->giro);
+        $this->assertSame('DESPACHO CONTABLE PRUEBA MCP', $lead->nombre);
+
+        $segundo = json_decode($this->herramienta($token, 'crear_prospecto', $datos)['content'][0]['text'], true);
+        $this->assertFalse($segundo['creado']);
+        $this->assertSame($lead->id, $segundo['ya_existia']['lead_id']);
+    }
+
+    public function test_envia_un_borrador_y_lo_anota_en_la_bitacora(): void
+    {
+        config(['services.crm_envio.remitente' => 'contacto@empresa.test', 'mail.mailers.prospeccion' => ['transport' => 'array', 'password' => 'secreta']]);
+        $lead = $this->lead();
+        $borrador = CrmBorrador::create(['organization_id' => $lead->organization_id, 'lead_id' => $lead->id,
+            'user_id' => $this->user->id, 'asunto' => 'Hola', 'cuerpo' => 'Te escribo para...']);
+
+        $tools = collect($this->mcp($this->token(), 'tools/list')->json('result.tools'))->keyBy('name');
+        $this->assertTrue($tools['enviar_borrador']['annotations']['openWorldHint']);
+
+        $resultado = $this->herramienta($this->token(), 'enviar_borrador', ['borrador_id' => $borrador->id]);
+        $this->assertFalse($resultado['isError'], $resultado['content'][0]['text']);
+        $this->assertNotNull($borrador->fresh()->enviado_at);
+        $enviado = \Illuminate\Support\Facades\Mail::mailer('prospeccion')->getSymfonyTransport()->messages()->first()->getOriginalMessage();
+        $this->assertSame('ferreteriamcp@hotmail.com', $enviado->getTo()[0]->getAddress());
+        $this->assertTrue(CrmActivity::where('lead_id', $lead->id)->where('tipo', 'email')->exists());
+
+        // Ya enviado, no sale otra vez.
+        $this->assertTrue($this->herramienta($this->token(), 'enviar_borrador', ['borrador_id' => $borrador->id])['isError']);
+    }
+
+    public function test_no_envia_borradores_de_otra_empresa(): void
+    {
+        $otra = Organization::create(['name' => 'Otra MCP '.uniqid()]);
+        $lead = $this->lead(['organization_id' => $otra->id]);
+        $borrador = CrmBorrador::create(['organization_id' => $otra->id, 'lead_id' => $lead->id,
+            'user_id' => $this->user->id, 'asunto' => 'Hola', 'cuerpo' => 'x']);
+
+        $this->assertTrue($this->herramienta($this->token(), 'enviar_borrador', ['borrador_id' => $borrador->id])['isError']);
+        $this->assertNull($borrador->fresh()->enviado_at);
+    }
+
     public function test_herramienta_desconocida_es_error_del_protocolo(): void
     {
         $this->mcp($this->token(), 'tools/call', ['name' => 'enviar_correo', 'arguments' => []])
