@@ -24,7 +24,7 @@ use Illuminate\Validation\Rule;
  */
 class DespachoController extends Controller
 {
-    public const PESTAÑAS = ['cfdi', 'polizas', 'catalogo', 'balanza', 'reportes', 'bancos', 'apertura', 'sat'];
+    public const PESTAÑAS = ['cfdi', 'polizas', 'catalogo', 'balanza', 'reportes', 'bancos', 'impuestos', 'apertura', 'sat'];
 
     public static function contribuyente(int $id): Contribuyente
     {
@@ -86,6 +86,7 @@ class DespachoController extends Controller
             'sat' => $this->datosSat($c, $ejercicio, $periodo),
             'reportes' => self::datosReportes($request, $c, $ejercicio, $periodo),
             'bancos' => DespachoBancosController::datos($request, $c, $ejercicio, $periodo),
+            'impuestos' => DespachoImpuestosController::datos($c, $ejercicio, $periodo),
         };
 
         return view('despacho.show', $datos);

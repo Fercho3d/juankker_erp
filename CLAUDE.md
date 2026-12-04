@@ -284,9 +284,16 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   liga del lado contable en `poliza_movimientos.movimiento_bancario_id` (varios
   movimientos pueden explicar un renglón). Apertura, cierre y traspaso no cuentan
   como dinero del banco. Se concilia desde el mes del primer estado de cuenta.
+- Papel de trabajo de ISR e IVA (pestaña `impuestos`, `PapelTrabajo`): sale de los
+  CFDI contabilizados (mes = periodo de su póliza), no de las pólizas manuales.
+  Flujo para IVA y personas físicas; devengado para PM 601. Datos que no vienen
+  en los CFDI (coeficiente, pérdidas, saldo a favor de IVA inicial, deducción
+  ciega) en `contribuyentes.parametros_fiscales` por ejercicio. Tarifas del art.
+  96 en `App\Services\DeclaracionSat::TARIFAS`: agrega la de cada año que el SAT
+  la actualice (Anexo 8 de la RMF).
 - Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`),
   `DespachoSaldosCierreTest.php`, `DespachoSatTest.php`, `DespachoDescargaSatTest.php`
-  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php` y `DespachoConciliacionTest.php`.
+  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php` y `DespachoImpuestosTest.php`.
 
 ### Equipo y perfiles
 

@@ -273,6 +273,9 @@ Route::middleware('auth')->group(function () {
             Route::post('{contribuyente}/bancos/{bancario}/registrar', [$b, 'registrar'])->whereNumber(['contribuyente', 'bancario'])->name('bancos.registrar');
             Route::delete('{contribuyente}/bancos/{bancario}/liga', [$b, 'desvincular'])->whereNumber(['contribuyente', 'bancario'])->name('bancos.desvincular');
             Route::delete('{contribuyente}/bancos/{bancario}', [$b, 'borrar'])->whereNumber(['contribuyente', 'bancario'])->name('bancos.destroy');
+            $i = App\Http\Controllers\DespachoImpuestosController::class;
+            Route::post('{contribuyente}/impuestos', [$i, 'parametros'])->whereNumber('contribuyente')->name('impuestos.parametros');
+            Route::get('{contribuyente}/impuestos/exportar', [$i, 'csv'])->whereNumber('contribuyente')->name('impuestos.exportar');
             $s = App\Http\Controllers\DespachoSatController::class;
             Route::get('{contribuyente}/sat/catalogo', [$s, 'catalogo'])->whereNumber('contribuyente')->name('sat.catalogo');
             Route::get('{contribuyente}/sat/balanza', [$s, 'balanza'])->whereNumber('contribuyente')->name('sat.balanza');

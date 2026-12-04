@@ -11,9 +11,9 @@ class Contribuyente extends Model
 {
     protected $table = 'contribuyentes';
 
-    protected $fillable = ['organization_id', 'rfc', 'razon_social', 'regimen_fiscal', 'activo'];
+    protected $fillable = ['organization_id', 'rfc', 'razon_social', 'regimen_fiscal', 'parametros_fiscales', 'activo'];
 
-    protected $casts = ['activo' => 'boolean'];
+    protected $casts = ['activo' => 'boolean', 'parametros_fiscales' => 'array'];
 
     public function scopeDeOrganizacion(Builder $q, int $orgId): Builder
     {

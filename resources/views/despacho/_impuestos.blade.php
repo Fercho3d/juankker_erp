@@ -1,0 +1,150 @@
+{{-- Papel de trabajo de ISR (pago provisional) e IVA (pago definitivo) del mes elegido arriba, con los CFDI contabilizados. --}}
+@php
+    $mesImp = min($periodo, 12);
+    $tituloImp = __($nombresMes[$mesImp]).' '.$ejercicio;
+    $pesos = fn ($n) => $n === null ? '—' : '$'.number_format((float) $n);
+    $i = $hoja['isr'];
+    $v = $hoja['iva'];
+@endphp
+
+<div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+    <div>
+        <h2 class="font-semibold text-gray-900">{{ __('Papel de trabajo de :mes', ['mes' => $tituloImp]) }}</h2>
+        <p class="text-xs text-gray-500 max-w-2xl">{{ __('Con los CFDI contabilizados, en pesos. Ingresos y gastos cobrados y pagados en el mes (las personas morales del régimen general acumulan lo facturado). Compáralo con el prellenado del SAT antes de presentar.') }}</p>
+    </div>
+    <div class="flex gap-2 print:hidden">
+        <button type="button" onclick="window.print()" class="{{ $boton }} bg-white border border-gray-200 text-gray-700 hover:border-gray-400">{{ __('Imprimir') }}</button>
+        <a href="{{ route('despacho.impuestos.exportar', [$c->id, 'mes' => sprintf('%04d-%02d', $ejercicio, $mesImp)]) }}" class="{{ $boton }} bg-white border border-gray-200 text-gray-700 hover:border-gray-400">{{ __('Excel') }}</a>
+    </div>
+</div>
+
+@foreach($avisosImpuestos as $aviso)
+    <div class="mb-2 px-3 py-2 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg">{{ $aviso }}</div>
+@endforeach
+
+<div class="grid lg:grid-cols-3 gap-4 mt-3 mb-6">
+    {{-- ISR --}}
+    <div class="bg-white border border-gray-200 rounded-xl p-4 self-start">
+        <h3 class="font-semibold text-gray-900">{{ __('ISR, pago provisional') }}</h3>
+        <p class="text-xs text-gray-500 mb-3">{{ $regimenIsr ? $regimenIsr.' '.__(\App\Support\Contable\PapelTrabajo::REGIMENES[$regimenIsr]) : __('Sin régimen para calcular') }}</p>
+        @if($i['tipo'] === null)
+            <p class="text-sm text-gray-500">{{ __('Elige el régimen del contribuyente en sus datos fiscales.') }}</p>
+        @else
+            @php
+                $renglones = match ($i['tipo']) {
+                    '601' => [[__('Ingresos nominales de enero a la fecha'), $i['ingresos']]] + ($i['a_cargo'] === null ? [] : [
+                        1 => [__('× Coeficiente de utilidad (:c)', ['c' => $i['coeficiente']]), $i['utilidad']],
+                        [__('− Pérdidas fiscales por amortizar'), $i['perdidas']], [__('= Base'), $i['base']], [__('ISR causado (30%)'), $i['causado']],
+                        [__('− Pagos provisionales anteriores'), $i['pagos_anteriores']], [__('− ISR retenido'), $i['retenido']]]),
+                    '612' => [[__('Ingresos cobrados de enero a la fecha'), $i['ingresos']], [__('− Deducciones pagadas de enero a la fecha'), $i['deducciones']],
+                        [__('− Pérdidas fiscales por amortizar'), $i['perdidas']], [__('= Base gravable'), $i['base']],
+                        [__('ISR según tarifa acumulada a :n meses', ['n' => $hoja['mes']]), $i['causado']],
+                        [__('− Pagos provisionales anteriores'), $i['pagos_anteriores']], [__('− ISR retenido de enero a la fecha'), $i['retenido']]],
+                    '626' => [[__('Ingresos cobrados del mes'), $i['ingresos']], [__('Tasa'), $i['tasa'] === null ? null : $i['tasa'].'%'],
+                        [__('ISR del mes'), $i['causado']], [__('− ISR retenido por personas morales'), $i['retenido']]],
+                    '606' => [[__('Ingresos cobrados del mes'), $i['ingresos']], [$i['ciega'] ? __('− Deducción ciega (35%)') : __('− Gastos pagados del mes'), $i['deducciones']],
+                        [__('= Base'), $i['base']], [__('ISR según tarifa mensual'), $i['causado']], [__('− ISR retenido'), $i['retenido']]],
+                };
+            @endphp
+            <table class="w-full text-sm">
+                @foreach($renglones as [$etiqueta, $valor])
+                    <tr><td class="py-1 text-gray-700">{{ $etiqueta }}</td><td class="py-1 pl-3 text-right whitespace-nowrap">{{ is_string($valor) ? $valor : $pesos($valor) }}</td></tr>
+                @endforeach
+                <tr class="border-t-2 border-gray-300 font-bold"><td class="py-2">{{ __('ISR a cargo') }}</td><td class="py-2 pl-3 text-right">{{ $pesos($i['a_cargo']) }}</td></tr>
+            </table>
+        @endif
+    </div>
+
+    {{-- IVA --}}
+    <div class="bg-white border border-gray-200 rounded-xl p-4 self-start">
+        <h3 class="font-semibold text-gray-900 mb-3">{{ __('IVA del mes') }}</h3>
+        <table class="w-full text-sm">
+            <tr><td class="py-1 text-gray-700">{{ __('Actos cobrados al 16%') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['actos16']) }}</td></tr>
+            @if($v['actos8'])<tr><td class="py-1 text-gray-700">{{ __('Actos cobrados al 8%') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['actos8']) }}</td></tr>@endif
+            <tr><td class="py-1 text-gray-700">{{ __('Actos cobrados al 0%') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['actos0']) }}</td></tr>
+            <tr><td class="py-1 text-gray-700">{{ __('Actos exentos') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['actos_exentos']) }}</td></tr>
+            <tr class="border-t border-gray-100"><td class="py-1 text-gray-700">{{ __('IVA cobrado') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['cobrado']) }}</td></tr>
+            <tr><td class="py-1 text-gray-700">{{ __('− IVA que le retuvieron') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['retenido']) }}</td></tr>
+            <tr><td class="py-1 text-gray-700">{{ __('− IVA acreditable pagado') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['acreditable']) }}</td></tr>
+            <tr><td class="py-1 text-gray-700">{{ __('− Saldo a favor de meses anteriores') }} <span class="text-xs text-gray-400">({{ $pesos($v['saldo_anterior']) }})</span></td><td class="py-1 pl-3 text-right">{{ $pesos($v['acredita_saldo']) }}</td></tr>
+            <tr class="border-t-2 border-gray-300 font-bold">
+                <td class="py-2">{{ $v['a_favor'] ? __('IVA a favor') : __('IVA a cargo') }}</td><td class="py-2 pl-3 text-right">{{ $pesos($v['a_favor'] ?: $v['a_cargo']) }}</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="space-y-4">
+        {{-- Retenciones a enterar --}}
+        <div class="bg-white border border-gray-200 rounded-xl p-4">
+            <h3 class="font-semibold text-gray-900">{{ __('Retenciones a enterar') }}</h3>
+            <p class="text-xs text-gray-500 mb-2">{{ __('Lo que el contribuyente retuvo al pagar honorarios, arrendamiento o fletes.') }}</p>
+            <table class="w-full text-sm">
+                <tr><td class="py-1 text-gray-700">{{ __('ISR retenido') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($hoja['retenciones']['isr']) }}</td></tr>
+                <tr><td class="py-1 text-gray-700">{{ __('IVA retenido') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($hoja['retenciones']['iva']) }}</td></tr>
+            </table>
+        </div>
+
+        {{-- Datos fiscales --}}
+        <form method="POST" action="{{ route('despacho.impuestos.parametros', $c->id) }}" class="bg-white border border-gray-200 rounded-xl p-4 space-y-2 print:hidden">@csrf
+            <input type="hidden" name="ejercicio" value="{{ $ejercicio }}">
+            <h3 class="font-semibold text-gray-900">{{ __('Datos fiscales de :a', ['a' => $ejercicio]) }}</h3>
+            <label class="block text-xs text-gray-600">{{ __('Régimen') }}
+                <select name="regimen_fiscal" class="{{ $input }} block w-full mt-0.5">
+                    <option value="">{{ __('Otro') }}</option>
+                    @foreach(\App\Support\Contable\PapelTrabajo::REGIMENES as $clave => $nombre)
+                        <option value="{{ $clave }}" @selected($c->regimen_fiscal === $clave)>{{ $clave }} {{ __($nombre) }}</option>
+                    @endforeach
+                    @if($c->regimen_fiscal && ! isset(\App\Support\Contable\PapelTrabajo::REGIMENES[$c->regimen_fiscal]))<option value="{{ $c->regimen_fiscal }}" selected>{{ $c->regimen_fiscal }}</option>@endif
+                </select>
+            </label>
+            @if(strlen($c->rfc) === 12)
+                <label class="block text-xs text-gray-600">{{ __('Coeficiente de utilidad') }}
+                    <input type="number" name="coeficiente" step="0.0001" min="0" max="1" value="{{ $parametros['coeficiente'] }}" class="{{ $input }} block w-full mt-0.5" placeholder="0.0000">
+                </label>
+            @endif
+            <label class="block text-xs text-gray-600">{{ __('Pérdidas fiscales por amortizar') }}
+                <input type="number" name="perdidas" step="1" min="0" value="{{ $parametros['perdidas'] ?: '' }}" class="{{ $input }} block w-full mt-0.5" placeholder="0">
+            </label>
+            <label class="block text-xs text-gray-600">{{ __('Saldo a favor de IVA al 1 de enero') }}
+                <input type="number" name="saldo_iva" step="1" min="0" value="{{ $parametros['saldo_iva'] ?: '' }}" class="{{ $input }} block w-full mt-0.5" placeholder="0">
+            </label>
+            @if($c->regimen_fiscal === '606')
+                <label class="flex items-center gap-2 text-xs text-gray-600"><input type="checkbox" name="deduccion_ciega" value="1" @checked($parametros['deduccion_ciega'])> {{ __('Deducción ciega del 35%') }}</label>
+            @else
+                <input type="hidden" name="deduccion_ciega" value="{{ $parametros['deduccion_ciega'] ? 1 : 0 }}">
+            @endif
+            <button class="{{ $boton }} bg-indigo-600 text-white hover:bg-indigo-700">{{ __('Guardar') }}</button>
+        </form>
+    </div>
+</div>
+
+{{-- El año, mes por mes --}}
+<h3 class="font-semibold text-gray-900 mb-2">{{ __('Ejercicio :a, de enero a :mes', ['a' => $ejercicio, 'mes' => __($nombresMes[$mesImp])]) }}</h3>
+<div class="bg-white border border-gray-200 rounded-xl overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+            <tr>
+                <th class="text-left px-3 py-2">{{ __('Mes') }}</th><th class="text-right px-3 py-2">{{ __('Ingresos para ISR') }}</th>
+                <th class="text-right px-3 py-2">{{ __('Base') }}</th><th class="text-right px-3 py-2">{{ __('ISR a cargo') }}</th>
+                <th class="text-right px-3 py-2">{{ __('IVA cobrado') }}</th><th class="text-right px-3 py-2">{{ __('IVA acreditable') }}</th>
+                <th class="text-right px-3 py-2">{{ __('IVA a cargo') }}</th><th class="text-right px-3 py-2">{{ __('IVA a favor') }}</th>
+                <th class="text-right px-3 py-2">{{ __('Retenciones') }}</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+            @foreach($hojas as $h)
+                <tr class="{{ $h['mes'] === $mesImp ? 'font-semibold' : '' }}">
+                    <td class="px-3 py-1.5"><a href="{{ route('despacho.show', [$c->id, 'ver' => 'impuestos', 'mes' => sprintf('%04d-%02d', $ejercicio, $h['mes'])]) }}" class="text-indigo-600 hover:underline">{{ __($nombresMes[$h['mes']]) }}</a></td>
+                    <td class="px-3 py-1.5 text-right">{{ $pesos($h['isr']['ingresos'] ?? null) }}</td>
+                    <td class="px-3 py-1.5 text-right">{{ $pesos($h['isr']['base'] ?? null) }}</td>
+                    <td class="px-3 py-1.5 text-right">{{ $pesos($h['isr']['a_cargo']) }}</td>
+                    <td class="px-3 py-1.5 text-right">{{ $pesos($h['iva']['cobrado']) }}</td>
+                    <td class="px-3 py-1.5 text-right">{{ $pesos($h['iva']['acreditable']) }}</td>
+                    <td class="px-3 py-1.5 text-right">{{ $pesos($h['iva']['a_cargo']) }}</td>
+                    <td class="px-3 py-1.5 text-right">{{ $h['iva']['a_favor'] ? $pesos($h['iva']['a_favor']) : '' }}</td>
+                    <td class="px-3 py-1.5 text-right">{{ $pesos($h['retenciones']['isr'] + $h['retenciones']['iva']) }}</td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+</div>
