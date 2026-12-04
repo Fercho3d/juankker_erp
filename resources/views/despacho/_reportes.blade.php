@@ -1,13 +1,13 @@
 {{-- Estado de resultados, balance general, auxiliar de cuentas, libro diario y mayor, al mes elegido arriba. Se imprimen con el botón (el menú y los controles se ocultan). --}}
 @php
-    $sub = ['resultados' => __('Estado de resultados'), 'balance' => __('Balance general'), 'auxiliar' => __('Auxiliar de cuentas'), 'diario' => __('Libro diario'), 'mayor' => __('Libro mayor')];
+    $sub = ['resultados' => __('Estado de resultados'), 'balance' => __('Balance general'), 'auxiliar' => __('Auxiliar de cuentas'), 'diario' => __('Libro diario'), 'mayor' => __('Libro mayor'), 'cartera' => __('Cartera')];
     $rango = isset($desde) && $desde < $periodo ? __(':a a :b', ['a' => __($nombresMes[$desde]), 'b' => $tituloMes]) : $tituloMes;
     $base = ['ver' => 'reportes', 'mes' => $mes];
-    $excel = array_merge(request()->only(['reporte', 'acumulado', 'cuenta', 'desde']), ['mes' => $mes]);
+    $excel = array_merge(request()->only(['reporte', 'acumulado', 'cuenta', 'desde', 'lado']), ['mes' => $mes]);
 @endphp
 <div class="hidden print:block mb-4">
     <p class="text-lg font-bold">{{ $sub[$reporte] }}</p>
-    <p class="text-sm">{{ $reporte === 'balance' ? __('Al cierre de :mes.', ['mes' => $tituloMes]) : ($reporte === 'resultados' && $acumulado ? __('Acumulado de enero a :mes.', ['mes' => $tituloMes]) : $rango) }}@if($reporte === 'auxiliar' && $cuenta) · {{ $cuenta->codigo }} {{ $cuenta->nombre }}@endif</p>
+    <p class="text-sm">@if($reporte === 'cartera'){{ $lado === 'proveedores' ? __('Cuentas por pagar') : __('Cuentas por cobrar') }} · @endif{{ in_array($reporte, ['balance', 'cartera'], true) ? __('Al cierre de :mes.', ['mes' => $tituloMes]) : ($reporte === 'resultados' && $acumulado ? __('Acumulado de enero a :mes.', ['mes' => $tituloMes]) : $rango) }}@if($reporte === 'auxiliar' && $cuenta) · {{ $cuenta->codigo }} {{ $cuenta->nombre }}@endif</p>
 </div>
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4 print:hidden">
     <div class="flex flex-wrap gap-1 bg-gray-100 rounded-xl p-1">
@@ -91,7 +91,7 @@
         @endforeach
     </div>
 
-@else
+@elseif($reporte !== 'cartera')
     <form method="GET" class="flex flex-wrap items-end gap-2 mb-4 print:hidden">
         <input type="hidden" name="ver" value="reportes"><input type="hidden" name="reporte" value="{{ $reporte }}"><input type="hidden" name="mes" value="{{ $mes }}">
         @if($reporte === 'auxiliar')
@@ -216,4 +216,69 @@
     @else
         <div class="bg-white border border-gray-200 rounded-xl p-8 text-center text-sm text-gray-500">{{ __('Elige una cuenta para ver sus movimientos. Una cuenta de mayor incluye sus subcuentas.') }}</div>
     @endif
+@elseif($reporte === 'cartera')
+    @php($k = $cartera)
+    <div class="flex flex-wrap items-center gap-3 mb-3 text-sm print:hidden">
+        <div class="flex gap-1 bg-gray-100 rounded-xl p-1">
+            @foreach(['clientes' => __('Por cobrar (clientes)'), 'proveedores' => __('Por pagar (proveedores)')] as $clave => $nombre)
+                <a href="{{ route('despacho.show', [$c->id] + $base + ['reporte' => 'cartera', 'lado' => $clave]) }}"
+                   class="px-3 py-1 rounded-lg text-sm font-semibold {{ $lado === $clave ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800' }}">{{ $nombre }}</a>
+            @endforeach
+        </div>
+        <span class="text-gray-500">{{ __('Al cierre de :mes.', ['mes' => $tituloMes]) }}</span>
+    </div>
+    @foreach($carteraAvisos as $aviso)
+        <div class="mb-2 px-4 py-2 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl print:hidden">{{ $aviso }}</div>
+    @endforeach
+    <div class="bg-white border border-gray-200 rounded-xl overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+                <tr>
+                    <th class="text-left px-3 py-2">{{ $lado === 'proveedores' ? __('Proveedor') : __('Cliente') }}</th>
+                    @foreach(array_keys(\App\Support\Contable\Cartera::TRAMOS) as $tramo)
+                        <th class="text-right px-3 py-2 whitespace-nowrap">{{ __(':t días', ['t' => $tramo]) }}</th>
+                    @endforeach
+                    <th class="text-right px-3 py-2">{{ __('Total') }}</th>
+                </tr>
+            </thead>
+            @forelse($k['terceros'] as $t)
+                <tbody class="border-t border-gray-100">
+                    <tr class="font-semibold">
+                        <td class="px-3 py-2">{{ $t['nombre'] }} <span class="text-xs font-normal text-gray-400">{{ $t['rfc'] }}</span></td>
+                        @foreach($t['tramos'] as $v)<td class="px-3 py-2 text-right">{{ $v ? $dinero($v) : '' }}</td>@endforeach
+                        <td class="px-3 py-2 text-right">{{ $dinero($t['total']) }}</td>
+                    </tr>
+                    @foreach($t['documentos'] as $doc)
+                        <tr class="text-xs text-gray-600">
+                            <td class="px-3 py-1 pl-8" colspan="5">
+                                {{ $doc['cfdi']->fecha->format('d/m/Y') }} · <span class="font-mono">{{ substr($doc['cfdi']->uuid, 0, 8) }}</span>
+                                · {{ __('Factura :t', ['t' => $dinero($doc['cfdi']->total)]) }}@if($doc['cfdi']->moneda && $doc['cfdi']->moneda !== 'MXN') {{ $doc['cfdi']->moneda }}@endif
+                                @if($doc['pagado']) · {{ trans_choice('{1} pagado :p (1 parcialidad)|[2,*] pagado :p (:n parcialidades)', $doc['parcialidades'], ['p' => $dinero($doc['pagado']), 'n' => $doc['parcialidades']]) }}@endif
+                                @if($doc['notas']) · {{ __('notas de crédito :n', ['n' => $dinero($doc['notas'])]) }}@endif
+                                · {{ trans_choice('{1} 1 día|[0,*] :n días', $doc['dias'], ['n' => $doc['dias']]) }}
+                            </td>
+                            <td class="px-3 py-1 text-right">{{ $dinero($doc['mxn']) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            @empty
+                <tbody><tr><td colspan="6" class="px-3 py-8 text-center text-gray-500">{{ $lado === 'proveedores' ? __('No hay facturas PPD de proveedores con saldo.') : __('No hay facturas PPD de clientes con saldo.') }}</td></tr></tbody>
+            @endforelse
+            <tfoot class="font-bold border-t-2 border-gray-300">
+                <tr>
+                    <td class="px-3 py-2">{{ __('Total') }}</td>
+                    @foreach($k['tramos'] as $v)<td class="px-3 py-2 text-right">{{ $dinero($v) }}</td>@endforeach
+                    <td class="px-3 py-2 text-right">{{ $dinero($k['total']) }}</td>
+                </tr>
+                @if($k['contable'] !== null)
+                    <tr class="font-normal text-gray-600 {{ abs($k['contable'] - $k['total']) > 0.01 ? 'text-amber-700' : '' }}">
+                        <td class="px-3 py-1.5" colspan="5">{{ $lado === 'proveedores' ? __('Saldo de proveedores en la contabilidad') : __('Saldo de clientes en la contabilidad') }}
+                            @if(abs($k['contable'] - $k['total']) > 0.01)<span class="text-xs">· {{ __('diferencia :d (saldos iniciales, pólizas a mano o pagos sin complemento)', ['d' => $dinero($k['contable'] - $k['total'])]) }}</span>@endif</td>
+                        <td class="px-3 py-1.5 text-right">{{ $dinero($k['contable']) }}</td>
+                    </tr>
+                @endif
+            </tfoot>
+        </table>
+    </div>
+    <p class="text-xs text-gray-500 mt-2">{{ __('Facturas PPD menos sus complementos de pago y notas de crédito, por días desde la factura. Las PUE se dan por pagadas. En pesos, al tipo de cambio de cada factura.') }}</p>
 @endif

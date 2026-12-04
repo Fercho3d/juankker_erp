@@ -70,6 +70,15 @@ class DespachoReportesController extends Controller
 
             return self::csv('Libro_diario_'.$sufijo, ['Fecha', 'Tipo', 'Número', 'Concepto de la póliza', 'Cuenta', 'Nombre', 'Concepto', 'UUID', 'Cargo', 'Abono'], $filas);
         }
+        if ($d['reporte'] === 'cartera') {
+            $filas = $d['cartera']['terceros']->flatMap(fn ($t) => $t['documentos']->map(fn ($doc) => [
+                $t['rfc'], $t['nombre'], $doc['cfdi']->fecha->format('Y-m-d'), $doc['cfdi']->uuid, $doc['cfdi']->moneda, $doc['cfdi']->total,
+                $doc['pagado'], $doc['notas'], $doc['saldo'], $doc['mxn'], $doc['dias'], $doc['tramo'],
+            ]));
+
+            return self::csv(($d['lado'] === 'proveedores' ? 'Cuentas_por_pagar_' : 'Cuentas_por_cobrar_').$sufijo,
+                ['RFC', 'Nombre', 'Fecha', 'UUID', 'Moneda', 'Total', 'Pagado', 'Notas de crédito', 'Saldo', 'Saldo MXN', 'Días', 'Tramo'], $filas);
+        }
         if ($d['reporte'] === 'mayor') {
             $filas = $d['mayor']->flatMap(fn ($cta) => $cta['meses']->map(fn ($r) => [
                 $cta['cuenta']->codigo, $cta['cuenta']->nombre, sprintf('%04d-%02d', $ejercicio, $r['periodo']), $r['inicial'], $r['cargos'], $r['abonos'], $r['final'],

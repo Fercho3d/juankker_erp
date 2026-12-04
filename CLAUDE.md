@@ -291,6 +291,13 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   ciega) en `contribuyentes.parametros_fiscales` por ejercicio. Tarifas del art.
   96 en `App\Services\DeclaracionSat::TARIFAS`: agrega la de cada año que el SAT
   la actualice (Anexo 8 de la RMF).
+- Cartera (Reportes → Cartera, `Cartera`): saldo de cada factura PPD menos lo que
+  le aplican los complementos de pago (cada `DoctoRelacionado`) y las notas de
+  crédito con relación 01, guardado en `cfdi_documentos_relacionados` al importar
+  (`Cartera::leer`); lo subido antes se lee una vez (`relacionados_leidos`). Una
+  nota con varias facturas se reparte de la más antigua a la más nueva. Las PUE
+  se dan por pagadas; antigüedad por días desde la factura (el CFDI no trae
+  vencimiento) y comparación con el saldo del rol `clientes`/`proveedores`.
 - Operación del ERP (`OperacionErp`, `DespachoErpController`): un solo
   contribuyente por organización con `operacion_erp` (si tiene cuenta con el PAC,
   el de ese RFC). "Traer facturas y ventas del ERP" mete las facturas timbradas
@@ -304,7 +311,7 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   plantilla deduce compras en 502, así que por omisión no se asigna).
 - Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`),
   `DespachoSaldosCierreTest.php`, `DespachoSatTest.php`, `DespachoDescargaSatTest.php`
-  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php` y `DespachoOperacionErpTest.php`.
+  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php`, `DespachoOperacionErpTest.php` y `DespachoCarteraTest.php`.
 
 ### Equipo y perfiles
 

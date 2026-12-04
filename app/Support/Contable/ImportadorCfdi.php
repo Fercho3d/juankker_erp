@@ -93,7 +93,7 @@ class ImportadorCfdi
         $polizaId = \App\Models\PolizaMovimiento::where('uuid', strtoupper($datos['uuid']))
             ->whereHas('poliza', fn ($q) => $q->where('contribuyente_id', $this->contribuyente->id))->value('poliza_id');
 
-        return CfdiContable::create([
+        $cfdi = CfdiContable::create([
             'organization_id' => $this->contribuyente->organization_id,
             'estado' => $polizaId ? 'contabilizado' : 'pendiente', 'poliza_id' => $polizaId,
             'contribuyente_id' => $this->contribuyente->id,
@@ -105,6 +105,11 @@ class ImportadorCfdi
         ] + array_intersect_key($datos, array_flip(['uuid', 'tipo_comprobante', 'rfc_emisor', 'nombre_emisor', 'rfc_receptor',
             'nombre_receptor', 'uso_cfdi', 'metodo_pago', 'forma_pago', 'moneda', 'tipo_cambio', 'subtotal', 'descuento',
             'iva_trasladado', 'iva_retenido', 'isr_retenido', 'total'])));
+        if (in_array($cfdi->tipo_comprobante, ['P', 'E'], true)) {
+            Cartera::leer($cfdi, $contenido);
+        }
+
+        return $cfdi;
     }
 
     /**

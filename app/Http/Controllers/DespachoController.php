@@ -109,7 +109,7 @@ class DespachoController extends Controller
         ];
     }
 
-    public const REPORTES = ['resultados', 'balance', 'auxiliar', 'diario', 'mayor'];
+    public const REPORTES = ['resultados', 'balance', 'auxiliar', 'diario', 'mayor', 'cartera'];
 
     /** Estado de resultados, balance general, auxiliar de una cuenta, libro diario o mayor (también para su Excel). */
     public static function datosReportes(Request $request, Contribuyente $c, int $ejercicio, int $periodo): array
@@ -125,6 +125,12 @@ class DespachoController extends Controller
         }
         if ($reporte === 'balance') {
             return $datos + ['balance' => $estados->balance($ejercicio, $periodo)];
+        }
+        if ($reporte === 'cartera') {
+            $lado = $request->input('lado') === 'proveedores' ? 'proveedores' : 'clientes';
+            $cartera = new \App\Support\Contable\Cartera($c);
+
+            return $datos + ['lado' => $lado, 'cartera' => $cartera->al($lado, $ejercicio, $periodo), 'carteraAvisos' => $cartera->avisos];
         }
 
         // Auxiliar, diario y mayor: de un mes inicial al elegido arriba
@@ -211,9 +217,9 @@ class DespachoController extends Controller
             .($imp->ajenos ? ' '.__(':n no son de este RFC y se saltaron.', ['n' => $imp->ajenos]) : '')
             .($r['pendientes'] ? ' '.__('Quedan :n por revisar.', ['n' => $r['pendientes']]) : '');
 
-        return redirect()->route('despacho.show', [$c->id, 'estado' => $r['pendientes'] ? 'pendiente' : 'todos'])
-            ->with('status', $aviso)
-            ->withErrors($imp->errores ? ['archivos' => implode(' ', array_slice($imp->errores, 0, 5))] : []);
+        $respuesta = redirect()->route('despacho.show', [$c->id, 'estado' => $r['pendientes'] ? 'pendiente' : 'todos'])->with('status', $aviso);
+
+        return $imp->errores ? $respuesta->withErrors(['archivos' => implode(' ', array_slice($imp->errores, 0, 5))]) : $respuesta;
     }
 
     public function contabilizar(int $contribuyente)

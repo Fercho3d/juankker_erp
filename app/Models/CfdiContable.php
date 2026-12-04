@@ -13,10 +13,10 @@ class CfdiContable extends Model
     protected $fillable = ['organization_id', 'contribuyente_id', 'impuestos', 'uuid', 'direccion', 'tipo_comprobante', 'fecha',
         'rfc_emisor', 'nombre_emisor', 'rfc_receptor', 'nombre_receptor', 'uso_cfdi', 'metodo_pago', 'forma_pago',
         'moneda', 'tipo_cambio', 'subtotal', 'descuento', 'iva_trasladado', 'iva_retenido', 'isr_retenido', 'total',
-        'pago', 'estado', 'motivo', 'poliza_id', 'xml_path'];
+        'pago', 'relacionados_leidos', 'estado', 'motivo', 'poliza_id', 'xml_path'];
 
     protected $casts = [
-        'fecha' => 'date', 'pago' => 'array', 'impuestos' => 'array', 'tipo_cambio' => 'float',
+        'fecha' => 'date', 'pago' => 'array', 'relacionados_leidos' => 'boolean', 'impuestos' => 'array', 'tipo_cambio' => 'float',
         'subtotal' => 'float', 'descuento' => 'float', 'iva_trasladado' => 'float',
         'iva_retenido' => 'float', 'isr_retenido' => 'float', 'total' => 'float',
     ];
