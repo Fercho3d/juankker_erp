@@ -21,6 +21,19 @@
                 <button class="{{ $boton }} w-full bg-white border border-gray-200 text-gray-700 hover:border-gray-400">{{ __('Traer de mi Descarga SAT') }}</button>
             </form>
         @endif
+        @if($c->operacion_erp)
+            <form method="POST" action="{{ route('despacho.erp.sincronizar', $c->id) }}">
+                @csrf
+                <input type="hidden" name="mes" value="{{ sprintf('%04d-%02d', $ejercicio, min($periodo, 12)) }}">
+                <button class="{{ $boton }} w-full bg-indigo-600 text-white hover:bg-indigo-700">{{ __('Traer facturas y ventas del ERP (:mes)', ['mes' => sprintf('%02d/%04d', min($periodo, 12), $ejercicio)]) }}</button>
+            </form>
+        @elseif(! $rfcEmpresa || strcasecmp($rfcEmpresa, $c->rfc) === 0)
+            <form method="POST" action="{{ route('despacho.erp.marcar', $c->id) }}">
+                @csrf
+                <input type="hidden" name="activo" value="1">
+                <button class="{{ $boton }} w-full bg-white border border-gray-200 text-gray-700 hover:border-gray-400" title="{{ __('Las facturas que timbras y las ventas del punto de venta se vuelven pólizas de este RFC.') }}">{{ __('Es mi empresa: traer la operación del ERP') }}</button>
+            </form>
+        @endif
         @if($pendientes)
             <form method="POST" action="{{ route('despacho.contabilizar', $c->id) }}">
                 @csrf
@@ -28,6 +41,11 @@
             </form>
         @endif
         <p class="text-xs text-gray-500">{{ __('Los pendientes son los que necesitan que elijas la cuenta. Si marcas "recordar", los siguientes salen solos.') }}</p>
+        @if($c->operacion_erp)
+            <div class="text-xs text-gray-500">{{ __('Ventas de mostrador: una póliza de ingresos por día (efectivo a caja; tarjeta y transferencia a bancos). Las facturadas entran por su CFDI.') }}
+                <form method="POST" action="{{ route('despacho.erp.marcar', $c->id) }}" class="inline">@csrf<input type="hidden" name="activo" value="0"><button class="underline hover:text-gray-700">{{ __('Dejar de traer la operación del ERP') }}</button></form>
+            </div>
+        @endif
     </div>
 </div>
 

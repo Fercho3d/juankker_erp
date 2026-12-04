@@ -80,6 +80,7 @@ class Catalogo
         'ingresos' => 'Ingresos con IVA', 'devoluciones_ingresos' => 'Notas de crédito emitidas',
         'compras' => 'Compras de mercancía (G01)', 'devoluciones_compras' => 'Notas de crédito recibidas (G02)',
         'gastos' => 'Gastos en general (G03)', 'gastos_no_deducibles' => 'Sin efectos fiscales (S01)',
+        'inventario' => 'Inventario (costo de lo vendido en el punto de venta)', 'costo_ventas' => 'Costo de venta (punto de venta)',
         'activo_mobiliario' => 'Mobiliario (I02)', 'activo_computo' => 'Equipo de cómputo (I04)',
         'iva_trasladado_cobrado' => 'IVA trasladado cobrado', 'iva_trasladado_no_cobrado' => 'IVA trasladado no cobrado',
         'iva_acreditable_pagado' => 'IVA acreditable pagado', 'iva_acreditable_por_pagar' => 'IVA acreditable por pagar',

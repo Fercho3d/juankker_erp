@@ -65,6 +65,11 @@ class Contabilizador
 
             return null;
         }
+        if ($polizaId = OperacionErp::polizaDeLaVenta($cfdi)) {
+            $cfdi->update(['estado' => 'contabilizado', 'motivo' => __('Ya está en las ventas de mostrador del día.'), 'poliza_id' => $polizaId]);
+
+            return Poliza::find($polizaId);
+        }
 
         $plan = $cfdi->tipo_comprobante === 'P' ? $this->pago($cfdi) : $this->comprobante($cfdi, $cuenta);
         if (is_string($plan)) {

@@ -91,9 +91,12 @@ class PapelTrabajo
         $sinDesglose = 0;
         $cfdis = $this->c->cfdis()->where('estado', 'contabilizado')->whereIn('tipo_comprobante', ['I', 'E', 'P'])
             ->whereHas('poliza', fn ($q) => $q->where('ejercicio', $ejercicio)->where('periodo', '<=', 12))
-            ->with('poliza:id,periodo')->get();
+            ->with('poliza:id,periodo,origen')->get();
 
         foreach ($cfdis as $cfdi) {
+            if ($cfdi->poliza->origen === OperacionErp::ORIGEN) {
+                continue; // factura de una venta que ya cuenta en las ventas de mostrador
+            }
             $d = $cfdi->impuestos;
             if (! $d) {
                 $sinDesglose++;
@@ -137,11 +140,32 @@ class PapelTrabajo
             }
             unset($t);
         }
+        $this->ventasDeMostrador($meses, $ejercicio);
         if ($sinDesglose) {
             $this->avisos[] = __(':n CFDI no tienen el desglose de impuestos y no entran: vuelve a subir sus XML.', ['n' => $sinDesglose]);
         }
 
         return $meses;
+    }
+
+    /**
+     * Ventas del punto de venta sin factura (pólizas del día de `OperacionErp`):
+     * cobradas al momento, al 16% si llevan IVA y si no, a la tasa 0%.
+     */
+    private function ventasDeMostrador(array &$meses, int $ejercicio): void
+    {
+        \App\Models\Sale::withoutGlobalScope('organization')->join('polizas', 'polizas.id', '=', 'sales.poliza_id')
+            ->where('polizas.contribuyente_id', $this->c->id)->where('polizas.ejercicio', $ejercicio)->where('polizas.periodo', '<=', 12)
+            ->groupBy('polizas.periodo')
+            ->selectRaw('polizas.periodo, SUM(sales.subtotal) base, SUM(CASE WHEN sales.impuesto > 0 THEN sales.subtotal ELSE 0 END) base16, SUM(sales.impuesto) iva')
+            ->get()->each(function ($v) use (&$meses) {
+                $t = &$meses[(int) $v->periodo];
+                $t['ingresos_devengados'] += (float) $v->base;
+                $t['ingresos_cobrados'] += (float) $v->base;
+                $t['actos16'] += (float) $v->base16;
+                $t['actos0'] += (float) $v->base - (float) $v->base16;
+                $t['iva_cobrado'] += (float) $v->iva;
+            });
     }
 
     /**

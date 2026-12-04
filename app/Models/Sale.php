@@ -21,12 +21,15 @@ class Sale extends Model
         'total',
         'metodo_pago',
         'notas',
+        'completada_at',
+        'poliza_id',
     ];
 
     protected $casts = [
         'subtotal' => 'decimal:2',
         'impuesto' => 'decimal:2',
         'total' => 'decimal:2',
+        'completada_at' => 'datetime',
     ];
 
     // Boot method to associate with organization
@@ -64,6 +67,11 @@ class Sale extends Model
         return $this->belongsTo(Client::class);
     }
 
+    public function poliza()
+    {
+        return $this->belongsTo(Poliza::class);
+    }
+
     public function items()
     {
         return $this->hasMany(SaleItem::class);
@@ -84,6 +92,7 @@ class Sale extends Model
     public function complete()
     {
         $this->estatus = 'completada';
+        $this->completada_at = now();
         $this->folio = $this->generateFolio();
         $this->save();
 

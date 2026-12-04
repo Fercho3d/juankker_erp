@@ -74,6 +74,7 @@ class DespachoController extends Controller
         $datos = compact('c', 'pestaña', 'ejercicio', 'periodo') + [
             'pendientes' => $c->cfdis()->where('estado', 'pendiente')->count(),
             'conSat' => \App\Models\Factura::where('user_id', Auth::id())->where(fn ($q) => $q->where('rfc_emisor', $c->rfc)->orWhere('rfc_receptor', $c->rfc))->exists(),
+            'rfcEmpresa' => \App\Support\Contable\OperacionErp::rfcDeLaEmpresa($c->organization_id),
         ];
 
         $datos += match ($pestaña) {

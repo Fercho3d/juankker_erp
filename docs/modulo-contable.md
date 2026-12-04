@@ -33,7 +33,7 @@ Resumen, Declaraciones) y los CFDI que emite el ERP.
 | 14 | Contabilización automática con reglas | ✅ | `App\Support\Contable\Contabilizador`; reglas por RFC, uso o ambos; lo dudoso queda pendiente con motivo |
 | 15 | Clasificación con IA | ❌ | Las reglas "recordar" ya son el aprendizaje manual |
 | 16 | Conciliación bancaria | ✅ | Pestaña Bancos (`ConciliacionBancaria`): estado de cuenta en CSV/TSV/";"/XLSX (columnas por encabezado; no duplica al resubir), emparejado automático por importe exacto y fecha ±10 días, ligado a mano (varios movimientos de póliza contra un renglón), póliza nueva para comisiones o intereses (con IVA 16% opcional, origen `banco`) y conciliación al cierre del mes (libros ± partidas en tránsito = banco). **Probar con estados de cuenta reales de varios bancos** |
-| 17 | Pólizas desde la operación del ERP | ❌ | |
+| 17 | Pólizas desde la operación del ERP | ✅ | `OperacionErp`: el contribuyente marcado como la empresa recibe las facturas timbradas en el ERP (como CFDI) y una póliza de ingresos por día con las ventas del punto de venta sin factura; costo de lo vendido con los roles `inventario`/`costo_ventas`. Sin compras: el ERP no tiene módulo de compras con documentos |
 | 18 | Alertas | 🟡 | Contador de pendientes por cliente en el panel |
 | 19 | Multi-RFC con cambio rápido | ✅ | `/despacho` |
 | 20 | Tablero de pendientes por cliente | 🟡 | CFDI por revisar y pólizas del mes |

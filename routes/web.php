@@ -273,6 +273,9 @@ Route::middleware('auth')->group(function () {
             Route::post('{contribuyente}/bancos/{bancario}/registrar', [$b, 'registrar'])->whereNumber(['contribuyente', 'bancario'])->name('bancos.registrar');
             Route::delete('{contribuyente}/bancos/{bancario}/liga', [$b, 'desvincular'])->whereNumber(['contribuyente', 'bancario'])->name('bancos.desvincular');
             Route::delete('{contribuyente}/bancos/{bancario}', [$b, 'borrar'])->whereNumber(['contribuyente', 'bancario'])->name('bancos.destroy');
+            $e = App\Http\Controllers\DespachoErpController::class;
+            Route::post('{contribuyente}/erp', [$e, 'marcar'])->whereNumber('contribuyente')->name('erp.marcar');
+            Route::post('{contribuyente}/erp/sincronizar', [$e, 'sincronizar'])->whereNumber('contribuyente')->name('erp.sincronizar');
             $i = App\Http\Controllers\DespachoImpuestosController::class;
             Route::post('{contribuyente}/impuestos', [$i, 'parametros'])->whereNumber('contribuyente')->name('impuestos.parametros');
             Route::get('{contribuyente}/impuestos/exportar', [$i, 'csv'])->whereNumber('contribuyente')->name('impuestos.exportar');

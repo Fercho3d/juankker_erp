@@ -291,9 +291,20 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   ciega) en `contribuyentes.parametros_fiscales` por ejercicio. Tarifas del art.
   96 en `App\Services\DeclaracionSat::TARIFAS`: agrega la de cada año que el SAT
   la actualice (Anexo 8 de la RMF).
+- Operación del ERP (`OperacionErp`, `DespachoErpController`): un solo
+  contribuyente por organización con `operacion_erp` (si tiene cuenta con el PAC,
+  el de ese RFC). "Traer facturas y ventas del ERP" mete las facturas timbradas
+  del mes (`Factura` origen `erp`) por `ImportadorCfdi` y hace una póliza I por
+  día (origen `erp`) con las ventas cobradas (`sales.completada_at`) que no
+  tienen factura; `sales.poliza_id` evita repetirlas y se libera al borrar la
+  póliza. Si una venta ya en la póliza del día se factura después, el
+  `Contabilizador` liga el CFDI a esa póliza en vez de registrarlo otra vez, y
+  el `PapelTrabajo` lo salta (la venta ya cuenta como ingreso de mostrador).
+  Costo de lo vendido sólo con los roles `inventario` y `costo_ventas` (la
+  plantilla deduce compras en 502, así que por omisión no se asigna).
 - Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`),
   `DespachoSaldosCierreTest.php`, `DespachoSatTest.php`, `DespachoDescargaSatTest.php`
-  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php` y `DespachoImpuestosTest.php`.
+  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php` y `DespachoOperacionErpTest.php`.
 
 ### Equipo y perfiles
 
