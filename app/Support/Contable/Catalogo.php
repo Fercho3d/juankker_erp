@@ -184,6 +184,38 @@ class Catalogo
     }
 
     /**
+     * Cuenta que recibe movimientos con ese código agrupador (p. ej. 601.01). Si
+     * el catálogo no la tiene, se abre con el nombre oficial bajo su mayor (y el
+     * mayor también, si falta). Null si el mayor ya tiene movimientos propios.
+     */
+    public function porAgrupador(string $agrupador): ?CuentaContable
+    {
+        $cuentas = $this->contribuyente->cuentas()->whereNull('rfc_tercero');
+        if ($cuenta = (clone $cuentas)->where('codigo_agrupador', $agrupador)->where('afectable', true)->orderBy('codigo')->first()) {
+            return $cuenta;
+        }
+        [$mayorAgr, $sub] = explode('.', $agrupador) + [1 => '01'];
+        $mayor = (clone $cuentas)->where('codigo_agrupador', $mayorAgr)->orderBy('nivel')->orderBy('codigo')->first()
+            ?? $this->agregar(['codigo' => $this->codigoLibre($mayorAgr), 'nombre' => CodigoAgrupador::nombre($mayorAgr) ?? $mayorAgr, 'codigo_agrupador' => $mayorAgr]);
+        if ($mayor->afectable && $mayor->movimientos()->exists()) {
+            return null;
+        }
+        $sep = str_contains($mayor->codigo, '-') || $mayor->hijas()->where('codigo', 'like', '%-%')->exists() || ! $mayor->hijas()->exists() ? '-' : '';
+
+        return $this->agregar(['padre_id' => $mayor->id, 'codigo' => $this->codigoLibre($mayor->codigo.$sep.$sub),
+            'nombre' => CodigoAgrupador::nombre($agrupador) ?? $agrupador, 'codigo_agrupador' => $agrupador]);
+    }
+
+    private function codigoLibre(string $codigo): string
+    {
+        for ($n = 2, $libre = $codigo; $this->contribuyente->cuentas()->where('codigo', $libre)->exists(); $n++) {
+            $libre = $codigo.'-'.$n;
+        }
+
+        return $libre;
+    }
+
+    /**
      * Alta de una cuenta. El padre deja de recibir movimientos; si ya los tiene,
      * no se le puede colgar nada.
      */

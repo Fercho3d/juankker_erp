@@ -77,9 +77,10 @@
         {{-- Retenciones a enterar --}}
         <div class="bg-white border border-gray-200 rounded-xl p-4">
             <h3 class="font-semibold text-gray-900">{{ __('Retenciones a enterar') }}</h3>
-            <p class="text-xs text-gray-500 mb-2">{{ __('Lo que el contribuyente retuvo al pagar honorarios, arrendamiento o fletes.') }}</p>
+            <p class="text-xs text-gray-500 mb-2">{{ __('Lo que el contribuyente retuvo al pagar sueldos, honorarios, arrendamiento o fletes.') }}</p>
             <table class="w-full text-sm">
-                <tr><td class="py-1 text-gray-700">{{ __('ISR retenido') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($hoja['retenciones']['isr']) }}</td></tr>
+                <tr><td class="py-1 text-gray-700">{{ __('ISR retenido por sueldos') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($hoja['retenciones']['isr_salarios']) }}</td></tr>
+                <tr><td class="py-1 text-gray-700">{{ __('ISR retenido a terceros') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($hoja['retenciones']['isr']) }}</td></tr>
                 <tr><td class="py-1 text-gray-700">{{ __('IVA retenido') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($hoja['retenciones']['iva']) }}</td></tr>
             </table>
         </div>
@@ -142,7 +143,7 @@
                     <td class="px-3 py-1.5 text-right">{{ $pesos($h['iva']['acreditable']) }}</td>
                     <td class="px-3 py-1.5 text-right">{{ $pesos($h['iva']['a_cargo']) }}</td>
                     <td class="px-3 py-1.5 text-right">{{ $h['iva']['a_favor'] ? $pesos($h['iva']['a_favor']) : '' }}</td>
-                    <td class="px-3 py-1.5 text-right">{{ $pesos($h['retenciones']['isr'] + $h['retenciones']['iva']) }}</td>
+                    <td class="px-3 py-1.5 text-right">{{ $pesos($h['retenciones']['isr'] + $h['retenciones']['iva'] + $h['retenciones']['isr_salarios']) }}</td>
                 </tr>
             @endforeach
         </tbody>

@@ -76,7 +76,7 @@ class DespachoImpuestosTest extends TestCase
         $this->assertSame([50000.0, 4000.0, 46000.0, 2528.0, 2528.0], [$n['isr']['ingresos'], $n['isr']['deducciones'], $n['isr']['base'], $n['isr']['causado'], $n['isr']['a_cargo']]);
         // IVA: 8,000 − (320 + 480 + 160) = 7,040, menos el saldo a favor de octubre
         $this->assertSame([50000.0, 8000.0, 960.0, 7040.0, 160.0, 6880.0], [$n['iva']['actos16'], $n['iva']['cobrado'], $n['iva']['acreditable'], $n['iva']['neto'], $n['iva']['acredita_saldo'], $n['iva']['a_cargo']]);
-        $this->assertSame(['isr' => 100.0, 'iva' => 107.0], $n['retenciones']);
+        $this->assertSame(['isr' => 100.0, 'iva' => 107.0, 'isr_salarios' => 0.0], $n['retenciones']);
         $this->assertSame([3000.0, 500.0], [$n['inversiones'], $n['no_deducibles']]);
         $this->assertNotEmpty(array_filter($papel->avisos, fn ($a) => str_contains($a, 'I01')));
 

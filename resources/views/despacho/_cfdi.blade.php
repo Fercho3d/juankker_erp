@@ -34,6 +34,12 @@
                 <button class="{{ $boton }} w-full bg-white border border-gray-200 text-gray-700 hover:border-gray-400" title="{{ __('Las facturas que timbras y las ventas del punto de venta se vuelven pólizas de este RFC.') }}">{{ __('Es mi empresa: traer la operación del ERP') }}</button>
             </form>
         @endif
+        @if($nominaSinPoliza)
+            <form method="POST" action="{{ route('despacho.nomina', $c->id) }}" onsubmit="return confirm({{ Js::from(__('Si ya registraste esa nómina a mano o desde tu sistema de nómina, se duplicaría. ¿Contabilizar los recibos?')) }})">
+                @csrf
+                <button class="{{ $boton }} w-full bg-white border border-gray-200 text-gray-700 hover:border-gray-400">{{ trans_choice('{1} Contabilizar 1 recibo de nómina|[2,*] Contabilizar :n recibos de nómina', $nominaSinPoliza, ['n' => $nominaSinPoliza]) }}</button>
+            </form>
+        @endif
         @if($pendientes)
             <form method="POST" action="{{ route('despacho.contabilizar', $c->id) }}">
                 @csrf

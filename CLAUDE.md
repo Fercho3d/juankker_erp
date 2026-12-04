@@ -298,6 +298,16 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   nota con varias facturas se reparte de la más antigua a la más nueva. Las PUE
   se dan por pagadas; antigüedad por días desde la factura (el CFDI no trae
   vencimiento) y comparación con el saldo del rol `clientes`/`proveedores`.
+- Nómina (`PolizaNomina`, desde `Contabilizador`): cada recibo N que emitió el
+  contribuyente se suma a la póliza E de su periodo (origen `nomina`; misma
+  fecha de pago y concepto "Nómina del … al …"), con UUID y RFC del trabajador
+  en cada movimiento. Cuentas por código agrupador (`Catalogo::porAgrupador`
+  abre la subcuenta oficial si falta). Los recibos N recibidos (el
+  contribuyente es el trabajador) se ignoran. Los que entraron antes de esto
+  quedaron ignorados: el botón "Contabilizar n recibos de nómina"
+  (`despacho.nomina`) los pasa, con confirmación porque podría duplicar una
+  nómina registrada a mano. El resumen (gravado, exento, ISR) queda en
+  `impuestos.nomina` para el `PapelTrabajo`.
 - Operación del ERP (`OperacionErp`, `DespachoErpController`): un solo
   contribuyente por organización con `operacion_erp` (si tiene cuenta con el PAC,
   el de ese RFC). "Traer facturas y ventas del ERP" mete las facturas timbradas
@@ -311,7 +321,7 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   plantilla deduce compras en 502, así que por omisión no se asigna).
 - Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`),
   `DespachoSaldosCierreTest.php`, `DespachoSatTest.php`, `DespachoDescargaSatTest.php`
-  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php`, `DespachoOperacionErpTest.php` y `DespachoCarteraTest.php`.
+  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php`, `DespachoOperacionErpTest.php`, `DespachoCarteraTest.php` y `DespachoNominaTest.php`.
 
 ### Equipo y perfiles
 

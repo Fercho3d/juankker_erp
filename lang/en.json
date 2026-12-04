@@ -1787,5 +1787,17 @@
     "notas de crédito :n": "credit notes :n",
     "{1} 1 día|[0,*] :n días": "{1} 1 day|[0,*] :n days",
     "{1} Un pago es de una factura que no está aquí (anterior o sin subir).|[2,*] :n pagos son de facturas que no están aquí (anteriores o sin subir).": "{1} One payment is for an invoice that is not here (earlier or not uploaded).|[2,*] :n payments are for invoices that are not here (earlier or not uploaded).",
-    "{1} pagado :p (1 parcialidad)|[2,*] pagado :p (:n parcialidades)": "{1} paid :p (1 installment)|[2,*] paid :p (:n installments)"
+    "{1} pagado :p (1 parcialidad)|[2,*] pagado :p (:n parcialidades)": "{1} paid :p (1 installment)|[2,*] paid :p (:n installments)",
+    "(extraordinaria)": "(extraordinary)",
+    "ISR retenido a terceros": "Income tax withheld from third parties",
+    "ISR retenido por sueldos": "Income tax withheld from wages",
+    "Las percepciones menos las deducciones no dan el total del recibo: regístralo a mano.": "Earnings minus deductions do not equal the receipt total: record it by hand.",
+    "Lo que el contribuyente retuvo al pagar sueldos, honorarios, arrendamiento o fletes.": "What the taxpayer withheld when paying wages, professional fees, rent or freight.",
+    "La cuenta del código agrupador :a tiene movimientos y no admite subcuentas: crea una subcuenta con ese código.": "The account for SAT grouping code :a has entries and cannot take subaccounts: create a subaccount with that code.",
+    "No se pudo leer el complemento de nómina.": "The payroll complement could not be read.",
+    "Nómina de :nombre": "Payroll for :nombre",
+    "Nómina del :del al :al": "Payroll from :del to :al",
+    "Recibo de nómina que le pagaron a este RFC: no lleva póliza.": "Payroll receipt paid to this RFC: no journal entry needed.",
+    "Si ya registraste esa nómina a mano o desde tu sistema de nómina, se duplicaría. ¿Contabilizar los recibos?": "If you already recorded this payroll by hand or from your payroll system, it would be duplicated. Record the receipts?",
+    "{1} Contabilizar 1 recibo de nómina|[2,*] Contabilizar :n recibos de nómina": "{1} Record 1 payroll receipt|[2,*] Record :n payroll receipts"
 }

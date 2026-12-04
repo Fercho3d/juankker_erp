@@ -41,7 +41,7 @@ class PapelTrabajo
 
     private const CAMPOS = ['ingresos_cobrados', 'ingresos_devengados', 'actos16', 'actos8', 'actos0', 'actos_exentos', 'actos_no_objeto',
         'iva_cobrado', 'iva_retenido_clientes', 'isr_retenido_clientes', 'gastos_pagados', 'inversiones', 'no_deducibles',
-        'iva_acreditable', 'iva_retenido_terceros', 'isr_retenido_terceros'];
+        'iva_acreditable', 'iva_retenido_terceros', 'isr_retenido_terceros', 'isr_retenido_salarios'];
 
     /** @var array<int, string> */
     public array $avisos = [];
@@ -89,13 +89,18 @@ class PapelTrabajo
     {
         $meses = array_fill(1, 12, array_fill_keys(self::CAMPOS, 0.0));
         $sinDesglose = 0;
-        $cfdis = $this->c->cfdis()->where('estado', 'contabilizado')->whereIn('tipo_comprobante', ['I', 'E', 'P'])
+        $cfdis = $this->c->cfdis()->where('estado', 'contabilizado')->whereIn('tipo_comprobante', ['I', 'E', 'P', 'N'])
             ->whereHas('poliza', fn ($q) => $q->where('ejercicio', $ejercicio)->where('periodo', '<=', 12))
             ->with('poliza:id,periodo,origen')->get();
 
         foreach ($cfdis as $cfdi) {
             if ($cfdi->poliza->origen === OperacionErp::ORIGEN) {
                 continue; // factura de una venta que ya cuenta en las ventas de mostrador
+            }
+            if ($cfdi->tipo_comprobante === 'N') {
+                $this->nomina($meses[(int) $cfdi->poliza->periodo], $cfdi);
+
+                continue;
             }
             $d = $cfdi->impuestos;
             if (! $d) {
@@ -146,6 +151,21 @@ class PapelTrabajo
         }
 
         return $meses;
+    }
+
+    /**
+     * Recibo de nómina pagado: deducible lo gravado y el 47% de lo exento (art. 28
+     * fr. XXX LISR); el ISR retenido se entera aparte.
+     */
+    private function nomina(array &$t, \App\Models\CfdiContable $cfdi): void
+    {
+        $n = $cfdi->impuestos['nomina'] ?? null;
+        if (! $n || $cfdi->direccion !== 'emitida') {
+            return;
+        }
+        $t['gastos_pagados'] += $n['gravado'] + $n['exento'] * PolizaNomina::EXENTO_DEDUCIBLE;
+        $t['no_deducibles'] += $n['exento'] * (1 - PolizaNomina::EXENTO_DEDUCIBLE);
+        $t['isr_retenido_salarios'] += $n['isr'];
     }
 
     /**
@@ -205,7 +225,7 @@ class PapelTrabajo
 
             $hojas[$mes] = ['mes' => $mes, 'isr' => $isr, 'iva' => $iva, 'gastos_pagados' => round($t['gastos_pagados']),
                 'inversiones' => round($t['inversiones']), 'no_deducibles' => round($t['no_deducibles']),
-                'retenciones' => ['isr' => round($t['isr_retenido_terceros']), 'iva' => round($t['iva_retenido_terceros'])]];
+                'retenciones' => ['isr' => round($t['isr_retenido_terceros']), 'iva' => round($t['iva_retenido_terceros']), 'isr_salarios' => round($t['isr_retenido_salarios'])]];
         }
 
         $this->avisosDelMes($regimen, $p, $hojas[$hasta], $ejercicio, $hasta);

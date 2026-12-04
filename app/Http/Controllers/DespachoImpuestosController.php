@@ -46,10 +46,10 @@ class DespachoImpuestosController extends Controller
         return DespachoReportesController::csv(sprintf('Impuestos_%s_%04d_%02d.csv', $c->rfc, $a, $m),
             ['Mes', 'Ingresos para ISR', 'Deducciones', 'Base', 'ISR causado', 'ISR retenido', 'ISR a cargo',
                 'Actos 16%', 'Actos 8%', 'Actos 0%', 'Exentos', 'IVA cobrado', 'IVA retenido', 'IVA acreditable', 'IVA a cargo', 'IVA a favor',
-                'ISR retenido a terceros', 'IVA retenido a terceros'],
+                'ISR retenido por sueldos', 'ISR retenido a terceros', 'IVA retenido a terceros'],
             collect($hojas)->map(fn ($h) => [sprintf('%04d-%02d', $a, $h['mes']), $h['isr']['ingresos'] ?? '', $h['isr']['deducciones'] ?? '',
                 $h['isr']['base'] ?? '', $h['isr']['causado'] ?? '', $h['isr']['retenido'] ?? '', $h['isr']['a_cargo'] ?? '',
                 $h['iva']['actos16'], $h['iva']['actos8'], $h['iva']['actos0'], $h['iva']['actos_exentos'], $h['iva']['cobrado'], $h['iva']['retenido'],
-                $h['iva']['acreditable'], $h['iva']['a_cargo'], $h['iva']['a_favor'], $h['retenciones']['isr'], $h['retenciones']['iva']]));
+                $h['iva']['acreditable'], $h['iva']['a_cargo'], $h['iva']['a_favor'], $h['retenciones']['isr_salarios'], $h['retenciones']['isr'], $h['retenciones']['iva']]));
     }
 }

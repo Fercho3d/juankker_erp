@@ -106,6 +106,7 @@ class DespachoController extends Controller
             'estado' => $estado,
             'cfdis' => $q->paginate(50)->withQueryString(),
             'afectables' => $c->cuentas()->where('afectable', true)->whereNull('rfc_tercero')->orderBy('codigo')->get(['id', 'codigo', 'nombre']),
+            'nominaSinPoliza' => $c->cfdis()->where('tipo_comprobante', 'N')->where('direccion', 'emitida')->where('estado', 'ignorado')->count(),
         ];
     }
 
@@ -220,6 +221,20 @@ class DespachoController extends Controller
         $respuesta = redirect()->route('despacho.show', [$c->id, 'estado' => $r['pendientes'] ? 'pendiente' : 'todos'])->with('status', $aviso);
 
         return $imp->errores ? $respuesta->withErrors(['archivos' => implode(' ', array_slice($imp->errores, 0, 5))]) : $respuesta;
+    }
+
+    /**
+     * Recibos de nómina que entraron cuando todavía no se contabilizaban (o que
+     * el contador había apartado): a su póliza de nómina.
+     */
+    public function contabilizarNomina(int $contribuyente)
+    {
+        $c = self::contribuyente($contribuyente);
+        $c->cfdis()->where('tipo_comprobante', 'N')->where('direccion', 'emitida')->where('estado', 'ignorado')
+            ->update(['estado' => 'pendiente', 'motivo' => null]);
+        $r = (new Contabilizador($c))->pendientes();
+
+        return back()->with('status', __(':n pólizas hechas. Quedan :p por revisar.', ['n' => $r['contabilizados'], 'p' => $r['pendientes']]));
     }
 
     public function contabilizar(int $contribuyente)

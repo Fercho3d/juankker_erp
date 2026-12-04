@@ -249,6 +249,7 @@ Route::middleware('auth')->group(function () {
             Route::post('{contribuyente}/importar', [$d, 'importar'])->whereNumber('contribuyente')->name('importar');
             Route::post('{contribuyente}/traer-sat', [$d, 'traerSat'])->whereNumber('contribuyente')->name('traer-sat');
             Route::post('{contribuyente}/contabilizar', [$d, 'contabilizar'])->whereNumber('contribuyente')->name('contabilizar');
+            Route::post('{contribuyente}/nomina', [$d, 'contabilizarNomina'])->whereNumber('contribuyente')->name('nomina');
             Route::post('{contribuyente}/cfdi/{cfdi}/cuenta', [$d, 'asignar'])->whereNumber(['contribuyente', 'cfdi'])->name('cfdi.cuenta');
             Route::post('{contribuyente}/cfdi/{cfdi}/ignorar', [$d, 'ignorar'])->whereNumber(['contribuyente', 'cfdi'])->name('cfdi.ignorar');
             Route::post('{contribuyente}/cfdi/{cfdi}/reactivar', [$d, 'reactivar'])->whereNumber(['contribuyente', 'cfdi'])->name('cfdi.reactivar');

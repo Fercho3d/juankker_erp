@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
  * - Nota de crédito (E): lo mismo al revés.
  * - Complemento de pago (P): el cobro o pago contra el cliente o proveedor, y el IVA
  *   pasa de no cobrado a cobrado (o de pendiente a pagado).
+ * - Recibo de nómina emitido (N): a la póliza de nómina de su periodo (`PolizaNomina`).
  * - Retenciones: las que le hicieron al contribuyente van a impuestos a favor; las
  *   que él hizo, a impuestos retenidos por pagar.
  *
@@ -59,9 +60,12 @@ class Contabilizador
         if ($cfdi->estado === 'contabilizado') {
             return $cfdi->poliza;
         }
+        if ($cfdi->tipo_comprobante === 'N' && $cfdi->direccion === 'emitida') {
+            return (new PolizaNomina($this->contribuyente))->contabilizar($cfdi);
+        }
         if (in_array($cfdi->tipo_comprobante, ['N', 'T'], true)) {
             $cfdi->update(['estado' => 'ignorado', 'motivo' => $cfdi->tipo_comprobante === 'N'
-                ? __('Recibo de nómina: va en la póliza de nómina.') : __('Carta porte de traslado: no mueve dinero.')]);
+                ? __('Recibo de nómina que le pagaron a este RFC: no lleva póliza.') : __('Carta porte de traslado: no mueve dinero.')]);
 
             return null;
         }
