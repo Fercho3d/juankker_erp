@@ -62,6 +62,17 @@ class DespachoSatController extends Controller
         [, $a, $m] = $this->periodo($request, $contribuyente, 12);
         $renglones = (new Diot($c))->del($a, $m);
 
+        if ($request->input('formato') === 'txt') {
+            if ($a < Diot::TXT_DESDE) {
+                throw ValidationException::withMessages(['diot' => __('El TXT de la DIOT es para declaraciones de :a en adelante.', ['a' => Diot::TXT_DESDE])]);
+            }
+
+            return response(Diot::txt($renglones), 200, [
+                'Content-Type' => 'text/plain; charset=UTF-8',
+                'Content-Disposition' => sprintf('attachment; filename="DIOT_%s_%04d_%02d.txt"', $c->rfc, $a, $m),
+            ]);
+        }
+
         return DespachoReportesController::csv(sprintf('DIOT_%s_%04d_%02d.csv', $c->rfc, $a, $m),
             ['Tipo de tercero', 'Tipo de operación', 'RFC', 'Nombre', 'Base 16%', 'IVA 16%', 'Base 8%', 'IVA 8%',
                 'Base 0%', 'Exento', 'No objeto', 'Devoluciones (base)', 'IVA de devoluciones', 'IVA retenido', 'Comprobantes'],

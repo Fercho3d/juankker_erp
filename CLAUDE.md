@@ -255,8 +255,9 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   oficiales en `resources/data/xsd/ContabilidadE_1_3`, con `schemaLocation` local
   y `LIBXML_NONET`, y si no pasa no se entrega) y `Diot` (papel de trabajo por proveedor,
   flujo de efectivo, desglose de IVA por tasa en `cfdis_contables.impuestos`).
-  El TXT de la DIOT 2025 (54 campos) **no** se genera hasta tener el layout
-  oficial del SAT: columnas mal puestas se aceptan y declaran mal el IVA.
+  TXT de la DIOT (`Diot::txt`, 54 campos, sólo ejercicios 2025+) hecho con el
+  instructivo oficial en `docs/sat/DIOT_instructivo_carga_masiva_2025.pdf`: si
+  cambias el orden de los campos, compáralo contra ese PDF (sección 3).
 - Descarga masiva por contribuyente (`DescargaSat`, `/despacho/{c}/descarga-sat`):
   e.firma propia de cada RFC en `contribuyente_efirmas` (bóveda; tiene que ser
   del mismo RFC; consentimiento y aviso por correo). Todas sus rutas van con

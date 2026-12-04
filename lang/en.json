@@ -1612,5 +1612,12 @@
     "deudora": "debit",
     "El XML no está bien formado.": "The XML is not well formed.",
     "El XML no pasa la validación del SAT, avísanos: :e": "The XML does not pass SAT validation, please let us know: :e",
-    "No hay esquema del SAT para :e.": "There is no SAT schema for :e."
+    "No hay esquema del SAT para :e.": "There is no SAT schema for :e.",
+    ":n es extranjero: no va en el TXT; captúralo en la DIOT con su número de identificación fiscal y país.": ":n is a foreign supplier: it is not in the TXT; enter it in the DIOT with its tax ID and country.",
+    ":rfc tiene más devoluciones que pagos en el mes y el SAT no lo acepta: corrígelo en la DIOT.": ":rfc has more returns than payments this month and the SAT will not accept it: fix it in the DIOT.",
+    "Archivo de carga batch para la DIOT del SAT (layout 2025, 54 campos).": "Batch upload file for the SAT DIOT (2025 layout, 54 fields).",
+    "El TXT de la DIOT es para declaraciones de :a en adelante.": "The DIOT TXT is for returns from :a onward.",
+    "Hay pagos a la tasa del 8%: el TXT los declara en la región fronteriza norte; si son de la frontera sur, corrígelos en la DIOT.": "There are payments at the 8% rate: the TXT reports them in the northern border region; if they are from the southern border, fix them in the DIOT.",
+    "Lo pagado a cada proveedor en el mes, en pesos: facturas de contado, notas de crédito y complementos de pago contabilizados. Súbelo a la DIOT del SAT con el TXT (carga batch) y revisa ahí lo que marquen los avisos.": "What was paid to each supplier this month, in pesos: cash invoices, credit notes and recorded payment receipts. Upload it to the SAT DIOT with the TXT (batch upload) and review there whatever the notices point out.",
+    "TXT para el SAT": "TXT for the SAT"
 }

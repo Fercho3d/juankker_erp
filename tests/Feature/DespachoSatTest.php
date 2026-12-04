@@ -213,5 +213,35 @@ class DespachoSatTest extends TestCase
         $this->get("/despacho/{$this->c->id}?ver=sat&mes=2026-11")->assertOk()->assertSee('HOPE800101AB1')->assertSee('04 / 03');
         $csv = $this->get("/despacho/{$this->c->id}/sat/diot?mes=2026-11")->assertOk()->streamedContent();
         $this->assertStringContainsString('04,03,HOPE800101AB1,"HONORARIOS PF",1000,160', $csv);
+
+        // TXT de carga batch (layout 2025): 54 campos, ceros vacíos, CRLF
+        $txt = $this->get("/despacho/{$this->c->id}/sat/diot?mes=2026-11&formato=txt")->assertOk()
+            ->assertHeader('Content-Disposition', 'attachment; filename="DIOT_'.self::RFC.'_2026_11.txt"')->getContent();
+        $lineas = collect(explode("\r\n", rtrim($txt, "\r\n")))->map(fn ($l) => explode('|', $l))->keyBy(fn ($c) => $c[2]);
+        $this->assertCount(3, $lineas);
+        $this->assertSame([54], $lineas->map(fn ($c) => count($c))->unique()->values()->all());
+        $campo = fn (string $rfc, int $n) => $lineas[$rfc][$n - 1];
+        $this->assertSame(['04', '03', '1000', '160', '107', '01'], [$campo('HOPE800101AB1', 1), $campo('HOPE800101AB1', 2),
+            $campo('HOPE800101AB1', 12), $campo('HOPE800101AB1', 22), $campo('HOPE800101AB1', 48), $campo('HOPE800101AB1', 54)]);
+        $this->assertSame('', $campo('HOPE800101AB1', 8));
+        $this->assertSame(['1000', '80', ''], [$campo('OCHO010101AAA', 8), $campo('OCHO010101AAA', 18), $campo('OCHO010101AAA', 12)]);
+        $this->assertSame(['15', '87', '100', '16'], [$campo('XAXX010101000', 1), $campo('XAXX010101000', 2), $campo('XAXX010101000', 12), $campo('XAXX010101000', 22)]);
+        $diot->del(2026, 11);
+        $this->assertContains(__('Hay pagos a la tasa del 8%: el TXT los declara en la región fronteriza norte; si son de la frontera sur, corrígelos en la DIOT.'), $diot->avisos);
+
+        // Antes de 2025 el layout era otro
+        $this->get("/despacho/{$this->c->id}/sat/diot?mes=2024-11&formato=txt")->assertSessionHasErrors('diot');
+    }
+
+    public function test_diot_txt_resta_devoluciones_del_iva_y_deja_fuera_a_extranjeros(): void
+    {
+        $r = ['tercero' => '04', 'operacion' => '85', 'rfc' => 'AAA010101AAA', 'nombre' => 'X', 'comprobantes' => 2,
+            'base16' => 1000, 'iva16' => 160, 'base8' => 0, 'iva8' => 0, 'base0' => 50, 'exento' => 30, 'no_objeto' => 20,
+            'dev_base' => 100, 'dev_iva' => 16, 'iva_retenido' => 0, 'dev_base16' => 100, 'dev_iva16' => 16, 'dev_base8' => 0, 'dev_iva8' => 0];
+        $txt = Diot::txt(collect([$r, ['tercero' => '05', 'rfc' => 'XEXX010101000'] + $r]));
+        $c = explode('|', rtrim($txt));
+
+        $this->assertSame(1, substr_count($txt, "\r\n"));
+        $this->assertSame(['1000', '100', '144', '30', '50', '20'], [$c[11], $c[12], $c[21], $c[49], $c[50], $c[51]]);
     }
 }

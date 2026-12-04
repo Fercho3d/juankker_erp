@@ -66,10 +66,16 @@
 <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
     <div>
         <h2 class="font-semibold text-gray-900">{{ __('DIOT de :mes', ['mes' => __($nombresMes[min($periodo, 12)]).' '.$ejercicio]) }}</h2>
-        <p class="text-xs text-gray-500">{{ __('Lo pagado a cada proveedor en el mes, en pesos: facturas de contado, notas de crédito y complementos de pago contabilizados. Captúralo en la plataforma de la DIOT del SAT.') }}</p>
+        <p class="text-xs text-gray-500">{{ __('Lo pagado a cada proveedor en el mes, en pesos: facturas de contado, notas de crédito y complementos de pago contabilizados. Súbelo a la DIOT del SAT con el TXT (carga batch) y revisa ahí lo que marquen los avisos.') }}</p>
     </div>
     @if($diot->isNotEmpty())
-        <a href="{{ route('despacho.sat.diot', [$c->id, 'mes' => $mesSat]) }}" class="{{ $boton }} bg-white border border-gray-200 text-gray-700 hover:border-gray-400">{{ __('Excel') }}</a>
+        <div class="flex gap-2">
+            @if($ejercicio >= \App\Support\Contable\Diot::TXT_DESDE)
+                <a href="{{ route('despacho.sat.diot', [$c->id, 'mes' => $mesSat, 'formato' => 'txt']) }}" title="{{ __('Archivo de carga batch para la DIOT del SAT (layout 2025, 54 campos).') }}"
+                   class="{{ $boton }} bg-indigo-600 text-white hover:bg-indigo-700">{{ __('TXT para el SAT') }}</a>
+            @endif
+            <a href="{{ route('despacho.sat.diot', [$c->id, 'mes' => $mesSat]) }}" class="{{ $boton }} bg-white border border-gray-200 text-gray-700 hover:border-gray-400">{{ __('Excel') }}</a>
+        </div>
     @endif
 </div>
 @foreach($diotAvisos as $aviso)
