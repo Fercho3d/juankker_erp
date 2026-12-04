@@ -24,6 +24,27 @@
     </form>
 </div>
 
+{{-- Qué cuenta usa cada asiento automático: hace falta sobre todo con un catálogo importado. --}}
+<details class="bg-white border border-gray-200 rounded-xl p-4 mb-5" @if($errors->has('roles.*') || $cuentas->whereNotNull('rol')->isEmpty()) open @endif>
+    <summary class="font-semibold text-gray-900 text-sm cursor-pointer">{{ __('Cuentas de la contabilización automática y del cierre') }}</summary>
+    <p class="text-xs text-gray-500 mt-2">{{ __('Cada asiento automático va a la cuenta que elijas aquí. En clientes y proveedores puedes elegir la cuenta de mayor: ahí se abre una subcuenta por RFC.') }}</p>
+    <form method="POST" action="{{ route('despacho.roles', $c->id) }}" class="mt-3">
+        @csrf
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-2">
+            @foreach(\App\Support\Contable\Catalogo::ROLES as $rol => $etiqueta)
+                @php($opciones = in_array($rol, \App\Support\Contable\Catalogo::ROLES_CON_SUBCUENTAS, true) ? $cuentas->whereNull('rfc_tercero') : $cuentas->where('afectable', true)->whereNull('rfc_tercero'))
+                <label class="text-xs text-gray-600">{{ __($etiqueta) }}
+                    <select name="roles[{{ $rol }}]" class="{{ $input }} w-full mt-0.5">
+                        <option value="">—</option>
+                        @foreach($opciones as $cta)<option value="{{ $cta->id }}" @selected($cta->rol === $rol)>{{ $cta->codigo }} {{ $cta->nombre }}</option>@endforeach
+                    </select>
+                </label>
+            @endforeach
+        </div>
+        <button class="{{ $boton }} bg-indigo-600 text-white hover:bg-indigo-700 mt-3">{{ __('Guardar') }}</button>
+    </form>
+</details>
+
 <div class="bg-white border border-gray-200 rounded-xl overflow-x-auto">
     <table class="w-full text-sm">
         <thead class="bg-gray-50 text-gray-500 text-xs uppercase">

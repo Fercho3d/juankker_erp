@@ -16,17 +16,19 @@ class Balanza
     /** @return Collection<int, object> */
     public static function del(Contribuyente $c, int $ejercicio, int $periodo): Collection
     {
-        $inicio = sprintf('%04d-%02d-01', $ejercicio, $periodo);
+        // Antes del periodo, o la apertura: saldo inicial. Del periodo: cargos y abonos.
+        // El periodo 13 es el de la póliza de cierre del ejercicio.
+        $previo = '(p.ejercicio < ? OR (p.ejercicio = ? AND p.periodo < ?) OR p.origen = \'apertura\')';
         $movs = DB::table('poliza_movimientos as m')
             ->join('polizas as p', 'p.id', '=', 'm.poliza_id')
             ->where('p.contribuyente_id', $c->id)
             ->where(fn ($q) => $q->where('p.ejercicio', '<', $ejercicio)
                 ->orWhere(fn ($q) => $q->where('p.ejercicio', $ejercicio)->where('p.periodo', '<=', $periodo)))
             ->groupBy('m.cuenta_contable_id')
-            ->selectRaw('m.cuenta_contable_id id,
-                SUM(CASE WHEN p.fecha < ? THEN m.cargo - m.abono ELSE 0 END) previo,
-                SUM(CASE WHEN p.fecha >= ? THEN m.cargo ELSE 0 END) cargos,
-                SUM(CASE WHEN p.fecha >= ? THEN m.abono ELSE 0 END) abonos', [$inicio, $inicio, $inicio])
+            ->selectRaw("m.cuenta_contable_id id,
+                SUM(CASE WHEN $previo THEN m.cargo - m.abono ELSE 0 END) previo,
+                SUM(CASE WHEN $previo THEN 0 ELSE m.cargo END) cargos,
+                SUM(CASE WHEN $previo THEN 0 ELSE m.abono END) abonos", array_merge(...array_fill(0, 3, [$ejercicio, $ejercicio, $periodo])))
             ->get()->keyBy('id');
 
         $cuentas = $c->cuentas()->orderBy('codigo')->get();

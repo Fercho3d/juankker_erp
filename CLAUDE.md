@@ -245,7 +245,13 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
 - `ExportadorContpaqi`: TXT de columnas fijas (P/M1/AD, Windows-1252, CRLF). El
   layout viene de un proyecto público probado con CONTPAQi 18.5; no lo cambies
   sin un archivo real de CONTPAQi que lo respalde.
-- Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`).
+- Saldos iniciales (`SaldosIniciales`, póliza origen `apertura`) y cierre
+  (`Cierre`: periodo 13 contra 305, traspaso a 304 el 1 de enero). La balanza
+  clasifica por ejercicio/periodo, no por fecha, y la apertura siempre es saldo
+  inicial. Las cuentas del cierre y de cada asiento automático son roles del
+  catálogo (`Catalogo::ROLES`, `asignarRoles`).
+- Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`)
+  y `DespachoSaldosCierreTest.php`.
 
 ### Equipo y perfiles
 

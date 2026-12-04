@@ -6,8 +6,10 @@ use App\Models\AuditLog;
 use App\Models\Contribuyente;
 use App\Support\Contable\Balanza;
 use App\Support\Contable\Catalogo;
+use App\Support\Contable\Cierre;
 use App\Support\Contable\Contabilizador;
 use App\Support\Contable\ImportadorCfdi;
+use App\Support\Contable\SaldosIniciales;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +21,7 @@ use Illuminate\Validation\Rule;
  */
 class DespachoController extends Controller
 {
-    public const PESTAÑAS = ['cfdi', 'polizas', 'catalogo', 'balanza'];
+    public const PESTAÑAS = ['cfdi', 'polizas', 'catalogo', 'balanza', 'apertura'];
 
     public static function contribuyente(int $id): Contribuyente
     {
@@ -76,7 +78,8 @@ class DespachoController extends Controller
             'polizas' => ['polizas' => $c->polizas()->where('ejercicio', $ejercicio)->where('periodo', $periodo)
                 ->with('movimientos.cuenta')->orderBy('tipo')->orderBy('numero')->paginate(30)->withQueryString()],
             'catalogo' => ['cuentas' => $c->cuentas()->withCount('movimientos')->orderBy('codigo')->get()],
-            'balanza' => ['balanza' => Balanza::del($c, $ejercicio, $periodo)],
+            'balanza' => ['balanza' => Balanza::del($c, $ejercicio, $periodo), 'cierre' => (new Cierre($c))->poliza($ejercicio)],
+            'apertura' => $this->datosApertura($c, $ejercicio),
         };
 
         return view('despacho.show', $datos);
@@ -98,10 +101,23 @@ class DespachoController extends Controller
         ];
     }
 
-    /** Mes que se muestra: el que piden, o el último con movimiento. */
+    private function datosApertura(Contribuyente $c, int $ejercicio): array
+    {
+        $cierre = new Cierre($c);
+        $poliza = $cierre->poliza($ejercicio);
+
+        return [
+            'apertura' => (new SaldosIniciales($c))->poliza(),
+            'cierre' => $poliza,
+            'desactualizado' => $poliza && $cierre->desactualizado($poliza),
+            'traspaso' => $c->polizas()->where('origen', 'traspaso')->where('ejercicio', $ejercicio + 1)->with('movimientos.cuenta')->first(),
+        ];
+    }
+
+    /** Mes que se muestra: el que piden (13 = cierre del ejercicio), o el último con movimiento. */
     private function periodo(Request $request, Contribuyente $c): array
     {
-        if ($request->filled('mes') && preg_match('/^(\d{4})-(\d{2})$/', $request->input('mes'), $m) && $m[2] >= 1 && $m[2] <= 12) {
+        if ($request->filled('mes') && preg_match('/^(\d{4})-(\d{2})$/', $request->input('mes'), $m) && $m[2] >= 1 && $m[2] <= Cierre::PERIODO) {
             return [(int) $m[1], (int) $m[2]];
         }
         $ultima = $c->cfdis()->max('fecha');

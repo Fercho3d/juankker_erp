@@ -6,9 +6,9 @@
     $boton = 'px-4 py-2 rounded-xl text-sm font-semibold transition-colors';
     $mes = sprintf('%04d-%02d', $ejercicio, $periodo);
     $dinero = fn ($n) => number_format((float) $n, 2);
-    $nombresMes = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    $nombresMes = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre', 'cierre del ejercicio'];
     $tituloMes = __($nombresMes[$periodo]).' '.$ejercicio;
-    $tabs = ['cfdi' => __('CFDI'), 'polizas' => __('Pólizas'), 'catalogo' => __('Catálogo'), 'balanza' => __('Balanza')];
+    $tabs = ['cfdi' => __('CFDI'), 'polizas' => __('Pólizas'), 'catalogo' => __('Catálogo'), 'balanza' => __('Balanza'), 'apertura' => __('Saldos y cierre')];
 @endphp
 
 @section('content')
@@ -24,7 +24,7 @@
                 <input type="hidden" name="ver" value="{{ $pestaña }}">
                 @if($pestaña === 'cfdi')<input type="hidden" name="estado" value="{{ $estado === 'pendiente' ? 'todos' : $estado }}">@endif
                 <label class="text-sm text-gray-500">{{ __('Mes') }}</label>
-                <input type="month" name="mes" value="{{ $mes }}" onchange="this.form.submit()" class="{{ $input }}">
+                <input type="month" name="mes" value="{{ sprintf('%04d-%02d', $ejercicio, min($periodo, 12)) }}" onchange="this.form.submit()" class="{{ $input }}">
             </form>
         @endif
     </div>
@@ -50,5 +50,6 @@
     @includeWhen($pestaña === 'polizas', 'despacho._polizas')
     @includeWhen($pestaña === 'catalogo', 'despacho._catalogo')
     @includeWhen($pestaña === 'balanza', 'despacho._balanza')
+    @includeWhen($pestaña === 'apertura', 'despacho._apertura')
 </div>
 @endsection

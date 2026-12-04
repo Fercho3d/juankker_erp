@@ -45,9 +45,9 @@ class Catalogo
         ['216-10', 'IVA retenido', '216.10', 'iva_retenido_por_pagar'],
         ['301', 'Capital social', '301', null], ['301-01', 'Capital fijo', '301.01', null],
         ['304', 'Resultado de ejercicios anteriores', '304', null],
-        ['304-01', 'Utilidad de ejercicios anteriores', '304.01', null], ['304-02', 'Pérdida de ejercicios anteriores', '304.02', null],
+        ['304-01', 'Utilidad de ejercicios anteriores', '304.01', 'utilidad_anteriores'], ['304-02', 'Pérdida de ejercicios anteriores', '304.02', 'perdida_anteriores'],
         ['305', 'Resultado del ejercicio', '305', null],
-        ['305-01', 'Utilidad del ejercicio', '305.01', null], ['305-02', 'Pérdida del ejercicio', '305.02', null],
+        ['305-01', 'Utilidad del ejercicio', '305.01', 'utilidad_ejercicio'], ['305-02', 'Pérdida del ejercicio', '305.02', 'perdida_ejercicio'],
         ['401', 'Ingresos', '401', null],
         ['401-01', 'Ventas y/o servicios gravados a la tasa general', '401.01', 'ingresos'],
         ['401-04', 'Ventas y/o servicios gravados al 0%', '401.04', null],
@@ -85,7 +85,12 @@ class Catalogo
         'iva_acreditable_pagado' => 'IVA acreditable pagado', 'iva_acreditable_por_pagar' => 'IVA acreditable por pagar',
         'iva_retenido_a_favor' => 'IVA que te retuvieron', 'isr_retenido_a_favor' => 'ISR que te retuvieron',
         'iva_retenido_por_pagar' => 'IVA que retuviste', 'isr_retenido_por_pagar' => 'ISR que retuviste',
+        'utilidad_ejercicio' => 'Utilidad del ejercicio', 'perdida_ejercicio' => 'Pérdida del ejercicio',
+        'utilidad_anteriores' => 'Utilidad de ejercicios anteriores', 'perdida_anteriores' => 'Pérdida de ejercicios anteriores',
     ];
+
+    /** Roles cuya cuenta puede ser de mayor: ahí se abren las subcuentas por tercero. */
+    public const ROLES_CON_SUBCUENTAS = ['clientes', 'proveedores'];
 
     /** @var array<string, CuentaContable|null> */
     private array $porRol = [];
@@ -109,6 +114,30 @@ class Catalogo
                 if (! $padre) {
                     $mayores[$codigo] = $cuenta;
                 }
+            }
+        });
+    }
+
+    /**
+     * Cambia qué cuenta usa la contabilización para cada rol. Sólo cuentas que
+     * reciben movimientos, salvo clientes y proveedores (abren subcuentas).
+     *
+     * @param  array<string, int|null>  $asignacion  rol => id de cuenta
+     */
+    public function asignarRoles(array $asignacion): void
+    {
+        DB::transaction(function () use ($asignacion) {
+            foreach ($asignacion as $rol => $id) {
+                if (! isset(self::ROLES[$rol])) {
+                    continue;
+                }
+                $cuenta = $id ? $this->contribuyente->cuentas()->findOrFail($id) : null;
+                if ($cuenta && ! $cuenta->afectable && ! in_array($rol, self::ROLES_CON_SUBCUENTAS, true)) {
+                    throw ValidationException::withMessages(["roles.$rol" => __('La cuenta :c es de mayor: elige una subcuenta.', ['c' => $cuenta->codigo])]);
+                }
+                $this->contribuyente->cuentas()->where('rol', $rol)->update(['rol' => null]);
+                $cuenta?->update(['rol' => $rol]);
+                unset($this->porRol[$rol]);
             }
         });
     }
@@ -138,8 +167,9 @@ class Catalogo
             return $existente;
         }
 
-        $sep = str_contains($grupo->codigo, '-') ? '-' : '';
-        $n = $grupo->hijas()->count() + 1;
+        // Mismo estilo de código que el resto: 105-01-0001, o 1050001 en un catálogo sin guiones
+        $sep = str_contains($grupo->codigo, '-') || $grupo->hijas()->where('codigo', 'like', '%-%')->exists() ? '-' : '';
+        $n = $grupo->hijas()->whereNotNull('rfc_tercero')->count() + 1;
         do {
             $codigo = $grupo->codigo.$sep.str_pad((string) $n++, 4, '0', STR_PAD_LEFT);
         } while ($this->contribuyente->cuentas()->where('codigo', $codigo)->exists());

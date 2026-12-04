@@ -99,7 +99,7 @@ class DespachoReportesController extends Controller
     private function mes(Request $request, int $contribuyente): array
     {
         $c = DespachoController::contribuyente($contribuyente);
-        $request->validate(['mes' => 'required|date_format:Y-m']);
+        $request->validate(['mes' => ['required', 'regex:/^\d{4}-(0[1-9]|1[0-3])$/']]); // 13: cierre
         [$a, $m] = explode('-', $request->input('mes'));
 
         return [$c, (int) $a, (int) $m];

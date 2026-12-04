@@ -1,6 +1,11 @@
 {{-- Balanza de comprobación del mes. --}}
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
     <p class="text-sm text-gray-500">{{ __('Balanza de comprobación de :mes. Los saldos van con el signo de la naturaleza de cada cuenta.', ['mes' => $tituloMes]) }}</p>
+    @if($cierre && $periodo !== 13)
+        <a href="{{ route('despacho.show', [$c->id, 'ver' => 'balanza', 'mes' => $ejercicio.'-13']) }}" class="text-sm text-indigo-600 hover:underline">{{ __('Ver balanza de cierre :a', ['a' => $ejercicio]) }}</a>
+    @elseif($periodo === 13)
+        <a href="{{ route('despacho.show', [$c->id, 'ver' => 'balanza', 'mes' => $ejercicio.'-12']) }}" class="text-sm text-indigo-600 hover:underline">{{ __('Ver diciembre sin el cierre') }}</a>
+    @endif
     @if($balanza->isNotEmpty())
         <a href="{{ route('despacho.exportar.balanza', [$c->id, 'mes' => $mes]) }}" class="{{ $boton }} bg-white border border-gray-200 text-gray-700 hover:border-gray-400">{{ __('Excel') }}</a>
     @endif
