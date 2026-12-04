@@ -1,0 +1,248 @@
+<?php
+
+namespace App\Support\Contable;
+
+use App\Models\CfdiContable;
+use App\Models\Contribuyente;
+use App\Models\CuentaContable;
+use App\Models\Poliza;
+use App\Models\ReglaContable;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Convierte cada CFDI en su póliza.
+ *
+ * - Emitida PUE: ingresos; cargo a bancos y abono a ingresos e IVA trasladado cobrado.
+ * - Emitida PPD: diario; cargo al cliente y abono a ingresos e IVA trasladado no cobrado.
+ * - Recibida PUE: egresos; cargo al gasto e IVA acreditable pagado, abono a bancos.
+ * - Recibida PPD: diario; cargo al gasto e IVA pendiente de pago, abono al proveedor.
+ * - Nota de crédito (E): lo mismo al revés.
+ * - Complemento de pago (P): el cobro o pago contra el cliente o proveedor, y el IVA
+ *   pasa de no cobrado a cobrado (o de pendiente a pagado).
+ * - Retenciones: las que le hicieron al contribuyente van a impuestos a favor; las
+ *   que él hizo, a impuestos retenidos por pagar.
+ *
+ * La cuenta del ingreso o del gasto sale de las reglas (por RFC y uso del CFDI, por
+ * RFC, por uso) y si no, del uso del CFDI. Lo que no se puede decidir solo queda
+ * pendiente con su motivo, para que el contador elija la cuenta.
+ */
+class Contabilizador
+{
+    /** Cuenta del gasto según el uso del CFDI, cuando no hay regla. */
+    private const GASTO_POR_USO = [
+        'G01' => 'compras', 'G02' => 'devoluciones_compras', 'G03' => 'gastos',
+        'S01' => 'gastos_no_deducibles', 'I02' => 'activo_mobiliario', 'I04' => 'activo_computo',
+    ];
+
+    private Catalogo $catalogo;
+
+    public function __construct(private Contribuyente $contribuyente)
+    {
+        $this->catalogo = new Catalogo($contribuyente);
+    }
+
+    /** @return array{contabilizados: int, pendientes: int} */
+    public function pendientes(): array
+    {
+        $hechos = 0;
+        $this->contribuyente->cfdis()->where('estado', 'pendiente')->orderBy('fecha')->orderBy('id')
+            ->each(function (CfdiContable $cfdi) use (&$hechos) {
+                $hechos += $this->contabilizar($cfdi) ? 1 : 0;
+            });
+
+        return ['contabilizados' => $hechos, 'pendientes' => $this->contribuyente->cfdis()->where('estado', 'pendiente')->count()];
+    }
+
+    /** Arma la póliza del CFDI; si falta algo, lo deja pendiente con el motivo. */
+    public function contabilizar(CfdiContable $cfdi, ?CuentaContable $cuenta = null): ?Poliza
+    {
+        if ($cfdi->estado === 'contabilizado') {
+            return $cfdi->poliza;
+        }
+        if (in_array($cfdi->tipo_comprobante, ['N', 'T'], true)) {
+            $cfdi->update(['estado' => 'ignorado', 'motivo' => $cfdi->tipo_comprobante === 'N'
+                ? __('Recibo de nómina: va en la póliza de nómina.') : __('Carta porte de traslado: no mueve dinero.')]);
+
+            return null;
+        }
+
+        $plan = $cfdi->tipo_comprobante === 'P' ? $this->pago($cfdi) : $this->comprobante($cfdi, $cuenta);
+        if (is_string($plan)) {
+            $cfdi->update(['estado' => 'pendiente', 'motivo' => $plan]);
+
+            return null;
+        }
+
+        return $this->guardar($cfdi, ...$plan);
+    }
+
+    /** @return array{0: string, 1: string, 2: array}|string [tipo, concepto, movimientos] o el motivo para dejarlo pendiente */
+    private function comprobante(CfdiContable $cfdi, ?CuentaContable $elegida): array|string
+    {
+        $tc = in_array($cfdi->moneda, ['MXN', 'XXX', ''], true) ? 1.0 : (float) $cfdi->tipo_cambio;
+        if ($tc <= 0) {
+            return __('Viene en :m sin tipo de cambio.', ['m' => $cfdi->moneda]);
+        }
+        $m = fn ($v) => round($v * $tc, 2);
+        $base = $m($cfdi->subtotal - $cfdi->descuento);
+        $iva = $m($cfdi->iva_trasladado);
+        $ivaRet = $m($cfdi->iva_retenido);
+        $isrRet = $m($cfdi->isr_retenido);
+        $otros = round($m($cfdi->total) - ($base + $iva - $ivaRet - $isrRet), 2);
+        $emitida = $cfdi->direccion === 'emitida';
+        $nota = $cfdi->tipo_comprobante === 'E';
+        $ppd = $cfdi->metodo_pago === 'PPD';
+
+        $cuenta = $elegida ?? $this->regla($cfdi) ?? $this->cuentaPorOmision($cfdi);
+        if (is_string($cuenta)) {
+            return $cuenta;
+        }
+
+        if ($emitida) {
+            if (abs($otros) > 0.05) {
+                return __('Trae otros impuestos (IEPS o locales): elige cómo registrarla a mano.');
+            }
+            $contra = $ppd ? $this->tercero($cfdi, 'clientes') : $this->catalogo->rol('bancos');
+            $ivaCta = $this->catalogo->rol($ppd ? 'iva_trasladado_no_cobrado' : 'iva_trasladado_cobrado');
+            $lineas = [
+                [$contra, $base + $iva - $ivaRet - $isrRet, 0],
+                [$this->catalogo->rol('isr_retenido_a_favor'), $isrRet, 0],
+                [$this->catalogo->rol('iva_retenido_a_favor'), $ivaRet, 0],
+                [$cuenta, 0, $base],
+                [$ivaCta, 0, $iva],
+            ];
+            $tipo = $ppd ? 'D' : ($nota ? 'E' : 'I');
+            $concepto = ($nota ? __('Nota de crédito a') : __('Factura a')).' '.$cfdi->nombreTercero();
+        } else {
+            // IEPS u otros impuestos que no se acreditan van al costo del gasto
+            $contra = $ppd ? $this->tercero($cfdi, 'proveedores') : $this->catalogo->rol('bancos');
+            $ivaCta = $this->catalogo->rol($ppd ? 'iva_acreditable_por_pagar' : 'iva_acreditable_pagado');
+            $lineas = [
+                [$cuenta, $base + $otros, 0],
+                [$ivaCta, $iva, 0],
+                [$this->catalogo->rol('isr_retenido_por_pagar'), 0, $isrRet],
+                [$this->catalogo->rol('iva_retenido_por_pagar'), 0, $ivaRet],
+                [$contra, 0, $base + $otros + $iva - $ivaRet - $isrRet],
+            ];
+            $tipo = $ppd ? 'D' : ($nota ? 'I' : 'E');
+            $concepto = ($nota ? __('Nota de crédito de') : __('Factura de')).' '.$cfdi->nombreTercero();
+        }
+
+        // La nota de crédito es el mismo asiento al revés
+        if ($nota) {
+            $lineas = array_map(fn ($l) => [$l[0], $l[2], $l[1]], $lineas);
+        }
+
+        return [$tipo, $concepto, $lineas];
+    }
+
+    private function pago(CfdiContable $cfdi): array|string
+    {
+        $p = $cfdi->pago;
+        if (! $p || empty($p['con_totales'])) {
+            return __('Complemento de pago sin totales (versión 1.0): regístralo a mano.');
+        }
+        $monto = round((float) $p['monto'], 2);
+        $iva = round((float) $p['iva'], 2);
+
+        if ($cfdi->direccion === 'emitida') {
+            return ['I', __('Cobro de').' '.$cfdi->nombreTercero(), [
+                [$this->catalogo->rol('bancos'), $monto, 0],
+                [$this->tercero($cfdi, 'clientes'), 0, $monto],
+                [$this->catalogo->rol('iva_trasladado_no_cobrado'), $iva, 0],
+                [$this->catalogo->rol('iva_trasladado_cobrado'), 0, $iva],
+            ]];
+        }
+
+        return ['E', __('Pago a').' '.$cfdi->nombreTercero(), [
+            [$this->tercero($cfdi, 'proveedores'), $monto, 0],
+            [$this->catalogo->rol('bancos'), 0, $monto],
+            [$this->catalogo->rol('iva_acreditable_pagado'), $iva, 0],
+            [$this->catalogo->rol('iva_acreditable_por_pagar'), 0, $iva],
+        ]];
+    }
+
+    private function regla(CfdiContable $cfdi): ?CuentaContable
+    {
+        $reglas = ReglaContable::where('contribuyente_id', $cfdi->contribuyente_id)->where('direccion', $cfdi->direccion)
+            ->where(fn ($q) => $q->whereNull('rfc_tercero')->orWhere('rfc_tercero', $cfdi->rfcTercero()))
+            ->where(fn ($q) => $q->whereNull('uso_cfdi')->orWhere('uso_cfdi', $cfdi->uso_cfdi))
+            ->with('cuenta')->get()
+            ->filter(fn ($r) => $r->rfc_tercero || $r->uso_cfdi);
+
+        // La más específica gana: RFC y uso, luego RFC, luego uso
+        return $reglas->sortByDesc(fn ($r) => ($r->rfc_tercero ? 2 : 0) + ($r->uso_cfdi ? 1 : 0))->first()?->cuenta;
+    }
+
+    private function cuentaPorOmision(CfdiContable $cfdi): CuentaContable|string
+    {
+        if ($cfdi->direccion === 'emitida') {
+            if ($cfdi->tipo_comprobante === 'E') {
+                $rol = 'devoluciones_ingresos';
+            } elseif ($cfdi->iva_trasladado > 0) {
+                $rol = 'ingresos';
+            } else {
+                return __('Sin IVA: elige si el ingreso es a tasa 0% o exento.');
+            }
+        } else {
+            $rol = self::GASTO_POR_USO[$cfdi->uso_cfdi] ?? null;
+            if (! $rol) {
+                return __('Elige la cuenta del gasto (uso :u).', ['u' => $cfdi->uso_cfdi ?: '—']);
+            }
+        }
+
+        return $this->catalogo->rol($rol) ?? __('Falta en el catálogo la cuenta de ":r".', ['r' => __(Catalogo::ROLES[$rol])]);
+    }
+
+    private function tercero(CfdiContable $cfdi, string $rol): ?CuentaContable
+    {
+        return $this->catalogo->tercero($rol, $cfdi->rfcTercero(), $cfdi->nombreTercero());
+    }
+
+    private function guardar(CfdiContable $cfdi, string $tipo, string $concepto, array $lineas): ?Poliza
+    {
+        $lineas = array_values(array_filter($lineas, fn ($l) => round($l[1], 2) != 0 || round($l[2], 2) != 0));
+        foreach ($lineas as [$cuenta]) {
+            if (! $cuenta) {
+                $cfdi->update(['estado' => 'pendiente', 'motivo' => __('Faltan cuentas en el catálogo (bancos, clientes, proveedores o impuestos).')]);
+
+                return null;
+            }
+            if (! $cuenta->afectable) {
+                $cfdi->update(['estado' => 'pendiente', 'motivo' => __('La cuenta :c es de mayor: elige una subcuenta.', ['c' => $cuenta->codigo])]);
+
+                return null;
+            }
+        }
+        $cargos = round(array_sum(array_column($lineas, 1)), 2);
+        $abonos = round(array_sum(array_column($lineas, 2)), 2);
+        if ($cargos !== $abonos || $cargos == 0) {
+            $cfdi->update(['estado' => 'pendiente', 'motivo' => __('Los importes no cuadran: revísala a mano.')]);
+
+            return null;
+        }
+
+        $fecha = $cfdi->tipo_comprobante === 'P' && ! empty($cfdi->pago['fecha']) ? $cfdi->pago['fecha'] : $cfdi->fecha->toDateString();
+
+        return DB::transaction(function () use ($cfdi, $tipo, $concepto, $lineas, $fecha) {
+            [$ejercicio, $periodo] = [(int) substr($fecha, 0, 4), (int) substr($fecha, 5, 2)];
+            $numero = (int) Poliza::where(['contribuyente_id' => $cfdi->contribuyente_id, 'ejercicio' => $ejercicio, 'periodo' => $periodo, 'tipo' => $tipo])
+                ->lockForUpdate()->max('numero') + 1;
+
+            $poliza = Poliza::create([
+                'organization_id' => $cfdi->organization_id, 'contribuyente_id' => $cfdi->contribuyente_id,
+                'tipo' => $tipo, 'numero' => $numero, 'fecha' => $fecha, 'ejercicio' => $ejercicio, 'periodo' => $periodo,
+                'concepto' => mb_substr($concepto, 0, 300), 'origen' => 'cfdi',
+            ]);
+            foreach ($lineas as $i => [$cuenta, $cargo, $abono]) {
+                $poliza->movimientos()->create([
+                    'cuenta_contable_id' => $cuenta->id, 'orden' => $i + 1, 'concepto' => mb_substr($concepto, 0, 300),
+                    'cargo' => round($cargo, 2), 'abono' => round($abono, 2), 'uuid' => $cfdi->uuid, 'rfc' => $cfdi->rfcTercero(),
+                ]);
+            }
+            $cfdi->update(['estado' => 'contabilizado', 'motivo' => null, 'poliza_id' => $poliza->id]);
+
+            return $poliza;
+        });
+    }
+}

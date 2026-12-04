@@ -239,6 +239,27 @@ Route::middleware('auth')->group(function () {
         Route::get('declaraciones/{declaracion}/{archivo}', [App\Http\Controllers\DeclaracionController::class, 'archivo'])
             ->name('declaraciones.archivo')->where('archivo', 'acuse|pago');
 
+        // Contabilidad para despachos (módulo de plan `despacho`): varios RFC, catálogo, pólizas.
+        Route::middleware('premium:despacho')->prefix('despacho')->name('despacho.')->group(function () {
+            $d = App\Http\Controllers\DespachoController::class;
+            $r = App\Http\Controllers\DespachoReportesController::class;
+            Route::get('/', [$d, 'index'])->name('index');
+            Route::post('/', [$d, 'store'])->name('store');
+            Route::get('{contribuyente}', [$d, 'show'])->whereNumber('contribuyente')->name('show');
+            Route::post('{contribuyente}/importar', [$d, 'importar'])->whereNumber('contribuyente')->name('importar');
+            Route::post('{contribuyente}/traer-sat', [$d, 'traerSat'])->whereNumber('contribuyente')->name('traer-sat');
+            Route::post('{contribuyente}/contabilizar', [$d, 'contabilizar'])->whereNumber('contribuyente')->name('contabilizar');
+            Route::post('{contribuyente}/cfdi/{cfdi}/cuenta', [$d, 'asignar'])->whereNumber(['contribuyente', 'cfdi'])->name('cfdi.cuenta');
+            Route::post('{contribuyente}/cfdi/{cfdi}/ignorar', [$d, 'ignorar'])->whereNumber(['contribuyente', 'cfdi'])->name('cfdi.ignorar');
+            Route::post('{contribuyente}/cfdi/{cfdi}/reactivar', [$d, 'reactivar'])->whereNumber(['contribuyente', 'cfdi'])->name('cfdi.reactivar');
+            Route::post('{contribuyente}/cuentas', [$r, 'agregarCuenta'])->whereNumber('contribuyente')->name('cuentas.store');
+            Route::post('{contribuyente}/catalogo', [$r, 'importarCatalogo'])->whereNumber('contribuyente')->name('catalogo.importar');
+            Route::delete('{contribuyente}/polizas/{poliza}', [$r, 'borrarPoliza'])->whereNumber(['contribuyente', 'poliza'])->name('polizas.destroy');
+            Route::get('{contribuyente}/exportar/contpaqi', [$r, 'contpaqi'])->whereNumber('contribuyente')->name('exportar.contpaqi');
+            Route::get('{contribuyente}/exportar/polizas', [$r, 'polizasCsv'])->whereNumber('contribuyente')->name('exportar.polizas');
+            Route::get('{contribuyente}/exportar/balanza', [$r, 'balanzaCsv'])->whereNumber('contribuyente')->name('exportar.balanza');
+        });
+
         // Descarga masiva y e.firma guardada: desde el plan Profesional (módulo `finanzas`),
         // con verificación en dos pasos y confirmación reciente (EfirmaProtegida).
         Route::middleware(['premium:finanzas', 'efirma'])->group(function () {

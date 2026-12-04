@@ -1,0 +1,110 @@
+{{-- CFDI del contribuyente: subir XML, contabilizar y resolver pendientes. --}}
+@php
+    $tipos = ['I' => __('Ingreso'), 'E' => __('Nota de crédito'), 'P' => __('Pago'), 'N' => __('Nómina'), 'T' => __('Traslado')];
+    $filtros = ['todos' => __('Todos del mes'), 'pendiente' => __('Por revisar'), 'contabilizado' => __('Contabilizados'), 'ignorado' => __('No contabilizables')];
+@endphp
+
+<div class="grid md:grid-cols-3 gap-4 mb-5">
+    <form method="POST" action="{{ route('despacho.importar', $c->id) }}" enctype="multipart/form-data" class="md:col-span-2 bg-white border border-gray-200 rounded-xl p-4">
+        @csrf
+        <div class="font-semibold text-gray-900 text-sm mb-1">{{ __('Subir XML') }}</div>
+        <p class="text-xs text-gray-500 mb-3">{{ __('XML sueltos o un ZIP (el del SAT o el del ADD de CONTPAQi). Se quedan los que emitió o recibió este RFC y se contabilizan solos.') }}</p>
+        <div class="flex flex-wrap gap-2">
+            <input type="file" name="archivos[]" multiple accept=".xml,.zip" required class="text-sm flex-1 min-w-0">
+            <button class="{{ $boton }} bg-indigo-600 text-white hover:bg-indigo-700">{{ __('Subir y contabilizar') }}</button>
+        </div>
+    </form>
+    <div class="bg-white border border-gray-200 rounded-xl p-4 space-y-2">
+        @if($conSat)
+            <form method="POST" action="{{ route('despacho.traer-sat', $c->id) }}">
+                @csrf
+                <button class="{{ $boton }} w-full bg-white border border-gray-200 text-gray-700 hover:border-gray-400">{{ __('Traer de mi Descarga SAT') }}</button>
+            </form>
+        @endif
+        @if($pendientes)
+            <form method="POST" action="{{ route('despacho.contabilizar', $c->id) }}">
+                @csrf
+                <button class="{{ $boton }} w-full bg-white border border-gray-200 text-gray-700 hover:border-gray-400">{{ __('Reintentar los :n pendientes', ['n' => $pendientes]) }}</button>
+            </form>
+        @endif
+        <p class="text-xs text-gray-500">{{ __('Los pendientes son los que necesitan que elijas la cuenta. Si marcas "recordar", los siguientes salen solos.') }}</p>
+    </div>
+</div>
+
+<div class="flex flex-wrap gap-2 mb-3">
+    @foreach($filtros as $clave => $etiqueta)
+        <a href="{{ route('despacho.show', [$c->id, 'ver' => 'cfdi', 'estado' => $clave, 'mes' => $ejercicio.'-'.str_pad($periodo, 2, '0', STR_PAD_LEFT)]) }}"
+           class="px-3 py-1.5 rounded-full text-xs font-semibold border {{ $estado === $clave ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-400' }}">
+            {{ $etiqueta }}@if($clave === 'pendiente' && $pendientes) ({{ $pendientes }})@endif
+        </a>
+    @endforeach
+</div>
+
+<div class="bg-white border border-gray-200 rounded-xl overflow-x-auto">
+    @if($cfdis->isEmpty())
+        <div class="p-8 text-center text-sm text-gray-500">
+            {{ $estado === 'pendiente' ? __('No hay nada por revisar.') : __('No hay CFDI en :mes.', ['mes' => $tituloMes]) }}
+        </div>
+    @else
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+                <tr>
+                    <th class="text-left px-3 py-2">{{ __('Fecha') }}</th>
+                    <th class="text-left px-3 py-2">{{ __('Tipo') }}</th>
+                    <th class="text-left px-3 py-2">{{ __('Cliente o proveedor') }}</th>
+                    <th class="text-right px-3 py-2">{{ __('Total') }}</th>
+                    <th class="text-left px-3 py-2">{{ __('Contabilidad') }}</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                @foreach($cfdis as $f)
+                    <tr class="align-top">
+                        <td class="px-3 py-2 whitespace-nowrap text-gray-700">{{ $f->fecha->format('d/m/Y') }}</td>
+                        <td class="px-3 py-2 whitespace-nowrap">
+                            <span class="text-xs font-semibold {{ $f->direccion === 'emitida' ? 'text-emerald-700' : 'text-indigo-700' }}">{{ $f->direccion === 'emitida' ? __('Emitida') : __('Recibida') }}</span>
+                            <div class="text-xs text-gray-500">{{ $tipos[$f->tipo_comprobante] ?? $f->tipo_comprobante }} · {{ $f->metodo_pago ?: '—' }} · {{ $f->uso_cfdi ?: '—' }}</div>
+                        </td>
+                        <td class="px-3 py-2">
+                            <div class="text-gray-900">{{ $f->nombreTercero() }}</div>
+                            <div class="text-xs text-gray-500">{{ $f->rfcTercero() }} · <span title="{{ $f->uuid }}">{{ substr($f->uuid, 0, 8) }}</span></div>
+                        </td>
+                        <td class="px-3 py-2 text-right whitespace-nowrap text-gray-900">
+                            ${{ $dinero($f->tipo_comprobante === 'P' ? ($f->pago['monto'] ?? 0) : $f->total) }}
+                            @if($f->moneda && $f->moneda !== 'MXN')<div class="text-xs text-gray-500">{{ $f->moneda }}</div>@endif
+                        </td>
+                        <td class="px-3 py-2 min-w-[18rem]">
+                            @if($f->estado === 'contabilizado' && $f->poliza)
+                                <a href="{{ route('despacho.show', [$c->id, 'ver' => 'polizas', 'mes' => $f->poliza->fecha->format('Y-m')]) }}#poliza-{{ $f->poliza->id }}"
+                                   class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">{{ __('Póliza') }} {{ $f->poliza->tipo }}-{{ $f->poliza->numero }}</a>
+                            @elseif($f->estado === 'ignorado')
+                                <span class="text-xs text-gray-500">{{ $f->motivo }}</span>
+                                <form method="POST" action="{{ route('despacho.cfdi.reactivar', [$c->id, $f->id]) }}" class="inline">@csrf
+                                    <button class="text-xs text-indigo-600 hover:underline">{{ __('Contabilizar') }}</button>
+                                </form>
+                            @else
+                                <div class="text-xs text-amber-800 mb-1">{{ $f->motivo ?: __('Sin contabilizar.') }}</div>
+                                <form method="POST" action="{{ route('despacho.cfdi.cuenta', [$c->id, $f->id]) }}" class="flex flex-wrap gap-1">
+                                    @csrf
+                                    <select name="cuenta_id" required class="{{ $input }} !py-1 text-xs max-w-[14rem]">
+                                        <option value="">{{ __('Elige la cuenta…') }}</option>
+                                        @foreach($afectables as $cta)<option value="{{ $cta->id }}">{{ $cta->codigo }} {{ $cta->nombre }}</option>@endforeach
+                                    </select>
+                                    <select name="recordar" class="{{ $input }} !py-1 text-xs">
+                                        <option value="">{{ __('Sólo esta') }}</option>
+                                        <option value="tercero">{{ __('Recordar para este RFC') }}</option>
+                                        @if($f->uso_cfdi)<option value="uso">{{ __('Recordar para el uso :u', ['u' => $f->uso_cfdi]) }}</option>@endif
+                                    </select>
+                                    <button class="px-3 py-1 rounded-lg bg-indigo-600 text-white text-xs font-semibold">{{ __('Contabilizar') }}</button>
+                                </form>
+                                <form method="POST" action="{{ route('despacho.cfdi.ignorar', [$c->id, $f->id]) }}" class="mt-1">@csrf
+                                    <button class="text-xs text-gray-500 hover:underline">{{ __('No contabilizar') }}</button>
+                                </form>
+                            @endif
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+</div>
+<div class="mt-4">{{ $cfdis->links() }}</div>

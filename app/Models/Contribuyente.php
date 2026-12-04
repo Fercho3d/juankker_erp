@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/** Un RFC al que el despacho (la organización) le lleva la contabilidad. */
+class Contribuyente extends Model
+{
+    protected $table = 'contribuyentes';
+
+    protected $fillable = ['organization_id', 'rfc', 'razon_social', 'regimen_fiscal', 'activo'];
+
+    protected $casts = ['activo' => 'boolean'];
+
+    public function scopeDeOrganizacion(Builder $q, int $orgId): Builder
+    {
+        return $q->where('organization_id', $orgId);
+    }
+
+    public function cuentas(): HasMany
+    {
+        return $this->hasMany(CuentaContable::class);
+    }
+
+    public function cfdis(): HasMany
+    {
+        return $this->hasMany(CfdiContable::class);
+    }
+
+    public function polizas(): HasMany
+    {
+        return $this->hasMany(Poliza::class);
+    }
+
+    public function reglas(): HasMany
+    {
+        return $this->hasMany(ReglaContable::class);
+    }
+
+    /** Persona moral: RFC de 12 caracteres. */
+    public function esMoral(): bool
+    {
+        return strlen($this->rfc) === 12;
+    }
+}

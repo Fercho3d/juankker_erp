@@ -32,6 +32,7 @@
                 [__('Resumen'), 'finanzas.index', ['finanzas.*'], 'grafica', false, 'contabilidad'],
                 [__('Facturas'), 'facturas.index', ['facturas.index', 'facturas.show', 'facturas.create', 'facturas.edit'], 'factura', false, 'contabilidad'],
                 [__('Declaraciones'), 'declaraciones.index', ['declaraciones.*', 'facturas.reporte-*'], 'calculadora', false, 'contabilidad'],
+                [__('Despacho contable'), 'despacho.index', ['despacho.*'], 'libro', ($u->isSuperadmin() || $u->organization?->allowsModule('despacho')) ? false : 'plan', 'contabilidad'],
                 [__('Descarga SAT'), 'sat.index', ['sat.*'], 'descarga', ($u->isSuperadmin() || $u->organization?->allowsModule('finanzas')) ? false : 'plan', 'contabilidad'],
             ],
             __('Cuenta') => [

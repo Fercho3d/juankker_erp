@@ -1,0 +1,54 @@
+@extends('layouts.app')
+@push('styles')<script src="https://cdn.tailwindcss.com"></script>@endpush
+
+@php
+    $input = 'px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
+    $boton = 'px-4 py-2 rounded-xl text-sm font-semibold transition-colors';
+    $mes = sprintf('%04d-%02d', $ejercicio, $periodo);
+    $dinero = fn ($n) => number_format((float) $n, 2);
+    $nombresMes = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    $tituloMes = __($nombresMes[$periodo]).' '.$ejercicio;
+    $tabs = ['cfdi' => __('CFDI'), 'polizas' => __('Pólizas'), 'catalogo' => __('Catálogo'), 'balanza' => __('Balanza')];
+@endphp
+
+@section('content')
+<div class="w-full px-4 sm:px-6 py-6">
+    <a href="{{ route('despacho.index') }}" class="text-sm text-indigo-600 hover:underline">← {{ __('Despacho contable') }}</a>
+    <div class="flex flex-wrap items-end justify-between gap-4 mt-2 mb-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">{{ $c->razon_social }}</h1>
+            <p class="text-sm text-gray-500">{{ $c->rfc }}@if($c->regimen_fiscal) · {{ __('Régimen') }} {{ $c->regimen_fiscal }}@endif</p>
+        </div>
+        @if($pestaña !== 'catalogo')
+            <form method="GET" class="flex items-center gap-2">
+                <input type="hidden" name="ver" value="{{ $pestaña }}">
+                @if($pestaña === 'cfdi')<input type="hidden" name="estado" value="{{ $estado === 'pendiente' ? 'todos' : $estado }}">@endif
+                <label class="text-sm text-gray-500">{{ __('Mes') }}</label>
+                <input type="month" name="mes" value="{{ $mes }}" onchange="this.form.submit()" class="{{ $input }}">
+            </form>
+        @endif
+    </div>
+
+    <nav class="flex gap-1 border-b border-gray-200 mb-5 overflow-x-auto">
+        @foreach($tabs as $clave => $etiqueta)
+            <a href="{{ route('despacho.show', [$c->id, 'ver' => $clave, 'mes' => $mes]) }}"
+               class="px-4 py-2 text-sm font-semibold border-b-2 -mb-px whitespace-nowrap {{ $pestaña === $clave ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-800' }}">
+                {{ $etiqueta }}
+                @if($clave === 'cfdi' && $pendientes)<span class="ml-1 px-1.5 rounded-full bg-amber-100 text-amber-800 text-xs">{{ $pendientes }}</span>@endif
+            </a>
+        @endforeach
+    </nav>
+
+    @if(session('status'))
+        <div class="mb-4 px-4 py-3 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl">{{ session('status') }}</div>
+    @endif
+    @if($errors->any())
+        <div class="mb-4 px-4 py-3 text-sm text-red-800 bg-red-50 border border-red-200 rounded-xl">{{ implode(' ', $errors->all()) }}</div>
+    @endif
+
+    @includeWhen($pestaña === 'cfdi', 'despacho._cfdi')
+    @includeWhen($pestaña === 'polizas', 'despacho._polizas')
+    @includeWhen($pestaña === 'catalogo', 'despacho._catalogo')
+    @includeWhen($pestaña === 'balanza', 'despacho._balanza')
+</div>
+@endsection

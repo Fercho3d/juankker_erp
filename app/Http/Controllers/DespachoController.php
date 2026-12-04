@@ -1,0 +1,205 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AuditLog;
+use App\Models\Contribuyente;
+use App\Support\Contable\Balanza;
+use App\Support\Contable\Catalogo;
+use App\Support\Contable\Contabilizador;
+use App\Support\Contable\ImportadorCfdi;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+/**
+ * Contabilidad para despachos: los contribuyentes (RFC) que lleva la
+ * organización, sus CFDI y la contabilización automática.
+ */
+class DespachoController extends Controller
+{
+    public const PESTAÑAS = ['cfdi', 'polizas', 'catalogo', 'balanza'];
+
+    public static function contribuyente(int $id): Contribuyente
+    {
+        return Contribuyente::deOrganizacion(Auth::user()->organization_id)->findOrFail($id);
+    }
+
+    public function index()
+    {
+        $contribuyentes = Contribuyente::deOrganizacion(Auth::user()->organization_id)
+            ->withCount([
+                'cfdis as pendientes_count' => fn ($q) => $q->where('estado', 'pendiente'),
+                'cfdis as cfdis_count',
+                'polizas as polizas_mes_count' => fn ($q) => $q->where('ejercicio', now()->year)->where('periodo', now()->month),
+            ])
+            ->orderBy('razon_social')->get();
+
+        return view('despacho.index', compact('contribuyentes'));
+    }
+
+    public function store(Request $request)
+    {
+        $orgId = Auth::user()->organization_id;
+        $request->merge(['rfc' => strtoupper(trim((string) $request->input('rfc')))]);
+        $datos = $request->validate([
+            'rfc' => ['required', 'regex:/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/', Rule::unique('contribuyentes')->where('organization_id', $orgId)],
+            'razon_social' => 'required|string|max:255',
+            'regimen_fiscal' => 'nullable|digits:3',
+        ], ['rfc.regex' => __('El RFC no tiene el formato correcto.'), 'rfc.unique' => __('Ese RFC ya está en tu despacho.')]);
+
+        $c = DB::transaction(function () use ($datos, $orgId) {
+            $c = Contribuyente::create($datos + ['organization_id' => $orgId]);
+            Catalogo::crearPlantilla($c);
+
+            return $c;
+        });
+        AuditLog::record('contribuyente_alta', $c);
+
+        return redirect()->route('despacho.show', $c->id)->with('status', __('Listo. :n ya tiene su catálogo de cuentas; sube sus XML para empezar.', ['n' => $c->razon_social]));
+    }
+
+    public function show(Request $request, int $contribuyente)
+    {
+        $c = self::contribuyente($contribuyente);
+        $pestaña = in_array($request->input('ver'), self::PESTAÑAS, true) ? $request->input('ver') : 'cfdi';
+        [$ejercicio, $periodo] = $this->periodo($request, $c);
+
+        $datos = compact('c', 'pestaña', 'ejercicio', 'periodo') + [
+            'pendientes' => $c->cfdis()->where('estado', 'pendiente')->count(),
+            'conSat' => \App\Models\Factura::where('user_id', Auth::id())->where(fn ($q) => $q->where('rfc_emisor', $c->rfc)->orWhere('rfc_receptor', $c->rfc))->exists(),
+        ];
+
+        $datos += match ($pestaña) {
+            'cfdi' => $this->datosCfdi($request, $c, $ejercicio, $periodo),
+            'polizas' => ['polizas' => $c->polizas()->where('ejercicio', $ejercicio)->where('periodo', $periodo)
+                ->with('movimientos.cuenta')->orderBy('tipo')->orderBy('numero')->paginate(30)->withQueryString()],
+            'catalogo' => ['cuentas' => $c->cuentas()->withCount('movimientos')->orderBy('codigo')->get()],
+            'balanza' => ['balanza' => Balanza::del($c, $ejercicio, $periodo)],
+        };
+
+        return view('despacho.show', $datos);
+    }
+
+    private function datosCfdi(Request $request, Contribuyente $c, int $ejercicio, int $periodo): array
+    {
+        $estado = in_array($request->input('estado'), ['pendiente', 'contabilizado', 'ignorado', 'todos'], true)
+            ? $request->input('estado') : 'todos';
+        $q = $c->cfdis()->with('poliza')->orderBy('fecha')->orderBy('id');
+        $estado === 'pendiente'
+            ? $q->where('estado', 'pendiente')
+            : $q->whereYear('fecha', $ejercicio)->whereMonth('fecha', $periodo)->when($estado !== 'todos', fn ($q) => $q->where('estado', $estado));
+
+        return [
+            'estado' => $estado,
+            'cfdis' => $q->paginate(50)->withQueryString(),
+            'afectables' => $c->cuentas()->where('afectable', true)->whereNull('rfc_tercero')->orderBy('codigo')->get(['id', 'codigo', 'nombre']),
+        ];
+    }
+
+    /** Mes que se muestra: el que piden, o el último con movimiento. */
+    private function periodo(Request $request, Contribuyente $c): array
+    {
+        if ($request->filled('mes') && preg_match('/^(\d{4})-(\d{2})$/', $request->input('mes'), $m) && $m[2] >= 1 && $m[2] <= 12) {
+            return [(int) $m[1], (int) $m[2]];
+        }
+        $ultima = $c->cfdis()->max('fecha');
+
+        return $ultima ? [(int) substr($ultima, 0, 4), (int) substr($ultima, 5, 2)] : [now()->year, now()->month];
+    }
+
+    public function importar(Request $request, int $contribuyente)
+    {
+        $c = self::contribuyente($contribuyente);
+        $request->validate([
+            'archivos' => 'required|array|max:200',
+            'archivos.*' => 'file|max:51200|mimes:xml,zip,txt',
+        ], ['archivos.required' => __('Elige los XML o el ZIP.')]);
+
+        $imp = new ImportadorCfdi($c);
+        foreach ($request->file('archivos') as $archivo) {
+            $imp->archivo($archivo->getRealPath(), $archivo->getClientOriginalName());
+        }
+
+        return $this->despuesDeImportar($c, $imp);
+    }
+
+    public function traerSat(int $contribuyente)
+    {
+        $c = self::contribuyente($contribuyente);
+        $imp = new ImportadorCfdi($c);
+        $imp->desdeDescargaSat(Auth::id());
+
+        return $this->despuesDeImportar($c, $imp);
+    }
+
+    private function despuesDeImportar(Contribuyente $c, ImportadorCfdi $imp)
+    {
+        $r = (new Contabilizador($c))->pendientes();
+        $aviso = __(':n CFDI nuevos, :p pólizas hechas.', ['n' => $imp->nuevos, 'p' => $r['contabilizados']])
+            .($imp->repetidos ? ' '.__(':n ya estaban.', ['n' => $imp->repetidos]) : '')
+            .($imp->ajenos ? ' '.__(':n no son de este RFC y se saltaron.', ['n' => $imp->ajenos]) : '')
+            .($r['pendientes'] ? ' '.__('Quedan :n por revisar.', ['n' => $r['pendientes']]) : '');
+
+        return redirect()->route('despacho.show', [$c->id, 'estado' => $r['pendientes'] ? 'pendiente' : 'todos'])
+            ->with('status', $aviso)
+            ->withErrors($imp->errores ? ['archivos' => implode(' ', array_slice($imp->errores, 0, 5))] : []);
+    }
+
+    public function contabilizar(int $contribuyente)
+    {
+        $c = self::contribuyente($contribuyente);
+        $r = (new Contabilizador($c))->pendientes();
+
+        return back()->with('status', __(':n pólizas hechas. Quedan :p por revisar.', ['n' => $r['contabilizados'], 'p' => $r['pendientes']]));
+    }
+
+    /**
+     * El contador elige la cuenta de un CFDI pendiente y, si quiere, deja la
+     * regla para los siguientes del mismo cliente/proveedor o del mismo uso.
+     */
+    public function asignar(Request $request, int $contribuyente, int $cfdi)
+    {
+        $c = self::contribuyente($contribuyente);
+        $modelo = $c->cfdis()->where('estado', 'pendiente')->findOrFail($cfdi);
+        $datos = $request->validate([
+            'cuenta_id' => ['required', 'integer', Rule::exists('cuentas_contables', 'id')->where('contribuyente_id', $c->id)->where('afectable', true)],
+            'recordar' => 'nullable|in:tercero,uso',
+        ]);
+        $cuenta = $c->cuentas()->findOrFail($datos['cuenta_id']);
+
+        if ($recordar = $datos['recordar'] ?? null) {
+            $c->reglas()->updateOrCreate([
+                'organization_id' => $c->organization_id, 'direccion' => $modelo->direccion,
+                'rfc_tercero' => $recordar === 'tercero' ? $modelo->rfcTercero() : null,
+                'uso_cfdi' => $recordar === 'uso' ? $modelo->uso_cfdi : null,
+            ], ['cuenta_contable_id' => $cuenta->id]);
+        }
+
+        $contabilizador = new Contabilizador($c);
+        $poliza = $contabilizador->contabilizar($modelo, $cuenta);
+        $mas = $recordar ? $contabilizador->pendientes()['contabilizados'] : 0;
+
+        return back()->with('status', $poliza
+            ? __('Póliza :t-:n hecha.', ['t' => $poliza->tipo, 'n' => $poliza->numero]).($mas ? ' '.__('Con la regla salieron :n más.', ['n' => $mas]) : '')
+            : __('Sigue pendiente: :m', ['m' => $modelo->fresh()->motivo]));
+    }
+
+    public function ignorar(int $contribuyente, int $cfdi)
+    {
+        $modelo = self::contribuyente($contribuyente)->cfdis()->where('estado', 'pendiente')->findOrFail($cfdi);
+        $modelo->update(['estado' => 'ignorado', 'motivo' => __('Lo marcó :n.', ['n' => Auth::user()->name])]);
+
+        return back()->with('status', __('CFDI marcado como no contabilizable.'));
+    }
+
+    /** Vuelve a pendiente un CFDI ignorado. */
+    public function reactivar(int $contribuyente, int $cfdi)
+    {
+        $modelo = self::contribuyente($contribuyente)->cfdis()->where('estado', 'ignorado')->findOrFail($cfdi);
+        $modelo->update(['estado' => 'pendiente', 'motivo' => null]);
+
+        return back()->with('status', __('El CFDI volvió a pendientes.'));
+    }
+}

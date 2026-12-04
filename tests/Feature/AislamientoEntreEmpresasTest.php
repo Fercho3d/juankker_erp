@@ -64,6 +64,10 @@ class AislamientoEntreEmpresasTest extends TestCase
         // Con dos pasos y la e.firma confirmada: así las rutas del SAT llegan hasta la revisión del dueño.
         $this->yo = DosPasosTest::conDosPasos(User::find(1));
         session(['efirma.confirmada_at' => now()->timestamp]);
+        // Con el módulo de despacho en su plan, para que esas rutas lleguen hasta la revisión del dueño.
+        if ($plan = $this->yo->organization?->planModel) {
+            $plan->update(['modules' => array_values(array_unique([...($plan->modules ?? []), 'despacho']))]);
+        }
         $this->prepararBlancos();
     }
 
@@ -128,6 +132,20 @@ class AislamientoEntreEmpresasTest extends TestCase
         $this->blancos['archivo'] = (new Declaracion)->forceFill(['id' => 'acuse']); // {archivo} no es registro: sólo aporta "acuse" a la URL
         $this->blancos['solicitud'] = SatSolicitud::create([
             'tipo_factura' => 'emitida', 'fecha_inicio' => now()->startOfYear(), 'fecha_fin' => now(), 'estado' => 'lista', 'user_id' => $this->blancos['miembro']->id,
+        ]);
+
+        // Despacho contable: un RFC ajeno con su catálogo, un CFDI pendiente y una póliza
+        $contribuyente = \App\Models\Contribuyente::create(['organization_id' => $org, 'rfc' => 'AJE010101AAA', 'razon_social' => $this->secreto('contribuyente')]);
+        \App\Support\Contable\Catalogo::crearPlantilla($contribuyente);
+        $this->blancos['contribuyente'] = $contribuyente;
+        $this->blancos['cfdi'] = \App\Models\CfdiContable::create([
+            'organization_id' => $org, 'contribuyente_id' => $contribuyente->id, 'uuid' => 'AJENA000-0000-0000-0000-000000000002',
+            'direccion' => 'recibida', 'tipo_comprobante' => 'I', 'fecha' => now(), 'rfc_emisor' => 'XAXX010101000',
+            'nombre_emisor' => $this->secreto('cfdi'), 'rfc_receptor' => 'AJE010101AAA', 'uso_cfdi' => 'D01', 'subtotal' => 10, 'total' => 10,
+        ]);
+        $this->blancos['poliza'] = \App\Models\Poliza::create([
+            'organization_id' => $org, 'contribuyente_id' => $contribuyente->id, 'tipo' => 'D', 'numero' => 1, 'fecha' => now(),
+            'ejercicio' => now()->year, 'periodo' => now()->month, 'concepto' => $this->secreto('poliza'),
         ]);
     }
 
@@ -239,7 +257,7 @@ class AislamientoEntreEmpresasTest extends TestCase
             '/inventario', '/ventas', '/pos', '/crm', '/crm/tablero', '/crm/papelera', '/crm/leads/nuevo', '/crm/importar', '/crm/correos', '/crm/respuestas',
             '/equipo', '/productos/create', '/clientes?search=SECRETO', '/productos?search=SECRETO', '/inventario?search=SECRETO',
             '/crm/tablero?search=SECRETO', '/crm/papelera?search=SECRETO', '/pos/search?q=SECRETO',
-            '/facturas', '/facturas?search=SECRETO', '/reportes/mensual', '/reportes/anual', '/sat/descarga', '/declaraciones', '/finanzas'];
+            '/facturas', '/facturas?search=SECRETO', '/reportes/mensual', '/reportes/anual', '/sat/descarga', '/declaraciones', '/finanzas', '/despacho'];
         $api = ['/api/crm/leads', '/api/crm/leads?search=SECRETO', '/api/crm/pendientes', '/api/crm/etapas', '/api/crm/resumen'];
 
         $fugas = [];

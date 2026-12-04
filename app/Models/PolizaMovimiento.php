@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class PolizaMovimiento extends Model
+{
+    protected $fillable = ['poliza_id', 'cuenta_contable_id', 'orden', 'concepto', 'cargo', 'abono', 'uuid', 'rfc'];
+
+    protected $casts = ['cargo' => 'decimal:2', 'abono' => 'decimal:2'];
+
+    public function poliza(): BelongsTo
+    {
+        return $this->belongsTo(Poliza::class);
+    }
+
+    public function cuenta(): BelongsTo
+    {
+        return $this->belongsTo(CuentaContable::class, 'cuenta_contable_id');
+    }
+}

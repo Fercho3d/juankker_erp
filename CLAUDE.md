@@ -229,6 +229,24 @@ Al agregar un módulo nuevo: dale su clave en `plans.modules` y en
 `Role::MODULOS`, protege sus rutas con `premium:<clave>` **y** `acceso:<clave>`, y
 agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clave.
 
+### Despacho contable (módulo de plan `despacho`)
+
+- Para despachos que llevan la contabilidad de varios RFC. Rutas `/despacho`
+  (`premium:despacho` + `acceso:contabilidad`); ningún plan lo trae todavía:
+  se agrega `despacho` a `plans.modules` en `/superadmin/planes`.
+- Cada RFC es un `Contribuyente` con su catálogo (`CuentaContable`, plantilla en
+  `App\Support\Contable\Catalogo::PLANTILLA` con el código agrupador oficial de
+  `resources/data/codigo_agrupador_sat.json`), sus `CfdiContable`, `Poliza` y
+  `ReglaContable`. Todo se busca a través del contribuyente de la organización
+  (`DespachoController::contribuyente()`); nada se consulta por ID suelto.
+- `ImportadorCfdi` mete XML/ZIP o lo de la Descarga SAT del usuario;
+  `Contabilizador` arma la póliza (asientos en `docs/modulo-contable.md`) o lo deja
+  pendiente con motivo; el contador elige la cuenta y puede "recordar" una regla.
+- `ExportadorContpaqi`: TXT de columnas fijas (P/M1/AD, Windows-1252, CRLF). El
+  layout viene de un proyecto público probado con CONTPAQi 18.5; no lo cambies
+  sin un archivo real de CONTPAQi que lo respalde.
+- Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`).
+
 ### Equipo y perfiles
 
 - **Dispositivos:** cada usuario puede tener la sesión abierta en

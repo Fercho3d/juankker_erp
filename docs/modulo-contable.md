@@ -1,0 +1,78 @@
+# Módulo contable para despachos (vs CONTPAQi)
+
+Diagnóstico (fase 0) del plan "módulo contable vs CONTPAQi" del 3/12/2026 y lo
+que quedó hecho en la fase 1. ✅ hecho · 🟡 parcial · ❌ falta.
+
+## Modelo de datos
+
+Un **despacho es una organización** con el módulo de plan `despacho`. Cada RFC
+que lleva es un **contribuyente** (`contribuyentes`), y todo lo contable cuelga de
+él: `cuentas_contables` (catálogo con código agrupador, subcuentas por cliente y
+proveedor), `cfdis_contables` (sus XML), `polizas` + `poliza_movimientos` y
+`reglas_contables` (cuenta por RFC y/o uso del CFDI). Es independiente de
+`facturas`, que sigue siendo la contabilidad personal por usuario (Descarga SAT,
+Resumen, Declaraciones) y los CFDI que emite el ERP.
+
+## Estado por función
+
+| # | Función | Estado | Dónde / qué falta |
+|---|---|---|---|
+| 1 | Catálogo con código agrupador, plantilla | ✅ | Plantilla de ~80 cuentas; agrupador oficial del Anexo 24 (DOF 22/01/2024) en `resources/data/codigo_agrupador_sat.json`. Plantillas por giro: ❌ |
+| 2 | Pólizas I/E/D con UUID por movimiento | ✅ | `polizas`, `poliza_movimientos.uuid` |
+| 3 | Balanza, auxiliares, diario y mayor | 🟡 | Balanza mensual ✅; auxiliares y libros ❌ |
+| 4 | Balance general y estado de resultados | ❌ | |
+| 5 | Cierre de periodo y ejercicio | ❌ | La balanza acumula desde el inicio; falta la póliza de cierre |
+| 6 | Multimoneda y revaluación | 🟡 | Convierte a MXN con el tipo de cambio del CFDI; sin revaluación |
+| 7 | Centros de costo | ❌ | |
+| 8 | Contabilidad electrónica XML (catálogo, balanza, pólizas) | ❌ | Fase 2 |
+| 9 | DIOT | ❌ | Fase 2 |
+| 10 | Papel de trabajo ISR/IVA | 🟡 | Existe para el usuario (`DeclaracionSat`, persona física actividad empresarial); no por contribuyente del despacho |
+| 11 | Estatus de CFDI y 69-B | 🟡 | Consulta pública del SAT para cancelaciones del ERP (`ConsultaSat`); no se aplica a los CFDI del despacho ni hay 69-B |
+| 12 | Complementos de pago ligados a CxC/CxP | 🟡 | Pago 2.0 contabiliza cobro/pago y pasa el IVA a cobrado/pagado; no liga contra cada factura (saldo por documento) |
+| 13 | Descarga masiva del SAT por RFC | 🟡 | Existe por usuario con e.firma en bóveda + 2FA; el despacho trae esos XML con "Traer de mi Descarga SAT". Falta e.firma por contribuyente |
+| 14 | Contabilización automática con reglas | ✅ | `App\Support\Contable\Contabilizador`; reglas por RFC, uso o ambos; lo dudoso queda pendiente con motivo |
+| 15 | Clasificación con IA | ❌ | Las reglas "recordar" ya son el aprendizaje manual |
+| 16 | Conciliación bancaria | ❌ | |
+| 17 | Pólizas desde la operación del ERP | ❌ | |
+| 18 | Alertas | 🟡 | Contador de pendientes por cliente en el panel |
+| 19 | Multi-RFC con cambio rápido | ✅ | `/despacho` |
+| 20 | Tablero de pendientes por cliente | 🟡 | CFDI por revisar y pólizas del mes |
+| 21 | Roles | 🟡 | Perfiles del ERP (`acceso:contabilidad`); sin "cliente solo lectura" |
+| 22 | Portal del cliente | ❌ | |
+| 23 | Bitácora | 🟡 | `AuditLog` en altas; falta en pólizas |
+| 24 | Importar catálogo | ✅ | CSV/TXT: código, nombre, agrupador, padre |
+| 25 | Saldos iniciales | ❌ | Siguiente paso: sin esto la balanza arranca en cero |
+| 26 | Pólizas históricas | ❌ | |
+| 27 | Exportar pólizas a CONTPAQi | ✅ | TXT con layout P/M1/AD medido contra CONTPAQi 18.5. **Probar con un despacho real** antes de venderlo |
+| 27a | Importador de CONTPAQi | 🟡 | ZIP del ADD ✅ (mismo importador de XML); XML de contabilidad electrónica y `.bak` ❌ |
+| 28 | Flujo, cartera por antigüedad, márgenes | 🟡 | Resumen por usuario (`FinanzasController`); no por contribuyente |
+| 29 | Exportar a Excel | ✅ | Pólizas y balanza en CSV (abre en Excel) |
+| 30 | Vista móvil | 🟡 | Pantallas responsivas |
+| 31 | API documentada | 🟡 | Sólo la del CRM |
+| 32 | Respaldos descargables | ❌ | Respaldo diario del servidor, no por despacho |
+| 33 | Timbrado Dinvbox | ✅ | Facturación CFDI 4.0 |
+| 34 | Nómina | ❌ | Los recibos de nómina se marcan "no contabilizable" |
+
+## Asientos que genera
+
+| CFDI | Póliza | Cargo | Abono |
+|---|---|---|---|
+| Emitida PUE | Ingresos | Bancos; ISR/IVA retenidos por clientes | Ingresos; IVA trasladado cobrado |
+| Emitida PPD | Diario | Subcuenta del cliente; retenciones | Ingresos; IVA trasladado no cobrado |
+| Recibida PUE | Egresos | Gasto (regla o uso); IVA acreditable pagado | ISR/IVA retenidos por pagar; Bancos |
+| Recibida PPD | Diario | Gasto; IVA pendiente de pago | Retenciones; subcuenta del proveedor |
+| Nota de crédito | La del tipo, al revés | | |
+| Pago emitido (P) | Ingresos | Bancos; IVA no cobrado | Cliente; IVA cobrado |
+| Pago recibido (P) | Egresos | Proveedor; IVA acreditable pagado | Bancos; IVA pendiente de pago |
+
+Quedan pendientes: ingresos sin IVA (¿tasa 0 o exento?), gastos con uso D*/I*
+distinto de I02/I04, emitidas con IEPS u otros impuestos, pagos 1.0 y monedas sin
+tipo de cambio. Nómina y traslados se marcan como no contabilizables.
+
+## Siguiente (fase 2, en orden)
+
+1. Saldos iniciales (#25) y póliza de cierre (#5).
+2. Contabilidad electrónica XML (#8) y DIOT (#9), probados contra los XSD del SAT.
+3. e.firma y descarga masiva por contribuyente (#13), con la misma bóveda y 2FA.
+4. Importador de XML de contabilidad electrónica de CONTPAQi (#27a).
+5. Validar el TXT de CONTPAQi con un despacho piloto (#27).
