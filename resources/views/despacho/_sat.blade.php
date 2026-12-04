@@ -47,7 +47,11 @@
             <input name="orden" value="{{ old('orden') }}" placeholder="{{ __('Núm. de orden (AF/FC)') }}" class="{{ $selecto }}">
             <input name="tramite" value="{{ old('tramite') }}" placeholder="{{ __('Núm. de trámite (DE/CO)') }}" class="{{ $selecto }}">
         </div>
-        <button class="{{ $boton }} bg-indigo-600 text-white hover:bg-indigo-700">{{ __('Descargar XML') }}</button>
+        <div class="flex flex-wrap gap-2">
+            <button name="archivo" value="PL" class="{{ $boton }} bg-indigo-600 text-white hover:bg-indigo-700">{{ __('Pólizas') }}</button>
+            <button name="archivo" value="XF" class="{{ $boton }} bg-white border border-gray-200 text-gray-700 hover:border-gray-400">{{ __('Auxiliar de folios') }}</button>
+            <button name="archivo" value="XC" class="{{ $boton }} bg-white border border-gray-200 text-gray-700 hover:border-gray-400">{{ __('Auxiliar de cuentas') }}</button>
+        </div>
     </form>
 </div>
 <p class="text-xs text-gray-500 mb-6">{{ __('Cada XML sale en un ZIP con el nombre que pide el SAT. Se envían sin sello: el portal de Contabilidad Electrónica los firma con la e.firma del contribuyente.') }}</p>

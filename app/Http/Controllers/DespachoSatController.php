@@ -39,6 +39,7 @@ class DespachoSatController extends Controller
         $request->merge(['orden' => strtoupper(trim((string) $request->input('orden'))), 'tramite' => strtoupper(trim((string) $request->input('tramite')))]);
         $datos = $request->validate([
             'solicitud' => ['required', Rule::in(array_keys(ContabilidadElectronica::SOLICITUDES))],
+            'archivo' => 'nullable|in:PL,XF,XC',
             'orden' => ['required_if:solicitud,AF,FC', 'nullable', 'max:13', 'regex:/^[A-Z0-9\/]+$/'],
             'tramite' => ['required_if:solicitud,DE,CO', 'nullable', 'max:14', 'regex:/^[A-Z0-9]+$/'],
         ], [
@@ -46,7 +47,13 @@ class DespachoSatController extends Controller
             'tramite.required_if' => __('Para devolución o compensación va el número de trámite.'),
         ]);
 
-        return $this->zip($ce->nombre($a, $m, 'PL'), $ce->polizas($a, $m, $datos['solicitud'], $datos['orden'], $datos['tramite']));
+        $tipo = $request->input('archivo', 'PL');
+
+        return match ($tipo) {
+            'XF' => $this->zip($ce->nombre($a, $m, 'XF'), $ce->auxiliarFolios($a, $m, $datos['solicitud'], $datos['orden'], $datos['tramite'])),
+            'XC' => $this->zip($ce->nombre($a, $m, 'XC'), $ce->auxiliarCuentas($a, $m, $datos['solicitud'], $datos['orden'], $datos['tramite'])),
+            default => $this->zip($ce->nombre($a, $m, 'PL'), $ce->polizas($a, $m, $datos['solicitud'], $datos['orden'], $datos['tramite'])),
+        };
     }
 
     public function diot(Request $request, int $contribuyente)

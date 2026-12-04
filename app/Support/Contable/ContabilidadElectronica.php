@@ -66,11 +66,7 @@ class ContabilidadElectronica
      */
     public function polizas(int $anio, int $mes, string $solicitud, ?string $numOrden = null, ?string $numTramite = null): string
     {
-        [$doc, $raiz] = $this->documento('PolizasPeriodo', 'PLZ', 'Polizas', $anio, $mes, array_filter([
-            'TipoSolicitud' => $solicitud,
-            'NumOrden' => in_array($solicitud, ['AF', 'FC'], true) ? $numOrden : null,
-            'NumTramite' => in_array($solicitud, ['DE', 'CO'], true) ? $numTramite : null,
-        ]));
+        [$doc, $raiz] = $this->documento('PolizasPeriodo', 'PLZ', 'Polizas', $anio, $mes, self::solicitud($solicitud, $numOrden, $numTramite));
 
         $cfdis = $this->contribuyente->cfdis()->whereNotNull('poliza_id')
             ->whereHas('poliza', fn ($q) => $this->delMes($q, $anio, $mes))->get()->keyBy('uuid');
@@ -100,7 +96,64 @@ class ContabilidadElectronica
         return $doc->saveXML();
     }
 
-    /** Nombre que pide el SAT, sin extensión. Tipo: CT, BN, BC o PL. */
+    /** Auxiliar de folios (XF): los CFDI que respaldan cada póliza del mes. Mismas solicitudes que las pólizas. */
+    public function auxiliarFolios(int $anio, int $mes, string $solicitud, ?string $numOrden = null, ?string $numTramite = null): string
+    {
+        [$doc, $raiz] = $this->documento('AuxiliarFolios', 'RepAux', 'RepAuxFol', $anio, $mes, self::solicitud($solicitud, $numOrden, $numTramite));
+        $polizas = $this->delMes($this->contribuyente->polizas(), $anio, $mes)->whereHas('cfdis')->with('cfdis')
+            ->orderBy('fecha')->orderBy('periodo')->orderBy('tipo')->orderBy('numero')->get();
+        foreach ($polizas as $p) {
+            $nodo = $this->hijo($raiz, 'DetAuxFol', ['NumUnIdenPol' => self::identificador($p), 'Fecha' => $p->fecha->format('Y-m-d')]);
+            foreach ($p->cfdis as $cfdi) {
+                $pago = $cfdi->tipo_comprobante === 'P';
+                $this->hijo($nodo, 'ComprNal', array_filter([
+                    'UUID_CFDI' => strtoupper($cfdi->uuid),
+                    'MontoTotal' => self::importe($pago ? ($cfdi->pago['monto'] ?? 0) : $cfdi->total),
+                    'RFC' => $cfdi->rfcTercero(),
+                    'MetPagoAux' => $cfdi->forma_pago ?: null,
+                    'Moneda' => ! $pago && $cfdi->moneda !== 'MXN' ? $cfdi->moneda : null,
+                    'TipCamb' => ! $pago && $cfdi->moneda !== 'MXN' ? number_format($cfdi->tipo_cambio, 5, '.', '') : null,
+                ]));
+            }
+        }
+
+        return $doc->saveXML();
+    }
+
+    /** Auxiliar de cuentas (XC): saldos y cada movimiento del mes de las cuentas que se movieron. */
+    public function auxiliarCuentas(int $anio, int $mes, string $solicitud, ?string $numOrden = null, ?string $numTramite = null): string
+    {
+        [$doc, $raiz] = $this->documento('AuxiliarCtas', 'AuxiliarCtas', 'AuxiliarCtas', $anio, $mes, self::solicitud($solicitud, $numOrden, $numTramite));
+        $saldos = Balanza::del($this->contribuyente, $anio, $mes)->keyBy(fn ($r) => $r->cuenta->id);
+        $movimientos = \App\Models\PolizaMovimiento::query()
+            ->whereHas('poliza', fn ($q) => $this->delMes($q->where('contribuyente_id', $this->contribuyente->id), $anio, $mes)->where('origen', '!=', 'apertura'))
+            ->with('poliza', 'cuenta')->get()
+            ->sortBy(fn ($m) => [$m->cuenta->codigo, $m->poliza->fecha->format('Ymd'), $m->poliza->tipo, $m->poliza->numero, $m->orden])
+            ->groupBy('cuenta_contable_id');
+        foreach ($movimientos as $id => $lista) {
+            $cuenta = $lista->first()->cuenta;
+            $saldo = $saldos[$id] ?? null;
+            $nodo = $this->hijo($raiz, 'Cuenta', ['NumCta' => $cuenta->codigo, 'DesCta' => self::texto($cuenta->nombre, 100),
+                'SaldoIni' => self::importe($saldo?->inicial), 'SaldoFin' => self::importe($saldo?->final)]);
+            foreach ($lista as $m) {
+                $this->hijo($nodo, 'DetalleAux', ['Fecha' => $m->poliza->fecha->format('Y-m-d'), 'NumUnIdenPol' => self::identificador($m->poliza),
+                    'Concepto' => self::texto($m->concepto ?: $m->poliza->concepto, 200), 'Debe' => self::importe($m->cargo), 'Haber' => self::importe($m->abono)]);
+            }
+        }
+
+        return $doc->saveXML();
+    }
+
+    private static function solicitud(string $solicitud, ?string $numOrden, ?string $numTramite): array
+    {
+        return array_filter([
+            'TipoSolicitud' => $solicitud,
+            'NumOrden' => in_array($solicitud, ['AF', 'FC'], true) ? $numOrden : null,
+            'NumTramite' => in_array($solicitud, ['DE', 'CO'], true) ? $numTramite : null,
+        ]);
+    }
+
+    /** Nombre que pide el SAT, sin extensión. Tipo: CT, BN, BC, PL, XF o XC. */
     public function nombre(int $anio, int $mes, string $tipo): string
     {
         return $this->contribuyente->rfc.$anio.sprintf('%02d', $mes).$tipo;

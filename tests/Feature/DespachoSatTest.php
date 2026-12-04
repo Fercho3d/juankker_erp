@@ -129,6 +129,28 @@ class DespachoSatTest extends TestCase
         $this->assertNull($xml['NumOrden']);
     }
 
+    public function test_auxiliares_de_folios_y_de_cuentas(): void
+    {
+        $uuid = 'ABCDEF12-3456-7890-ABCD-EF1234567890';
+        $this->subir([DespachoContableTest::cfdi(['uuid' => $uuid])]);
+        $url = "/despacho/{$this->c->id}/sat/polizas?mes=2026-11&solicitud=DE&tramite=DE123456789012&archivo=";
+
+        [$nombre, $xml] = $this->zip($url.'XF');
+        $this->assertSame(self::RFC.'202611XF.xml', $nombre);
+        $this->assertSame('http://www.sat.gob.mx/esquemas/ContabilidadE/1_3/AuxiliarFolios', $xml->getNamespaces()['RepAux']);
+        $det = $xml->children('RepAux', true)->DetAuxFol;
+        $this->assertSame(['E-1', '2026-11-15'], [self::a($det)['NumUnIdenPol'], self::a($det)['Fecha']]);
+        $comp = self::a($det->children('RepAux', true)->ComprNal);
+        $this->assertSame([$uuid, '1160.00', 'AAA010101AAA', '03'], [$comp['UUID_CFDI'], $comp['MontoTotal'], $comp['RFC'], $comp['MetPagoAux']]);
+
+        [$nombre, $xml] = $this->zip($url.'XC');
+        $this->assertSame(self::RFC.'202611XC.xml', $nombre);
+        $ctas = collect(iterator_to_array($xml->children('AuxiliarCtas', true)->Cuenta, false))->keyBy(fn ($c) => self::a($c)['NumCta']);
+        $this->assertSame(['0.00', '-1160.00'], [self::a($ctas['102-01'])['SaldoIni'], self::a($ctas['102-01'])['SaldoFin']]); // salió del banco
+        $this->assertSame(['0.00', '1160.00'], [self::a($ctas['102-01']->children('AuxiliarCtas', true)->DetalleAux)['Debe'],
+            self::a($ctas['102-01']->children('AuxiliarCtas', true)->DetalleAux)['Haber']]);
+    }
+
     public function test_desglose_de_iva_por_tasa(): void
     {
         $xml = '<?xml version="1.0"?><cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" SubTotal="1500" Descuento="100"><cfdi:Impuestos>'

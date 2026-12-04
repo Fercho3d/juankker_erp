@@ -1493,5 +1493,7 @@
     "Acto de fiscalización": "Audit",
     "Fiscalización compulsa": "Third-party audit",
     "Devolución": "Refund",
-    "Compensación": "Offset"
+    "Compensación": "Offset",
+    "Auxiliar de folios": "Folio ledger",
+    "Auxiliar de cuentas": "Account ledger"
 }
