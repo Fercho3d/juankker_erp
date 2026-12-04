@@ -46,7 +46,7 @@ Resumen, Declaraciones) y los CFDI que emite el ERP.
 | 27 | Exportar pólizas a CONTPAQi | ✅ | TXT con layout P/M1/AD medido contra CONTPAQi 18.5. **Probar con un despacho real** antes de venderlo |
 | 27a | Importador de CONTPAQi | ✅ | ZIP del ADD (importador de XML) y XML de contabilidad electrónica 1.1/1.3 (`ImportadorContpaqi`): catálogo con naturaleza, balanza del mes anterior como saldos iniciales y pólizas históricas; opcionalmente quita la plantilla sin uso y asigna roles por código agrupador. `.bak` ❌ |
 | 28 | Flujo, cartera por antigüedad, márgenes | 🟡 | Resumen por usuario (`FinanzasController`); no por contribuyente |
-| 29 | Exportar a Excel | ✅ | Pólizas y balanza en CSV (abre en Excel) |
+| 29 | Exportar a Excel | ✅ | Pólizas, balanza, DIOT y todos los reportes en CSV (abre en Excel) |
 | 30 | Vista móvil | 🟡 | Pantallas responsivas |
 | 31 | API documentada | 🟡 | Sólo la del CRM |
 | 32 | Respaldos descargables | ❌ | Respaldo diario del servidor, no por despacho |
