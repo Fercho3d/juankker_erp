@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Contribuyente;
 use App\Support\Contable\PapelTrabajo;
+use App\Support\Contable\PolizaCuotas;
 use Illuminate\Http\Request;
 
 /** Papel de trabajo de ISR e IVA de cada contribuyente del despacho (pestaña Impuestos). */
@@ -15,7 +16,45 @@ class DespachoImpuestosController extends Controller
         $hojas = $papel->hojas($ejercicio, min($periodo, 12));
 
         return ['papel' => $papel, 'hojas' => $hojas, 'hoja' => end($hojas), 'regimenIsr' => $papel->regimen(),
-            'parametros' => $papel->parametros($ejercicio), 'avisosImpuestos' => $papel->avisos];
+            'parametros' => $papel->parametros($ejercicio), 'avisosImpuestos' => $papel->avisos]
+            + self::datosCuotas($c, $ejercicio, min($periodo, 12));
+    }
+
+    private static function datosCuotas(Contribuyente $c, int $ejercicio, int $periodo): array
+    {
+        $cuotas = new PolizaCuotas($c);
+
+        return ['cuota' => $cuotas->del($ejercicio, $periodo)?->load('poliza:id,tipo,numero', 'polizaPago:id,tipo,numero'), 'sugerenciaCuotas' => $cuotas->sugerencia($ejercicio, $periodo)];
+    }
+
+    /** Cuotas patronales e impuesto sobre nóminas del mes: guarda y rehace sus pólizas. */
+    public function cuotas(Request $request, int $contribuyente)
+    {
+        $c = DespachoController::contribuyente($contribuyente);
+        $datos = $request->validate([
+            'mes' => ['required', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
+            'imss' => 'nullable|numeric|min:0|max:999999999', 'rcv' => 'nullable|numeric|min:0|max:999999999',
+            'infonavit' => 'nullable|numeric|min:0|max:999999999', 'isn_base' => 'nullable|numeric|min:0|max:999999999',
+            'isn_tasa' => 'nullable|numeric|between:0,10', 'cuota_obrera' => 'nullable|numeric|min:0|max:999999999',
+            'credito_infonavit' => 'nullable|numeric|min:0|max:999999999', 'fecha_pago' => 'nullable|date',
+        ]);
+        [$a, $m] = array_map('intval', explode('-', $datos['mes']));
+        $cuota = (new PolizaCuotas($c))->guardar($a, $m, $datos);
+
+        return back()->with('status', $cuota->poliza_pago_id
+            ? __('Cuotas guardadas: póliza de provisión y póliza de pago hechas.')
+            : __('Cuotas guardadas: póliza de provisión hecha. Captura la fecha de pago cuando se paguen.'));
+    }
+
+    public function borrarCuotas(Request $request, int $contribuyente)
+    {
+        $c = DespachoController::contribuyente($contribuyente);
+        $request->validate(['mes' => ['required', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/']]);
+        [$a, $m] = array_map('intval', explode('-', $request->input('mes')));
+        $cuotas = new PolizaCuotas($c);
+        $cuotas->borrar($cuotas->del($a, $m) ?? abort(404));
+
+        return back()->with('status', __('Cuotas del mes y sus pólizas borradas.'));
     }
 
     public function parametros(Request $request, int $contribuyente)

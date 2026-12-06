@@ -146,6 +146,7 @@ class PapelTrabajo
             unset($t);
         }
         $this->ventasDeMostrador($meses, $ejercicio);
+        $this->cuotasPagadas($meses, $ejercicio);
         if ($sinDesglose) {
             $this->avisos[] = __(':n CFDI no tienen el desglose de impuestos y no entran: vuelve a subir sus XML.', ['n' => $sinDesglose]);
         }
@@ -166,6 +167,15 @@ class PapelTrabajo
         $t['gastos_pagados'] += $n['gravado'] + $n['exento'] * PolizaNomina::EXENTO_DEDUCIBLE;
         $t['no_deducibles'] += $n['exento'] * (1 - PolizaNomina::EXENTO_DEDUCIBLE);
         $t['isr_retenido_salarios'] += $n['isr'];
+    }
+
+    /** Cuotas patronales e impuesto sobre nóminas: se deducen en el mes en que se pagan. */
+    private function cuotasPagadas(array &$meses, int $ejercicio): void
+    {
+        \App\Models\CuotaPatronal::where('contribuyente_id', $this->c->id)->whereNotNull('poliza_pago_id')->whereYear('fecha_pago', $ejercicio)
+            ->get()->each(function ($cuota) use (&$meses) {
+                $meses[(int) $cuota->fecha_pago->month]['gastos_pagados'] += $cuota->deducible();
+            });
     }
 
     /**
@@ -284,6 +294,14 @@ class PapelTrabajo
         $pendientes = $this->c->cfdis()->where('estado', 'pendiente')->whereYear('fecha', $ejercicio)->whereMonth('fecha', $mes)->count();
         if ($pendientes) {
             $this->avisos[] = trans_choice('{1} Hay 1 CFDI del mes sin contabilizar: no cuenta.|[2,*] Hay :n CFDI del mes sin contabilizar: no cuentan.', $pendientes, ['n' => $pendientes]);
+        }
+        $nomina = $this->c->polizas()->where('origen', PolizaNomina::ORIGEN)->where('ejercicio', $ejercicio)->where('periodo', $mes)->exists();
+        $cuota = (new PolizaCuotas($this->c))->del($ejercicio, $mes);
+        if ($nomina && ! $cuota) {
+            $this->avisos[] = __('Hay nómina en el mes pero faltan las cuotas patronales y el impuesto sobre nóminas: captúralos abajo.');
+        }
+        if (in_array($regimen, ['612', '606'], true) && $cuota && ! $cuota->poliza_pago_id) {
+            $this->avisos[] = __('Las cuotas patronales del mes no tienen fecha de pago: se deducen hasta que se pagan.');
         }
         if ($regimen === null) {
             $this->avisos[] = __('El ISR se calcula para los regímenes 601 (persona moral), 612, 626 y 606 (personas físicas). Revisa el régimen de este contribuyente; el IVA sí se calcula.');

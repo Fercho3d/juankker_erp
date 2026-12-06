@@ -308,6 +308,15 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   (`despacho.nomina`) los pasa, con confirmación porque podría duplicar una
   nómina registrada a mano. El resumen (gravado, exento, ISR) queda en
   `impuestos.nomina` para el `PapelTrabajo`.
+- Cuotas patronales e ISN (`PolizaCuotas`, `CuotaPatronal`, tabla
+  `cuotas_patronales`, una por contribuyente y mes): se capturan en la pestaña
+  Impuestos (`despacho.cuotas.store`/`.destroy`, `mes` Y-m) del resumen del SUA;
+  la base del ISN y lo retenido (216.11, 211.03) se sugieren de los recibos del
+  mes. Guardar rehace sus pólizas (origen `cuotas`): D al último día del mes
+  (601.26/.28/.27/.29 contra 211.01/.02/.03 y 213.04) y, con fecha de pago, E
+  contra bancos. El `PapelTrabajo` las deduce en el mes del pago y avisa si hay
+  nómina sin cuotas o cuotas sin pago (612/606). Borrar la póliza deja la
+  captura (FK nullOnDelete) para rehacerla.
 - Operación del ERP (`OperacionErp`, `DespachoErpController`): un solo
   contribuyente por organización con `operacion_erp` (si tiene cuenta con el PAC,
   el de ese RFC). "Traer facturas y ventas del ERP" mete las facturas timbradas

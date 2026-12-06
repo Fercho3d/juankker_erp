@@ -279,6 +279,8 @@ Route::middleware('auth')->group(function () {
             Route::post('{contribuyente}/erp/sincronizar', [$e, 'sincronizar'])->whereNumber('contribuyente')->name('erp.sincronizar');
             $i = App\Http\Controllers\DespachoImpuestosController::class;
             Route::post('{contribuyente}/impuestos', [$i, 'parametros'])->whereNumber('contribuyente')->name('impuestos.parametros');
+            Route::post('{contribuyente}/cuotas', [$i, 'cuotas'])->whereNumber('contribuyente')->name('cuotas.store');
+            Route::delete('{contribuyente}/cuotas', [$i, 'borrarCuotas'])->whereNumber('contribuyente')->name('cuotas.destroy');
             Route::get('{contribuyente}/impuestos/exportar', [$i, 'csv'])->whereNumber('contribuyente')->name('impuestos.exportar');
             $s = App\Http\Controllers\DespachoSatController::class;
             Route::get('{contribuyente}/sat/catalogo', [$s, 'catalogo'])->whereNumber('contribuyente')->name('sat.catalogo');

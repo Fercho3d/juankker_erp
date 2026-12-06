@@ -119,6 +119,57 @@
     </div>
 </div>
 
+{{-- Cuotas patronales e impuesto sobre nóminas del mes: no vienen en los recibos --}}
+@php
+    $mesCuotas = sprintf('%04d-%02d', $ejercicio, $mesImp);
+    $valorCuota = fn (string $k) => old($k, $cuota?->{$k} ?? $sugerenciaCuotas[$k] ?? null);
+@endphp
+<div class="bg-white border border-gray-200 rounded-xl p-4 mb-6 print:hidden">
+    <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+        <div>
+            <h3 class="font-semibold text-gray-900">{{ __('Cuotas patronales e impuesto sobre nóminas de :mes', ['mes' => $tituloImp]) }}</h3>
+            <p class="text-xs text-gray-500 max-w-3xl">{{ __('Del resumen de liquidación del SUA y de la declaración estatal. Se hace la póliza de provisión al cierre del mes y, con la fecha de pago, la póliza de pago contra bancos. Las cuotas de SAR e INFONAVIT son bimestrales: captúralas en el mes en que se pagan.') }}</p>
+        </div>
+        @if($cuota)
+            <div class="text-xs text-gray-600 text-right">
+                @foreach(array_filter([$cuota->poliza, $cuota->polizaPago]) as $p)
+                    <div>{{ __('Póliza :t :n', ['t' => $p->nombreTipo(), 'n' => $p->numero]) }}</div>
+                @endforeach
+            </div>
+        @endif
+    </div>
+    @error('cuotas')<div class="mb-2 px-3 py-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg">{{ $message }}</div>@enderror
+    <form method="POST" action="{{ route('despacho.cuotas.store', $c->id) }}" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">@csrf
+        <input type="hidden" name="mes" value="{{ $mesCuotas }}">
+        @foreach([
+            'imss' => __('IMSS patronal (sin retiro ni cesantía)'), 'rcv' => __('Retiro, cesantía y vejez patronal'),
+            'infonavit' => __('INFONAVIT patronal (5%)'), 'isn_base' => __('Base del impuesto sobre nóminas'),
+            'isn_tasa' => __('Tasa del impuesto sobre nóminas (%)'), 'cuota_obrera' => __('IMSS retenido a los trabajadores'),
+            'credito_infonavit' => __('Crédito INFONAVIT retenido'),
+        ] as $campo => $etiqueta)
+            <label class="block text-xs text-gray-600">{{ $etiqueta }}
+                <input type="number" name="{{ $campo }}" step="{{ $campo === 'isn_tasa' ? '0.001' : '0.01' }}" min="0" value="{{ $valorCuota($campo) ?: '' }}" class="{{ $input }} block w-full mt-0.5" placeholder="0">
+            </label>
+        @endforeach
+        <label class="block text-xs text-gray-600">{{ __('Fecha de pago') }}
+            <input type="date" name="fecha_pago" value="{{ old('fecha_pago', $cuota?->fecha_pago?->toDateString()) }}" class="{{ $input }} block w-full mt-0.5">
+        </label>
+        <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center gap-3">
+            <button class="{{ $boton }} bg-indigo-600 text-white hover:bg-indigo-700">{{ $cuota ? __('Guardar y rehacer pólizas') : __('Guardar y hacer pólizas') }}</button>
+            @if($cuota)
+                <span class="text-sm text-gray-600">{{ __('Impuesto sobre nóminas: :m', ['m' => '$'.number_format($cuota->isn, 2)]) }}</span>
+            @endif
+            <span class="text-xs text-gray-400">{{ __('La base y lo retenido se llenan con los recibos de nómina del mes.') }}</span>
+        </div>
+    </form>
+    @if($cuota)
+        <form method="POST" action="{{ route('despacho.cuotas.destroy', $c->id) }}" class="mt-2" onsubmit="return confirm({{ Js::from(__('¿Borrar las cuotas del mes y sus pólizas?')) }})">@csrf @method('DELETE')
+            <input type="hidden" name="mes" value="{{ $mesCuotas }}">
+            <button class="text-xs text-red-600 hover:underline">{{ __('Borrar las cuotas del mes') }}</button>
+        </form>
+    @endif
+</div>
+
 {{-- El año, mes por mes --}}
 <h3 class="font-semibold text-gray-900 mb-2">{{ __('Ejercicio :a, de enero a :mes', ['a' => $ejercicio, 'mes' => __($nombresMes[$mesImp])]) }}</h3>
 <div class="bg-white border border-gray-200 rounded-xl overflow-x-auto">

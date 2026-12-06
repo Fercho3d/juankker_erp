@@ -51,7 +51,7 @@ Resumen, Declaraciones) y los CFDI que emite el ERP.
 | 31 | API documentada | 🟡 | Sólo la del CRM |
 | 32 | Respaldos descargables | ❌ | Respaldo diario del servidor, no por despacho |
 | 33 | Timbrado Dinvbox | ✅ | Facturación CFDI 4.0 |
-| 34 | Nómina | 🟡 | `PolizaNomina`: los recibos que emitió el patrón (CFDI N, Nómina 1.2) van a una póliza de egresos por periodo de pago, con cuentas por código agrupador (percepciones 601.xx, ISR 216.01/216.02, IMSS 216.11, INFONAVIT 211.03, subsidio 113.06) y el neto a bancos; el papel de trabajo deduce lo gravado y el 47% de lo exento y suma el ISR retenido por sueldos. Faltan las cuotas patronales (SUA) y el impuesto sobre nóminas, que no vienen en el CFDI |
+| 34 | Nómina | ✅ | `PolizaNomina`: los recibos que emitió el patrón (CFDI N, Nómina 1.2) van a una póliza de egresos por periodo de pago, con cuentas por código agrupador (percepciones 601.xx, ISR 216.01/216.02, IMSS 216.11, INFONAVIT 211.03, subsidio 113.06) y el neto a bancos; el papel de trabajo deduce lo gravado y el 47% de lo exento y suma el ISR retenido por sueldos. `PolizaCuotas`: las cuotas patronales (IMSS, retiro/cesantía, INFONAVIT) y el impuesto sobre nóminas se capturan por mes del resumen del SUA (base del ISN y retenciones sugeridas de los recibos); póliza D de provisión y E de pago contra bancos, deducibles en el mes del pago. Falta leer el archivo del SUA directo |
 
 ## Asientos que genera
 
@@ -67,7 +67,7 @@ Resumen, Declaraciones) y los CFDI que emite el ERP.
 
 Quedan pendientes: ingresos sin IVA (¿tasa 0 o exento?), gastos con uso D*/I*
 distinto de I02/I04, emitidas con IEPS u otros impuestos, pagos 1.0 y monedas sin
-tipo de cambio. Nómina y traslados se marcan como no contabilizables.
+tipo de cambio. Los traslados se marcan como no contabilizables; la nómina va por `PolizaNomina`.
 
 ## Siguiente (fase 2, en orden)
 
