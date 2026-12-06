@@ -49,7 +49,7 @@ Resumen, Declaraciones) y los CFDI que emite el ERP.
 | 29 | Exportar a Excel | ✅ | Pólizas, balanza, DIOT y todos los reportes en CSV (abre en Excel) |
 | 30 | Vista móvil | 🟡 | Pantallas responsivas |
 | 31 | API documentada | 🟡 | Sólo la del CRM |
-| 32 | Respaldos descargables | ❌ | Respaldo diario del servidor, no por despacho |
+| 32 | Respaldos descargables | ✅ | `Respaldo`: ZIP por contribuyente y ejercicio (Saldos y cierre → Descargar respaldo) con los XML por mes y CSV de catálogo, pólizas, CFDI, bancos, cuotas patronales y bitácora; la descarga queda en la bitácora |
 | 33 | Timbrado Dinvbox | ✅ | Facturación CFDI 4.0 |
 | 34 | Nómina | ✅ | `PolizaNomina`: los recibos que emitió el patrón (CFDI N, Nómina 1.2) van a una póliza de egresos por periodo de pago, con cuentas por código agrupador (percepciones 601.xx, ISR 216.01/216.02, IMSS 216.11, INFONAVIT 211.03, subsidio 113.06) y el neto a bancos; el papel de trabajo deduce lo gravado y el 47% de lo exento y suma el ISR retenido por sueldos. `PolizaCuotas`: las cuotas patronales (IMSS, retiro/cesantía, INFONAVIT) y el impuesto sobre nóminas se capturan por mes del resumen del SUA (base del ISN y retenciones sugeridas de los recibos); póliza D de provisión y E de pago contra bancos, deducibles en el mes del pago. Falta leer el archivo del SUA directo |
 

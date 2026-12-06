@@ -314,6 +314,10 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   rutas nuevas necesitan su nombre en `BitacoraContable::ACCIONES` (y en
   lang/en.json); el mensaje de `status` es el detalle, así que debe decir qué
   pasó. Pestaña `bitacora`, por mes.
+- Respaldo (`Respaldo`, GET `despacho.respaldo?ejercicio=`): ZIP temporal
+  (`deleteFileAfterSend`) con `xml/AAAA-MM/{emitidos,recibidos}/UUID.xml` y CSV
+  de catálogo, pólizas, CFDI, bancos, cuotas y bitácora. Es GET, así que lo
+  anota a mano en la bitácora (`despacho.respaldo`).
 - Cuotas patronales e ISN (`PolizaCuotas`, `CuotaPatronal`, tabla
   `cuotas_patronales`, una por contribuyente y mes): se capturan en la pestaña
   Impuestos (`despacho.cuotas.store`/`.destroy`, `mes` Y-m) del resumen del SUA;

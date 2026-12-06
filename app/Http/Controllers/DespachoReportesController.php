@@ -199,6 +199,19 @@ class DespachoReportesController extends Controller
     }
 
     /** CSV con BOM para que Excel respete los acentos. */
+    /** ZIP del ejercicio para guardarlo fuera del sistema; queda en la bitácora. */
+    public function respaldo(Request $request, int $contribuyente)
+    {
+        $c = DespachoController::contribuyente($contribuyente);
+        $ejercicio = (int) $request->validate(['ejercicio' => 'required|integer|between:2000,2100'])['ejercicio'];
+        $respaldo = new \App\Support\Contable\Respaldo($c);
+        $ruta = $respaldo->zip($ejercicio);
+        \App\Models\BitacoraContable::create(['organization_id' => $c->organization_id, 'contribuyente_id' => $c->id, 'user_id' => $request->user()->id,
+            'accion' => 'despacho.respaldo', 'detalle' => __('Ejercicio :a', ['a' => $ejercicio]), 'ip' => $request->ip()]);
+
+        return response()->download($ruta, $respaldo->nombre($ejercicio), ['Content-Type' => 'application/zip'])->deleteFileAfterSend();
+    }
+
     public static function csv(string $nombre, array $encabezados, iterable $filas): StreamedResponse
     {
         return response()->streamDownload(function () use ($encabezados, $filas) {

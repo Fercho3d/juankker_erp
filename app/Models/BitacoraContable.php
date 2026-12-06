@@ -29,7 +29,7 @@ class BitacoraContable extends Model
         'despacho.impuestos.parametros' => 'Cambió los datos fiscales', 'despacho.cuotas.store' => 'Capturó cuotas patronales',
         'despacho.cuotas.destroy' => 'Borró cuotas patronales', 'despacho.efirma.store' => 'Guardó la e.firma', 'despacho.efirma.destroy' => 'Borró la e.firma',
         'despacho.descarga.store' => 'Pidió una descarga masiva', 'despacho.descarga.verificar' => 'Revisó una descarga masiva',
-        'despacho.descarga.destroy' => 'Borró una descarga masiva',
+        'despacho.descarga.destroy' => 'Borró una descarga masiva', 'despacho.respaldo' => 'Descargó el respaldo',
     ];
 
     public function user(): BelongsTo

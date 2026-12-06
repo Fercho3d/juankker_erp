@@ -50,3 +50,12 @@
         <p class="text-xs text-gray-500">{{ __('Elige el año con el selector de mes de arriba.') }}</p>
     </section>
 </div>
+
+{{-- Respaldo del ejercicio para guardarlo fuera del sistema --}}
+<section class="mt-4 bg-white border border-gray-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+        <h2 class="font-semibold text-gray-900">{{ __('Respaldo del ejercicio :a', ['a' => $ejercicio]) }}</h2>
+        <p class="text-xs text-gray-500 max-w-2xl">{{ __('Un ZIP que se abre sin el sistema: los XML de los CFDI por mes y, en Excel, el catálogo, las pólizas, los CFDI, los bancos, las cuotas patronales y la bitácora. La descarga queda en la bitácora.') }}</p>
+    </div>
+    <a href="{{ route('despacho.respaldo', [$c->id, 'ejercicio' => $ejercicio]) }}" class="{{ $boton }} bg-white border border-gray-200 text-gray-700 hover:border-gray-400">{{ __('Descargar respaldo') }}</a>
+</section>

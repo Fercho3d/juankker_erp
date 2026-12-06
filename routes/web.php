@@ -260,6 +260,7 @@ Route::middleware('auth')->group(function () {
             Route::get('{contribuyente}/exportar/contpaqi', [$r, 'contpaqi'])->whereNumber('contribuyente')->name('exportar.contpaqi');
             Route::get('{contribuyente}/exportar/polizas', [$r, 'polizasCsv'])->whereNumber('contribuyente')->name('exportar.polizas');
             Route::get('{contribuyente}/exportar/balanza', [$r, 'balanzaCsv'])->whereNumber('contribuyente')->name('exportar.balanza');
+            Route::get('{contribuyente}/respaldo', [$r, 'respaldo'])->whereNumber('contribuyente')->name('respaldo');
             Route::get('{contribuyente}/exportar/reporte', [$r, 'reporteCsv'])->whereNumber('contribuyente')->name('exportar.reporte');
             $k = App\Http\Controllers\DespachoCierreController::class;
             Route::post('{contribuyente}/saldos-iniciales', [$k, 'guardarSaldos'])->whereNumber('contribuyente')->name('saldos.store');
