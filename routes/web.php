@@ -240,7 +240,7 @@ Route::middleware('auth')->group(function () {
             ->name('declaraciones.archivo')->where('archivo', 'acuse|pago');
 
         // Contabilidad para despachos (módulo de plan `despacho`): varios RFC, catálogo, pólizas.
-        Route::middleware('premium:despacho')->prefix('despacho')->name('despacho.')->group(function () {
+        Route::middleware(['premium:despacho', 'bitacora'])->prefix('despacho')->name('despacho.')->group(function () {
             $d = App\Http\Controllers\DespachoController::class;
             $r = App\Http\Controllers\DespachoReportesController::class;
             Route::get('/', [$d, 'index'])->name('index');

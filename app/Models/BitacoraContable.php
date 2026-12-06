@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** Lo que un usuario hizo en la contabilidad de un contribuyente (lo anota `BitacoraDespacho`). */
+class BitacoraContable extends Model
+{
+    public const UPDATED_AT = null;
+
+    protected $table = 'bitacora_contable';
+
+    protected $fillable = ['organization_id', 'contribuyente_id', 'user_id', 'accion', 'detalle', 'ip'];
+
+    /** Nombre de cada acción (la ruta que la hizo). */
+    public const ACCIONES = [
+        'despacho.importar' => 'Subió XML', 'despacho.traer-sat' => 'Trajo CFDI del SAT', 'despacho.contabilizar' => 'Contabilizó pendientes',
+        'despacho.nomina' => 'Contabilizó recibos de nómina', 'despacho.cfdi.cuenta' => 'Eligió la cuenta de un CFDI',
+        'despacho.cfdi.ignorar' => 'Apartó un CFDI', 'despacho.cfdi.reactivar' => 'Reactivó un CFDI', 'despacho.polizas.destroy' => 'Borró una póliza',
+        'despacho.cuentas.store' => 'Agregó una cuenta', 'despacho.catalogo.importar' => 'Importó el catálogo', 'despacho.contpaqi.importar' => 'Importó pólizas de CONTPAQi',
+        'despacho.saldos.store' => 'Capturó saldos iniciales', 'despacho.saldos.destroy' => 'Borró los saldos iniciales', 'despacho.cierre' => 'Hizo el cierre del ejercicio',
+        'despacho.roles' => 'Cambió las cuentas de cada concepto', 'despacho.bancos.importar' => 'Subió un estado de cuenta',
+        'despacho.bancos.emparejar' => 'Emparejó movimientos del banco', 'despacho.bancos.saldo' => 'Capturó el saldo del banco',
+        'despacho.bancos.vincular' => 'Ligó un movimiento del banco', 'despacho.bancos.registrar' => 'Registró un movimiento del banco',
+        'despacho.bancos.desvincular' => 'Desligó un movimiento del banco', 'despacho.bancos.destroy' => 'Borró un movimiento del banco',
+        'despacho.erp.marcar' => 'Cambió la operación del ERP', 'despacho.erp.sincronizar' => 'Trajo la operación del ERP',
+        'despacho.impuestos.parametros' => 'Cambió los datos fiscales', 'despacho.cuotas.store' => 'Capturó cuotas patronales',
+        'despacho.cuotas.destroy' => 'Borró cuotas patronales', 'despacho.efirma.store' => 'Guardó la e.firma', 'despacho.efirma.destroy' => 'Borró la e.firma',
+        'despacho.descarga.store' => 'Pidió una descarga masiva', 'despacho.descarga.verificar' => 'Revisó una descarga masiva',
+        'despacho.descarga.destroy' => 'Borró una descarga masiva',
+    ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function nombreAccion(): string
+    {
+        return __(self::ACCIONES[$this->accion] ?? $this->accion);
+    }
+}

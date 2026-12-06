@@ -63,6 +63,7 @@ class Kernel extends HttpKernel
         'can' => \Illuminate\Auth\Middleware\Authorize::class,
         'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
         'premium' => \App\Http\Middleware\Premium::class,
+        'bitacora' => \App\Http\Middleware\BitacoraDespacho::class,
         'acceso' => \App\Http\Middleware\Acceso::class,
         'efirma' => \App\Http\Middleware\EfirmaProtegida::class,
         'pac' => \App\Http\Middleware\PacHabilitado::class,

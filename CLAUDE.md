@@ -308,6 +308,12 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   (`despacho.nomina`) los pasa, con confirmación porque podría duplicar una
   nómina registrada a mano. El resumen (gravado, exento, ISR) queda en
   `impuestos.nomina` para el `PapelTrabajo`.
+- Bitácora (`BitacoraDespacho`, alias `bitacora` en el grupo `despacho`; tabla
+  `bitacora_contable`): todo POST/DELETE con `{contribuyente}` que regresa con
+  `status` y sin `errors` se anota con el usuario, la ruta y el mensaje. Las
+  rutas nuevas necesitan su nombre en `BitacoraContable::ACCIONES` (y en
+  lang/en.json); el mensaje de `status` es el detalle, así que debe decir qué
+  pasó. Pestaña `bitacora`, por mes.
 - Cuotas patronales e ISN (`PolizaCuotas`, `CuotaPatronal`, tabla
   `cuotas_patronales`, una por contribuyente y mes): se capturan en la pestaña
   Impuestos (`despacho.cuotas.store`/`.destroy`, `mes` Y-m) del resumen del SUA;

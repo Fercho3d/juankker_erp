@@ -39,7 +39,7 @@ Resumen, Declaraciones) y los CFDI que emite el ERP.
 | 20 | Tablero de pendientes por cliente | 🟡 | CFDI por revisar y pólizas del mes |
 | 21 | Roles | 🟡 | Perfiles del ERP (`acceso:contabilidad`); sin "cliente solo lectura" |
 | 22 | Portal del cliente | ❌ | |
-| 23 | Bitácora | 🟡 | `AuditLog` en altas; falta en pólizas |
+| 23 | Bitácora | ✅ | `BitacoraDespacho` (middleware del grupo `despacho`) anota cada POST/DELETE que sale bien por contribuyente: usuario, acción, IP y el mensaje que vio; pestaña Bitácora por mes |
 | 24 | Importar catálogo | ✅ | CSV/TXT: código, nombre, agrupador, padre. Las cuentas de cada asiento automático (roles) se eligen en el catálogo |
 | 25 | Saldos iniciales | ✅ | `SaldosIniciales`: póliza de apertura (origen `apertura`) que la balanza toma como saldo inicial. Se pega o sube la balanza anterior (1, 2, 4 o 6 cifras por renglón); tiene que cuadrar y ser el primer mes. Clientes y proveedores, por subcuenta |
 | 26 | Pólizas históricas | ✅ | Desde el XML de pólizas de contabilidad electrónica (`ImportadorContpaqi`, origen `importada`); reimportar un mes lo reemplaza. Sus UUID ligan los CFDI para no contabilizarlos dos veces |

@@ -7,8 +7,8 @@ use App\Models\Contribuyente;
 use App\Support\Contable\Balanza;
 use App\Support\Contable\Catalogo;
 use App\Support\Contable\Cierre;
-use App\Support\Contable\Contabilizador;
 use App\Support\Contable\ContabilidadElectronica;
+use App\Support\Contable\Contabilizador;
 use App\Support\Contable\Diot;
 use App\Support\Contable\Estados;
 use App\Support\Contable\ImportadorCfdi;
@@ -24,7 +24,7 @@ use Illuminate\Validation\Rule;
  */
 class DespachoController extends Controller
 {
-    public const PESTAÑAS = ['cfdi', 'polizas', 'catalogo', 'balanza', 'reportes', 'bancos', 'impuestos', 'apertura', 'sat'];
+    public const PESTAÑAS = ['cfdi', 'polizas', 'catalogo', 'balanza', 'reportes', 'bancos', 'impuestos', 'apertura', 'sat', 'bitacora'];
 
     public static function contribuyente(int $id): Contribuyente
     {
@@ -88,6 +88,9 @@ class DespachoController extends Controller
             'reportes' => self::datosReportes($request, $c, $ejercicio, $periodo),
             'bancos' => DespachoBancosController::datos($request, $c, $ejercicio, $periodo),
             'impuestos' => DespachoImpuestosController::datos($c, $ejercicio, $periodo),
+            'bitacora' => ['bitacora' => \App\Models\BitacoraContable::where('contribuyente_id', $c->id)
+                ->whereBetween('created_at', [now()->setDate($ejercicio, min($periodo, 12), 1)->startOfDay(), now()->setDate($ejercicio, min($periodo, 12), 1)->endOfMonth()])
+                ->with('user:id,name')->latest('id')->paginate(50)->withQueryString()],
         };
 
         return view('despacho.show', $datos);

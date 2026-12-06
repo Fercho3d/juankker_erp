@@ -139,12 +139,15 @@ class DespachoReportesController extends Controller
     public function borrarPoliza(int $contribuyente, int $poliza)
     {
         $modelo = DespachoController::contribuyente($contribuyente)->polizas()->findOrFail($poliza);
+        $total = (float) $modelo->movimientos()->sum('cargo');
         DB::transaction(function () use ($modelo) {
             $modelo->cfdis()->update(['estado' => 'pendiente', 'motivo' => __('Se borró su póliza.'), 'poliza_id' => null]);
             $modelo->delete();
         });
 
-        return back()->with('status', __('Póliza borrada; su CFDI volvió a pendientes.'));
+        return back()->with('status', __('Póliza :t :n del :f borrada (:concepto, :m); su CFDI volvió a pendientes.', [
+            't' => $modelo->nombreTipo(), 'n' => $modelo->numero, 'f' => $modelo->fecha->format('d/m/Y'), 'concepto' => $modelo->concepto,
+            'm' => '$'.number_format($total, 2)]));
     }
 
     public function contpaqi(Request $request, int $contribuyente)
