@@ -35,7 +35,11 @@
                             <tr class="hover:bg-gray-50">
                                 <td class="px-4 py-3">
                                     <a href="{{ route('despacho.show', $c->id) }}" class="font-semibold text-indigo-600 hover:underline">{{ $c->razon_social }}</a>
-                                    <div class="text-xs text-gray-500">{{ $c->rfc }}</div>
+                                    <div class="text-xs text-gray-500">{{ $c->rfc }}
+                                        @if($efos[$c->id] ?? 0)
+                                            <a href="{{ route('despacho.show', $c->id) }}" class="ml-1 px-1.5 py-0.5 rounded bg-red-600 text-white text-[11px] font-semibold">{{ trans_choice('{1} 1 proveedor en la 69-B|[2,*] :n proveedores en la 69-B', $efos[$c->id], ['n' => $efos[$c->id]]) }}</a>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="px-4 py-3 text-right text-gray-700">{{ number_format($c->cfdis_count) }}</td>
                                 <td class="px-4 py-3 text-right">

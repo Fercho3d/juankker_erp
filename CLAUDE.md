@@ -314,6 +314,13 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   rutas nuevas necesitan su nombre en `BitacoraContable::ACCIONES` (y en
   lang/en.json); el mensaje de `status` es el detalle, así que debe decir qué
   pasó. Pestaña `bitacora`, por mes.
+- Lista 69-B (`Lista69B`, comando `sat:lista-69b` diario a las 05:30 MX): baja
+  `Listado_completo_69-B.csv` de datos abiertos del SAT (blob de Azure, HTTPS;
+  la liga vieja de omawww dejó de actualizarse en enero de 2026) y reemplaza
+  `sat_lista_69b` en una transacción; si trae menos de 1,000 RFC o no tiene el
+  encabezado, falla sin tocar la lista. `sat_listas` guarda "actualizada al".
+  Riesgo = Presunto o Definitivo. Si el SAT cambia la liga, está en
+  sat.gob.mx/minisitio/DatosAbiertos/contribuyentes_publicados.html.
 - Respaldo (`Respaldo`, GET `despacho.respaldo?ejercicio=`): ZIP temporal
   (`deleteFileAfterSend`) con `xml/AAAA-MM/{emitidos,recibidos}/UUID.xml` y CSV
   de catálogo, pólizas, CFDI, bancos, cuotas y bitácora. Es GET, así que lo

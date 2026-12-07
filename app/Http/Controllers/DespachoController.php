@@ -40,8 +40,13 @@ class DespachoController extends Controller
                 'polizas as polizas_mes_count' => fn ($q) => $q->where('ejercicio', now()->year)->where('periodo', now()->month),
             ])
             ->orderBy('razon_social')->get();
+        // Proveedores del año en la lista 69-B (presuntos o definitivos), por contribuyente
+        $efos = \Illuminate\Support\Facades\DB::table('cfdis_contables as x')->join('sat_lista_69b as l', 'l.rfc', '=', 'x.rfc_emisor')
+            ->whereIn('x.contribuyente_id', $contribuyentes->pluck('id'))->where('x.direccion', 'recibida')->where('x.tipo_comprobante', 'I')
+            ->whereYear('x.fecha', now()->year)->whereIn('l.situacion', \App\Support\Contable\Lista69B::RIESGO)
+            ->groupBy('x.contribuyente_id')->selectRaw('x.contribuyente_id, COUNT(DISTINCT l.rfc) n')->pluck('n', 'contribuyente_id');
 
-        return view('despacho.index', compact('contribuyentes'));
+        return view('despacho.index', compact('contribuyentes', 'efos'));
     }
 
     public function store(Request $request)
@@ -105,9 +110,15 @@ class DespachoController extends Controller
             ? $q->where('estado', 'pendiente')
             : $q->whereYear('fecha', $ejercicio)->whereMonth('fecha', $periodo)->when($estado !== 'todos', fn ($q) => $q->where('estado', $estado));
 
+        $cfdis = $q->paginate(50)->withQueryString();
+
         return [
             'estado' => $estado,
-            'cfdis' => $q->paginate(50)->withQueryString(),
+            'cfdis' => $cfdis,
+            // Lista 69-B del SAT: los proveedores del año en riesgo, cada CFDI de la página y el propio contribuyente
+            'efos' => \App\Support\Contable\Lista69B::buscar(collect($cfdis->items())->map->rfcTercero()->push($c->rfc)),
+            'proveedores69b' => \App\Support\Contable\Lista69B::proveedores($c, $ejercicio),
+            'lista69b' => \App\Support\Contable\Lista69B::estado(),
             'afectables' => $c->cuentas()->where('afectable', true)->whereNull('rfc_tercero')->orderBy('codigo')->get(['id', 'codigo', 'nombre']),
             'nominaSinPoliza' => $c->cfdis()->where('tipo_comprobante', 'N')->where('direccion', 'emitida')->where('estado', 'ignorado')->count(),
         ];

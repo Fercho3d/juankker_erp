@@ -1891,5 +1891,19 @@
     "ISN": "State payroll tax",
     "IMSS obrero": "Employee IMSS",
     "Crédito INFONAVIT": "INFONAVIT loan",
-    "IP": "IP"
+    "IP": "IP",
+    "Definitivo: sus facturas no tienen efectos fiscales; no se deducen ni se acredita su IVA, salvo que el contribuyente demuestre que la operación existió o se autocorrija. Presunto: el SAT ya lo notificó; conviene dejar de operar con él y guardar la evidencia de lo recibido.": "Definitive: their invoices have no tax effect; they are not deductible and their VAT cannot be credited, unless the taxpayer proves the transaction took place or self-corrects. Presumed: SAT has already notified them; stop doing business with them and keep evidence of what was received.",
+    "Este contribuyente aparece en la lista 69-B del SAT como :s.": "This taxpayer appears on SAT's 69-B list as :s.",
+    "Hay :m en facturas de proveedores definitivos de la lista 69-B: no tienen efectos fiscales. Quítalos de las deducciones y del IVA acreditable, salvo que el contribuyente demuestre la operación.": "There is :m in invoices from definitive 69-B suppliers: they have no tax effect. Remove them from deductions and creditable VAT unless the taxpayer can prove the transaction.",
+    "Lista 69-B del SAT": "SAT 69-B list",
+    "Lista del SAT actualizada al :f.": "SAT list updated as of :f.",
+    "Publicado": "Published",
+    "Situación": "Status",
+    "Sus clientes no pueden deducir sus facturas. Tiene que desvirtuarlo ante el SAT.": "Their customers cannot deduct their invoices. They must refute it before SAT.",
+    "{1} 1 proveedor de :a está en la lista 69-B del SAT|[2,*] :n proveedores de :a están en la lista 69-B del SAT": "{1} 1 supplier from :a is on SAT's 69-B list|[2,*] :n suppliers from :a are on SAT's 69-B list",
+    "{1} 1 proveedor en la 69-B|[2,*] :n proveedores en la 69-B": "{1} 1 supplier on the 69-B list|[2,*] :n suppliers on the 69-B list",
+    "Presunto": "Presumed",
+    "Definitivo": "Definitive",
+    "Desvirtuado": "Refuted",
+    "Sentencia Favorable": "Favorable ruling"
 }

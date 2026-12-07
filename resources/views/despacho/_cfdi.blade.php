@@ -55,6 +55,42 @@
     </div>
 </div>
 
+{{-- Lista 69-B del SAT (operaciones inexistentes) --}}
+@php $propio69b = $efos[strtoupper($c->rfc)] ?? null; @endphp
+@if(\App\Support\Contable\Lista69B::esRiesgo($propio69b))
+    <div class="mb-4 px-4 py-3 text-sm text-red-800 bg-red-50 border border-red-200 rounded-xl">
+        <b>{{ __('Este contribuyente aparece en la lista 69-B del SAT como :s.', ['s' => __($propio69b->situacion)]) }}</b>
+        {{ __('Sus clientes no pueden deducir sus facturas. Tiene que desvirtuarlo ante el SAT.') }}
+    </div>
+@endif
+@if($proveedores69b->isNotEmpty())
+    <div class="mb-4 bg-red-50 border border-red-200 rounded-xl p-4">
+        <div class="font-semibold text-red-900 text-sm">{{ trans_choice('{1} 1 proveedor de :a está en la lista 69-B del SAT|[2,*] :n proveedores de :a están en la lista 69-B del SAT', $proveedores69b->count(), ['n' => $proveedores69b->count(), 'a' => $ejercicio]) }}</div>
+        <p class="text-xs text-red-800 mt-1 mb-2 max-w-4xl">{{ __('Definitivo: sus facturas no tienen efectos fiscales; no se deducen ni se acredita su IVA, salvo que el contribuyente demuestre que la operación existió o se autocorrija. Presunto: el SAT ya lo notificó; conviene dejar de operar con él y guardar la evidencia de lo recibido.') }}</p>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="text-xs text-red-900/70 uppercase"><tr>
+                    <th class="text-left py-1 pr-3">{{ __('Proveedor') }}</th><th class="text-left py-1 pr-3">{{ __('Situación') }}</th>
+                    <th class="text-left py-1 pr-3">{{ __('Publicado') }}</th><th class="text-right py-1 pr-3">{{ __('CFDI') }}</th><th class="text-right py-1">{{ __('Total') }}</th>
+                </tr></thead>
+                <tbody>
+                    @foreach($proveedores69b as $p)
+                        <tr class="border-t border-red-100">
+                            <td class="py-1 pr-3"><div class="text-gray-900">{{ $p->nombre }}</div><div class="text-xs text-gray-500">{{ $p->rfc }}</div></td>
+                            <td class="py-1 pr-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold {{ $p->situacion === 'Definitivo' ? 'bg-red-600 text-white' : 'bg-amber-100 text-amber-800' }}">{{ __($p->situacion) }}</span></td>
+                            @php $publicado = $p->situacion === 'Definitivo' ? ($p->definitivo_at ?? $p->presunto_at) : $p->presunto_at; @endphp
+                            <td class="py-1 pr-3 whitespace-nowrap text-gray-700">{{ $publicado ? \Illuminate\Support\Carbon::parse($publicado)->format('d/m/Y') : '—' }}</td>
+                            <td class="py-1 pr-3 text-right">{{ $p->cfdis }}</td>
+                            <td class="py-1 text-right whitespace-nowrap">${{ $dinero($p->total) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        @if($lista69b)<p class="text-xs text-red-800/70 mt-2">{{ __('Lista del SAT actualizada al :f.', ['f' => $lista69b->actualizada_al]) }}</p>@endif
+    </div>
+@endif
+
 <div class="flex flex-wrap gap-2 mb-3">
     @foreach($filtros as $clave => $etiqueta)
         <a href="{{ route('despacho.show', [$c->id, 'ver' => 'cfdi', 'estado' => $clave, 'mes' => $ejercicio.'-'.str_pad($periodo, 2, '0', STR_PAD_LEFT)]) }}"
@@ -89,7 +125,11 @@
                             <div class="text-xs text-gray-500">{{ $tipos[$f->tipo_comprobante] ?? $f->tipo_comprobante }} · {{ $f->metodo_pago ?: '—' }} · {{ $f->uso_cfdi ?: '—' }}</div>
                         </td>
                         <td class="px-3 py-2">
-                            <div class="text-gray-900">{{ $f->nombreTercero() }}</div>
+                            <div class="text-gray-900">{{ $f->nombreTercero() }}
+                                @if($l = $efos[strtoupper((string) $f->rfcTercero())] ?? null)
+                                    <span title="{{ __('Lista 69-B del SAT') }}" class="ml-1 px-1.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap {{ $l->situacion === 'Definitivo' ? 'bg-red-600 text-white' : ($l->situacion === 'Presunto' ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-600') }}">69-B · {{ __($l->situacion) }}</span>
+                                @endif
+                            </div>
                             <div class="text-xs text-gray-500">{{ $f->rfcTercero() }} · <span title="{{ $f->uuid }}">{{ substr($f->uuid, 0, 8) }}</span></div>
                         </td>
                         <td class="px-3 py-2 text-right whitespace-nowrap text-gray-900">

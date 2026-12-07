@@ -295,6 +295,9 @@ class PapelTrabajo
         if ($pendientes) {
             $this->avisos[] = trans_choice('{1} Hay 1 CFDI del mes sin contabilizar: no cuenta.|[2,*] Hay :n CFDI del mes sin contabilizar: no cuentan.', $pendientes, ['n' => $pendientes]);
         }
+        if (($efos = Lista69B::gastoDefinitivo($this->c, $ejercicio, $mes)) > 0) {
+            $this->avisos[] = __('Hay :m en facturas de proveedores definitivos de la lista 69-B: no tienen efectos fiscales. Quítalos de las deducciones y del IVA acreditable, salvo que el contribuyente demuestre la operación.', ['m' => '$'.number_format($efos)]);
+        }
         $nomina = $this->c->polizas()->where('origen', PolizaNomina::ORIGEN)->where('ejercicio', $ejercicio)->where('periodo', $mes)->exists();
         $cuota = (new PolizaCuotas($this->c))->del($ejercicio, $mes);
         if ($nomina && ! $cuota) {
