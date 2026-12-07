@@ -75,6 +75,18 @@ Route::middleware('guest')->group(function () {
     Route::post('/invitacion/{token}', [AuthController::class, 'acceptInvitation'])->name('invitation.accept');
 });
 
+// Portal del cliente del despacho (sólo lectura): entra con un enlace de un solo uso a su correo.
+Route::prefix('portal')->name('portal.')->controller(App\Http\Controllers\PortalController::class)->group(function () {
+    Route::get('/', 'login')->name('login');
+    Route::post('/', 'pedir')->middleware('throttle:5,15')->name('pedir');
+    Route::get('entrar/{token}', 'entrar')->middleware('throttle:20,15')->name('entrar');
+    Route::middleware('portal')->group(function () {
+        Route::get('inicio', 'inicio')->name('inicio');
+        Route::post('salir', 'salir')->name('salir');
+        Route::get('{contribuyente}', 'show')->whereNumber('contribuyente')->name('show');
+    });
+});
+
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -260,6 +272,9 @@ Route::middleware('auth')->group(function () {
             Route::get('{contribuyente}/exportar/contpaqi', [$r, 'contpaqi'])->whereNumber('contribuyente')->name('exportar.contpaqi');
             Route::get('{contribuyente}/exportar/polizas', [$r, 'polizasCsv'])->whereNumber('contribuyente')->name('exportar.polizas');
             Route::get('{contribuyente}/exportar/balanza', [$r, 'balanzaCsv'])->whereNumber('contribuyente')->name('exportar.balanza');
+            $pc = App\Http\Controllers\DespachoPortalController::class;
+            Route::post('{contribuyente}/portal', [$pc, 'store'])->whereNumber('contribuyente')->name('portal.store');
+            Route::delete('{contribuyente}/portal', [$pc, 'destroy'])->whereNumber('contribuyente')->name('portal.destroy');
             Route::get('{contribuyente}/respaldo', [$r, 'respaldo'])->whereNumber('contribuyente')->name('respaldo');
             Route::get('{contribuyente}/exportar/reporte', [$r, 'reporteCsv'])->whereNumber('contribuyente')->name('exportar.reporte');
             $k = App\Http\Controllers\DespachoCierreController::class;

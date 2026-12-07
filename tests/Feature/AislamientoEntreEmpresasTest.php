@@ -198,7 +198,8 @@ class AislamientoEntreEmpresasTest extends TestCase
             $uri = $ruta->uri();
             $params = $ruta->parameterNames();
             if (! $params || array_intersect($params, self::SIN_EMPRESA)
-                || preg_match('#^(superadmin|sanctum|_ignition|storage|unirse|invitacion)#', $uri)) {
+                // portal: sesión propia por correo, no de usuario; su aislamiento está en DespachoPortalTest
+                || preg_match('#^(superadmin|sanctum|_ignition|storage|unirse|invitacion|portal)#', $uri)) {
                 continue;
             }
 

@@ -37,8 +37,8 @@ Resumen, Declaraciones) y los CFDI que emite el ERP.
 | 18 | Alertas | 🟡 | Contador de pendientes por cliente en el panel |
 | 19 | Multi-RFC con cambio rápido | ✅ | `/despacho` |
 | 20 | Tablero de pendientes por cliente | 🟡 | CFDI por revisar y pólizas del mes |
-| 21 | Roles | 🟡 | Perfiles del ERP (`acceso:contabilidad`); sin "cliente solo lectura" |
-| 22 | Portal del cliente | ❌ | |
+| 21 | Roles | ✅ | Perfiles del ERP (`acceso:contabilidad`) para el despacho; el cliente entra de sólo lectura por el portal (#22) |
+| 22 | Portal del cliente | ✅ | `/portal`: el despacho da acceso por correo en la pestaña "Portal del cliente" (`PortalAcceso`); el cliente entra sin contraseña con un enlace de un solo uso (`PortalCliente`, 20 min; la invitación 72 h; sesión de 12 h) y ve, sólo lectura, estado de resultados, balance, impuestos del año y sus facturas del mes |
 | 23 | Bitácora | ✅ | `BitacoraDespacho` (middleware del grupo `despacho`) anota cada POST/DELETE que sale bien por contribuyente: usuario, acción, IP y el mensaje que vio; pestaña Bitácora por mes |
 | 24 | Importar catálogo | ✅ | CSV/TXT: código, nombre, agrupador, padre. Las cuentas de cada asiento automático (roles) se eligen en el catálogo |
 | 25 | Saldos iniciales | ✅ | `SaldosIniciales`: póliza de apertura (origen `apertura`) que la balanza toma como saldo inicial. Se pega o sube la balanza anterior (1, 2, 4 o 6 cifras por renglón); tiene que cuadrar y ser el primer mes. Clientes y proveedores, por subcuenta |

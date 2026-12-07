@@ -24,7 +24,7 @@ use Illuminate\Validation\Rule;
  */
 class DespachoController extends Controller
 {
-    public const PESTAÑAS = ['cfdi', 'polizas', 'catalogo', 'balanza', 'reportes', 'bancos', 'impuestos', 'apertura', 'sat', 'bitacora'];
+    public const PESTAÑAS = ['cfdi', 'polizas', 'catalogo', 'balanza', 'reportes', 'bancos', 'impuestos', 'apertura', 'sat', 'bitacora', 'portal'];
 
     public static function contribuyente(int $id): Contribuyente
     {
@@ -74,7 +74,7 @@ class DespachoController extends Controller
     {
         $c = self::contribuyente($contribuyente);
         $pestaña = in_array($request->input('ver'), self::PESTAÑAS, true) ? $request->input('ver') : 'cfdi';
-        [$ejercicio, $periodo] = $this->periodo($request, $c);
+        [$ejercicio, $periodo] = self::periodo($request, $c);
 
         $datos = compact('c', 'pestaña', 'ejercicio', 'periodo') + [
             'pendientes' => $c->cfdis()->where('estado', 'pendiente')->count(),
@@ -93,6 +93,7 @@ class DespachoController extends Controller
             'reportes' => self::datosReportes($request, $c, $ejercicio, $periodo),
             'bancos' => DespachoBancosController::datos($request, $c, $ejercicio, $periodo),
             'impuestos' => DespachoImpuestosController::datos($c, $ejercicio, $periodo),
+            'portal' => ['accesosPortal' => \App\Models\PortalAcceso::where('contribuyente_id', $c->id)->orderBy('nombre')->get()],
             'bitacora' => ['bitacora' => \App\Models\BitacoraContable::where('contribuyente_id', $c->id)
                 ->whereBetween('created_at', [now()->setDate($ejercicio, min($periodo, 12), 1)->startOfDay(), now()->setDate($ejercicio, min($periodo, 12), 1)->endOfMonth()])
                 ->with('user:id,name')->latest('id')->paginate(50)->withQueryString()],
@@ -189,7 +190,7 @@ class DespachoController extends Controller
     }
 
     /** Mes que se muestra: el que piden (13 = cierre del ejercicio), o el último con movimiento. */
-    private function periodo(Request $request, Contribuyente $c): array
+    public static function periodo(Request $request, Contribuyente $c): array
     {
         if ($request->filled('mes') && preg_match('/^(\d{4})-(\d{2})$/', $request->input('mes'), $m) && $m[2] >= 1 && $m[2] <= Cierre::PERIODO) {
             return [(int) $m[1], (int) $m[2]];

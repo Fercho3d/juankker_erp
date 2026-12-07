@@ -8,7 +8,7 @@
     $dinero = fn ($n) => number_format((float) $n, 2);
     $nombresMes = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre', 'cierre del ejercicio'];
     $tituloMes = __($nombresMes[$periodo]).' '.$ejercicio;
-    $tabs = ['cfdi' => __('CFDI'), 'polizas' => __('Pólizas'), 'catalogo' => __('Catálogo'), 'balanza' => __('Balanza'), 'reportes' => __('Reportes'), 'bancos' => __('Bancos'), 'impuestos' => __('Impuestos'), 'apertura' => __('Saldos y cierre'), 'sat' => __('SAT'), 'bitacora' => __('Bitácora')];
+    $tabs = ['cfdi' => __('CFDI'), 'polizas' => __('Pólizas'), 'catalogo' => __('Catálogo'), 'balanza' => __('Balanza'), 'reportes' => __('Reportes'), 'bancos' => __('Bancos'), 'impuestos' => __('Impuestos'), 'apertura' => __('Saldos y cierre'), 'sat' => __('SAT'), 'portal' => __('Portal del cliente'), 'bitacora' => __('Bitácora')];
 @endphp
 
 @section('content')
@@ -19,7 +19,7 @@
             <h1 class="text-2xl font-bold text-gray-900">{{ $c->razon_social }}</h1>
             <p class="text-sm text-gray-500">{{ $c->rfc }}@if($c->regimen_fiscal) · {{ __('Régimen') }} {{ $c->regimen_fiscal }}@endif</p>
         </div>
-        @if($pestaña !== 'catalogo')
+        @if(! in_array($pestaña, ['catalogo', 'portal'], true))
             <form method="GET" class="flex items-center gap-2 print:hidden">
                 <input type="hidden" name="ver" value="{{ $pestaña }}">
                 @if($pestaña === 'reportes')
@@ -59,6 +59,7 @@
     @includeWhen($pestaña === 'impuestos', 'despacho._impuestos')
     @includeWhen($pestaña === 'apertura', 'despacho._apertura')
     @includeWhen($pestaña === 'sat', 'despacho._sat')
+    @includeWhen($pestaña === 'portal', 'despacho._portal')
     @includeWhen($pestaña === 'bitacora', 'despacho._bitacora')
 </div>
 @endsection

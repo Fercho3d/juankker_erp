@@ -30,66 +30,11 @@
         <a href="{{ route('despacho.show', [$c->id] + $base + ['reporte' => 'resultados', 'acumulado' => $acumulado ? 0 : 1]) }}" class="text-indigo-600 hover:underline">
             {{ $acumulado ? __('Ver sólo el mes') : __('Ver acumulado del año') }}</a>
     </div>
-    @php($r = $resultados)
-    <div class="bg-white border border-gray-200 rounded-xl overflow-x-auto max-w-3xl">
-        <table class="w-full text-sm">
-            @foreach($r['secciones'] as $g => $s)
-                <tbody>
-                    <tr class="bg-gray-50"><td colspan="2" class="px-4 py-2 font-semibold text-gray-700">{{ __($s['nombre']) }}</td></tr>
-                    @forelse($s['cuentas'] as $fila)
-                        <tr><td class="px-4 py-1.5 pl-8 text-gray-700">{{ $fila['cuenta']->codigo }} {{ $fila['cuenta']->nombre }}</td><td class="px-4 py-1.5 text-right">{{ $dinero($fila['importe']) }}</td></tr>
-                    @empty
-                        <tr><td class="px-4 py-1.5 pl-8 text-gray-400" colspan="2">—</td></tr>
-                    @endforelse
-                    <tr class="font-semibold border-t border-gray-100"><td class="px-4 py-1.5">{{ __('Total :s', ['s' => mb_strtolower(__($s['nombre']))]) }}</td><td class="px-4 py-1.5 text-right">{{ $dinero($s['total']) }}</td></tr>
-                    @if((string) $g === '5')<tr class="font-semibold bg-indigo-50/50"><td class="px-4 py-2">{{ __('Utilidad bruta') }}</td><td class="px-4 py-2 text-right">{{ $dinero($r['bruta']) }}</td></tr>@endif
-                    @if((string) $g === '6')<tr class="font-semibold bg-indigo-50/50"><td class="px-4 py-2">{{ __('Utilidad de operación') }}</td><td class="px-4 py-2 text-right">{{ $dinero($r['operacion']) }}</td></tr>@endif
-                </tbody>
-            @endforeach
-            <tfoot>
-                <tr class="font-bold border-t-2 border-gray-300 {{ $r['neta'] < 0 ? 'text-red-700' : 'text-emerald-700' }}">
-                    <td class="px-4 py-2.5">{{ $r['neta'] < 0 ? __('Pérdida neta') : __('Utilidad neta') }}</td><td class="px-4 py-2.5 text-right">{{ $dinero($r['neta']) }}</td>
-                </tr>
-            </tfoot>
-        </table>
-    </div>
-    <p class="text-xs text-gray-500 mt-2">{{ __('Antes de ISR y PTU. Sin la póliza de cierre del ejercicio.') }}</p>
+    @include('despacho._tabla_resultados', ['r' => $resultados])
 
 @elseif($reporte === 'balance')
-    @php($b = $balance)
     <p class="text-sm text-gray-500 mb-3 print:hidden">{{ __('Al cierre de :mes.', ['mes' => $tituloMes]) }}</p>
-    @unless($b['cuadra'])
-        <div class="mb-3 px-3 py-2 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg">{{ __('El activo no es igual al pasivo más el capital: revisa que todas las cuentas tengan código agrupador.') }}</div>
-    @endunless
-    <div class="grid lg:grid-cols-2 gap-4">
-        @foreach([['1'], ['2', '3']] as $columna)
-            <div class="bg-white border border-gray-200 rounded-xl overflow-x-auto self-start">
-                <table class="w-full text-sm">
-                    @foreach($columna as $g)
-                        @php($s = $b['secciones'][$g])
-                        <tbody>
-                            <tr class="bg-gray-50"><td colspan="2" class="px-4 py-2 font-semibold text-gray-700">{{ __($s['nombre']) }}</td></tr>
-                            @foreach($s['cuentas'] as $fila)
-                                <tr><td class="px-4 py-1.5 pl-8 text-gray-700">{{ $fila['cuenta']->codigo }} {{ $fila['cuenta']->nombre }}</td><td class="px-4 py-1.5 text-right">{{ $dinero($fila['importe']) }}</td></tr>
-                            @endforeach
-                            @if($g === '3' && round($b['resultado'], 2) != 0)
-                                <tr><td class="px-4 py-1.5 pl-8 text-gray-700">{{ __('Resultado del ejercicio (sin cerrar)') }}</td><td class="px-4 py-1.5 text-right">{{ $dinero($b['resultado']) }}</td></tr>
-                            @endif
-                            @if(count($columna) > 1)
-                                <tr class="font-semibold border-t border-gray-100"><td class="px-4 py-1.5">{{ __('Total :s', ['s' => mb_strtolower(__($s['nombre']))]) }}</td><td class="px-4 py-1.5 text-right">{{ $dinero($g === '3' ? $b['capital'] : $s['total']) }}</td></tr>
-                            @endif
-                        </tbody>
-                    @endforeach
-                    <tfoot>
-                        <tr class="font-bold border-t-2 border-gray-300">
-                            <td class="px-4 py-2.5">{{ $columna === ['1'] ? __('Total activo') : __('Pasivo más capital') }}</td>
-                            <td class="px-4 py-2.5 text-right">{{ $dinero($columna === ['1'] ? $b['secciones']['1']['total'] : $b['secciones']['2']['total'] + $b['capital']) }}</td>
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
-        @endforeach
-    </div>
+    @include('despacho._tabla_balance', ['b' => $balance])
 
 @elseif($reporte !== 'cartera')
     <form method="GET" class="flex flex-wrap items-end gap-2 mb-4 print:hidden">

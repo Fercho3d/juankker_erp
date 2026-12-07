@@ -334,6 +334,16 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   contra bancos. El `PapelTrabajo` las deduce en el mes del pago y avisa si hay
   nómina sin cuotas o cuotas sin pago (612/606). Borrar la póliza deja la
   captura (FK nullOnDelete) para rehacerla.
+- Portal del cliente (`/portal`, fuera del grupo `auth`; `PortalController`,
+  middleware `portal`): sólo lectura, sin cuenta del ERP. El despacho da acceso
+  por correo en la pestaña `portal` (`portal_accesos`, uno por contribuyente y
+  correo; `DespachoPortalController`). Se entra con enlace mágico
+  (`PortalCliente`: token de 64 caracteres guardado como sha256 en
+  `portal_enlaces`, un solo uso, 20 min o 72 h si es invitación; la sesión dura
+  12 h y se corta al quitar el acceso). Pedir enlace no revela si el correo
+  existe. Ve resultados, balance, impuestos y facturas con los mismos
+  `Estados`/`PapelTrabajo` y los parciales `_tabla_resultados`/`_tabla_balance`.
+  Pruebas en `tests/Feature/DespachoPortalTest.php`.
 - Operación del ERP (`OperacionErp`, `DespachoErpController`): un solo
   contribuyente por organización con `operacion_erp` (si tiene cuenta con el PAC,
   el de ese RFC). "Traer facturas y ventas del ERP" mete las facturas timbradas
@@ -347,7 +357,7 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   plantilla deduce compras en 502, así que por omisión no se asigna).
 - Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`),
   `DespachoSaldosCierreTest.php`, `DespachoSatTest.php`, `DespachoDescargaSatTest.php`
-  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php`, `DespachoOperacionErpTest.php`, `DespachoCarteraTest.php` y `DespachoNominaTest.php`.
+  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php`, `DespachoOperacionErpTest.php`, `DespachoCarteraTest.php`, `DespachoNominaTest.php` y `DespachoPortalTest.php`.
 
 ### Equipo y perfiles
 
