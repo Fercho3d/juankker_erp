@@ -287,6 +287,8 @@ Route::middleware('auth')->group(function () {
             Route::post('{contribuyente}/saldos-iniciales', [$k, 'guardarSaldos'])->whereNumber('contribuyente')->name('saldos.store');
             Route::delete('{contribuyente}/saldos-iniciales', [$k, 'borrarSaldos'])->whereNumber('contribuyente')->name('saldos.destroy');
             Route::post('{contribuyente}/cierre', [$k, 'cierre'])->whereNumber('contribuyente')->name('cierre');
+            Route::post('{contribuyente}/revaluacion', [$k, 'revaluar'])->whereNumber('contribuyente')->name('revaluacion.store');
+            Route::delete('{contribuyente}/revaluacion', [$k, 'borrarRevaluacion'])->whereNumber('contribuyente')->name('revaluacion.destroy');
             Route::post('{contribuyente}/roles', [$k, 'roles'])->whereNumber('contribuyente')->name('roles');
             $b = App\Http\Controllers\DespachoBancosController::class;
             Route::post('{contribuyente}/bancos', [$b, 'importar'])->whereNumber('contribuyente')->name('bancos.importar');

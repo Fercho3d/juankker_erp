@@ -92,7 +92,7 @@ class DespachoController extends Controller
             'catalogo' => ['cuentas' => $c->cuentas()->withCount('movimientos')->orderBy('codigo')->get(),
                 'centrosCatalogo' => $c->centros()->withCount('movimientos')->get()],
             'balanza' => ['balanza' => Balanza::del($c, $ejercicio, $periodo), 'cierre' => (new Cierre($c))->poliza($ejercicio)],
-            'apertura' => $this->datosApertura($c, $ejercicio),
+            'apertura' => $this->datosApertura($c, $ejercicio, $periodo),
             'sat' => $this->datosSat($c, $ejercicio, $periodo),
             'reportes' => self::datosReportes($request, $c, $ejercicio, $periodo),
             'bancos' => DespachoBancosController::datos($request, $c, $ejercicio, $periodo),
@@ -192,7 +192,7 @@ class DespachoController extends Controller
         return ['diot' => $renglones, 'diotAvisos' => $diot->avisos, 'sinAgrupador' => (new ContabilidadElectronica($c))->sinAgrupador(), 'efirma' => $c->efirma];
     }
 
-    private function datosApertura(Contribuyente $c, int $ejercicio): array
+    private function datosApertura(Contribuyente $c, int $ejercicio, int $periodo): array
     {
         $cierre = new Cierre($c);
         $poliza = $cierre->poliza($ejercicio);
@@ -202,7 +202,23 @@ class DespachoController extends Controller
             'cierre' => $poliza,
             'desactualizado' => $poliza && $cierre->desactualizado($poliza),
             'traspaso' => $c->polizas()->where('origen', 'traspaso')->where('ejercicio', $ejercicio + 1)->with('movimientos.cuenta')->first(),
-        ];
+        ] + $this->datosRevaluacion($c, $ejercicio, $periodo);
+    }
+
+    /** Saldos en otra moneda al cierre del mes elegido arriba, con el tipo de cambio usado o el del DOF. */
+    private function datosRevaluacion(Contribuyente $c, int $ejercicio, int $periodo): array
+    {
+        $rev = new \App\Support\Contable\RevaluacionCambiaria($c);
+        $periodo = min($periodo, 12);
+        $monedas = $rev->calcular($ejercicio, $periodo, [])['monedas'];
+        $guardada = $rev->guardada($ejercicio, $periodo)?->load('poliza.movimientos.cuenta');
+        if (! $monedas && ! $guardada) {
+            return ['revaluacion' => null];
+        }
+        $tipos = $rev->sugeridos($ejercicio, $periodo, $monedas);
+
+        return ['revaluacion' => ['tipos' => $tipos, 'calculo' => $rev->calcular($ejercicio, $periodo, array_filter($tipos)),
+            'guardada' => $guardada, 'corte' => \App\Support\Contable\RevaluacionCambiaria::corte($ejercicio, $periodo)]];
     }
 
     /** Mes que se muestra: el que piden (13 = cierre del ejercicio), o el último con movimiento. */

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Support\Contable\Catalogo;
 use App\Support\Contable\Cierre;
+use App\Support\Contable\RevaluacionCambiaria;
 use App\Support\Contable\SaldosIniciales;
 use Illuminate\Http\Request;
 
@@ -53,6 +54,33 @@ class DespachoCierreController extends Controller
         $texto = $r['resultado'] >= 0 ? __('Utilidad de :m', ['m' => number_format($r['resultado'], 2)]) : __('Pérdida de :m', ['m' => number_format(-$r['resultado'], 2)]);
 
         return back()->with('status', __('Cierre de :a generado. :r, traspasada a ejercicios anteriores el 1 de enero.', ['a' => $r['cierre']->ejercicio, 'r' => $texto]));
+    }
+
+    /** Revaluación de clientes y proveedores en otra moneda al cierre del mes, con los tipos de cambio capturados. */
+    public function revaluar(Request $request, int $contribuyente)
+    {
+        $c = DespachoController::contribuyente($contribuyente);
+        $datos = $request->validate(['mes' => ['required', 'date_format:Y-m'], 'tc' => 'nullable|array', 'tc.*' => 'nullable|numeric|gt:0|lt:100000'],
+            ['tc.*.gt' => __('El tipo de cambio tiene que ser mayor que cero.')]);
+        [$a, $m] = array_map('intval', explode('-', $datos['mes']));
+        $tipos = array_filter(array_map('floatval', $datos['tc'] ?? []));
+        $r = (new RevaluacionCambiaria($c))->registrar($a, $m, $tipos);
+        $corte = RevaluacionCambiaria::corte($a, $m);
+
+        return back()->with('status', $r->poliza_id
+            ? __('Revaluación al :f: utilidad cambiaria :u, pérdida cambiaria :p (póliza de diario :n); se revierte el :r.', ['f' => $corte->format('d/m/Y'),
+                'u' => number_format($r->utilidad, 2), 'p' => number_format($r->perdida, 2), 'n' => $r->poliza->numero, 'r' => $corte->copy()->addDay()->format('d/m/Y')])
+            : __('Al :f no hay saldos en moneda extranjera que revaluar.', ['f' => $corte->format('d/m/Y')]));
+    }
+
+    public function borrarRevaluacion(Request $request, int $contribuyente)
+    {
+        $c = DespachoController::contribuyente($contribuyente);
+        $datos = $request->validate(['mes' => ['required', 'date_format:Y-m']]);
+        [$a, $m] = array_map('intval', explode('-', $datos['mes']));
+        abort_unless((new RevaluacionCambiaria($c))->borrar($a, $m), 404);
+
+        return back()->with('status', __('Revaluación al :f borrada, con su póliza y su reversa.', ['f' => RevaluacionCambiaria::corte($a, $m)->format('d/m/Y')]));
     }
 
     public function roles(Request $request, int $contribuyente)

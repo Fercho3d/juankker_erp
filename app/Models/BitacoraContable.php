@@ -33,6 +33,7 @@ class BitacoraContable extends Model
         'despacho.cfdi.estatus' => 'Revisó el estatus de los CFDI en el SAT', 'despacho.cfdi.quitar' => 'Quitó un CFDI cancelado de la contabilidad',
         'despacho.ptu' => 'Cambió los datos de la PTU',
         'despacho.activos.store' => 'Dio de alta un activo fijo', 'despacho.activos.baja' => 'Dio de baja un activo fijo',
+        'despacho.revaluacion.store' => 'Registró la revaluación cambiaria', 'despacho.revaluacion.destroy' => 'Borró la revaluación cambiaria',
         'despacho.centros.store' => 'Guardó un centro de costo', 'despacho.centros.destroy' => 'Quitó un centro de costo',
         'despacho.movimientos.centro' => 'Cambió el centro de costo de un movimiento',
         'despacho.activos.destroy' => 'Borró un activo fijo', 'despacho.activos.polizas' => 'Registró la depreciación',

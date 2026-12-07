@@ -54,11 +54,14 @@ class Cartera
         $x = self::xml($xml);
         $filas = [];
         foreach ($x?->xpath('//*[local-name()="Pagos"]/*[local-name()="Pago"]') ?: [] as $pago) {
+            $tcPago = in_array((string) $pago['MonedaP'], ['MXN', ''], true) ? 1.0 : ((float) $pago['TipoCambioP'] ?: null);
             foreach ($pago->xpath('./*[local-name()="DoctoRelacionado"]') ?: [] as $d) {
                 $num = fn (string $campo) => isset($d[$campo]) && (string) $d[$campo] !== '' ? (float) $d[$campo] : null;
                 $filas[] = ['tipo' => 'pago', 'uuid_documento' => strtoupper((string) $d['IdDocumento']), 'fecha' => substr((string) $pago['FechaPago'], 0, 10),
                     'parcialidad' => ((int) $d['NumParcialidad']) ?: null, 'moneda' => (string) $d['MonedaDR'] ?: null,
-                    'saldo_anterior' => $num('ImpSaldoAnt'), 'importe' => $num('ImpPagado') ?? 0.0, 'saldo_insoluto' => $num('ImpSaldoInsoluto')];
+                    'saldo_anterior' => $num('ImpSaldoAnt'), 'importe' => $num('ImpPagado') ?? 0.0, 'saldo_insoluto' => $num('ImpSaldoInsoluto'),
+                    // Pesos por unidad de la moneda de la factura en la fecha del pago
+                    'equivalencia' => $num('EquivalenciaDR') ?? 1.0, 'tipo_cambio_pago' => $tcPago];
             }
         }
 

@@ -11,9 +11,9 @@ class DocumentoRelacionado extends Model
     protected $table = 'cfdi_documentos_relacionados';
 
     protected $fillable = ['organization_id', 'contribuyente_id', 'cfdi_contable_id', 'tipo', 'uuid_documento', 'fecha',
-        'parcialidad', 'moneda', 'saldo_anterior', 'importe', 'saldo_insoluto'];
+        'parcialidad', 'moneda', 'saldo_anterior', 'importe', 'equivalencia', 'tipo_cambio_pago', 'saldo_insoluto'];
 
-    protected $casts = ['fecha' => 'date', 'saldo_anterior' => 'float', 'importe' => 'float', 'saldo_insoluto' => 'float'];
+    protected $casts = ['fecha' => 'date', 'saldo_anterior' => 'float', 'importe' => 'float', 'equivalencia' => 'float', 'tipo_cambio_pago' => 'float', 'saldo_insoluto' => 'float'];
 
     public function cfdi(): BelongsTo
     {

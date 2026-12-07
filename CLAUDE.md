@@ -368,6 +368,13 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   fuera del `PapelTrabajo`, `Diot` y `Cartera` (scope `sinCancelar`, úsalo en
   toda suma nueva) y `despacho.cfdi.quitar` borra su póliza si sólo es suya
   (origen `cfdi`).
+- Moneda extranjera: el pago (`Contabilizador::pago`) salda al cliente o
+  proveedor al tipo de cambio de la factura (`diferenciaCambiaria`, con
+  `equivalencia`/`tipo_cambio_pago` del DoctoRelacionado) y manda la diferencia
+  de la base a `Catalogo::cambiaria()` (701.01/702.01). `RevaluacionCambiaria`
+  revalúa la cartera PPD al cierre del mes con reversa el día 1 (origen
+  `revaluar`, tabla `revaluaciones`); `TipoCambio::dof()` trae el dólar del SIDOF
+  (`sidof.segob.gob.mx`, sin llave) a `tipos_cambio`. En pruebas, `Http::fake`.
 - Centros de costo (`CentroCosto`, `DespachoCentrosController`): uno por código
   y contribuyente; sólo en movimientos de cuentas de resultados
   (`deResultados`). El `Contabilizador` lo pone en el renglón del ingreso o
@@ -396,7 +403,7 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   plantilla deduce compras en 502, así que por omisión no se asigna).
 - Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`),
   `DespachoSaldosCierreTest.php`, `DespachoSatTest.php`, `DespachoDescargaSatTest.php`
-  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php`, `DespachoOperacionErpTest.php`, `DespachoCarteraTest.php`, `DespachoNominaTest.php`, `DespachoPortalTest.php`, `DespachoActivosTest.php`, `DespachoPtuTest.php`, `DespachoEstatusSatTest.php` y `DespachoCentrosCostoTest.php`.
+  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php`, `DespachoOperacionErpTest.php`, `DespachoCarteraTest.php`, `DespachoNominaTest.php`, `DespachoPortalTest.php`, `DespachoActivosTest.php`, `DespachoPtuTest.php`, `DespachoEstatusSatTest.php`, `DespachoCentrosCostoTest.php` y `DespachoRevaluacionTest.php`.
 
 ### Equipo y perfiles
 

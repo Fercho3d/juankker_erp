@@ -86,6 +86,7 @@ class Catalogo
         'iva_acreditable_pagado' => 'IVA acreditable pagado', 'iva_acreditable_por_pagar' => 'IVA acreditable por pagar',
         'iva_retenido_a_favor' => 'IVA que te retuvieron', 'isr_retenido_a_favor' => 'ISR que te retuvieron',
         'iva_retenido_por_pagar' => 'IVA que retuviste', 'isr_retenido_por_pagar' => 'ISR que retuviste',
+        'utilidad_cambiaria' => 'Utilidad cambiaria', 'perdida_cambiaria' => 'Pérdida cambiaria',
         'utilidad_ejercicio' => 'Utilidad del ejercicio', 'perdida_ejercicio' => 'Pérdida del ejercicio',
         'utilidad_anteriores' => 'Utilidad de ejercicios anteriores', 'perdida_anteriores' => 'Pérdida de ejercicios anteriores',
     ];
@@ -188,6 +189,12 @@ class Catalogo
      * el catálogo no la tiene, se abre con el nombre oficial bajo su mayor (y el
      * mayor también, si falta). Null si el mayor ya tiene movimientos propios.
      */
+    /** Cuenta de pérdida (701.01) o utilidad cambiaria (702.01): la del rol o la del código agrupador. */
+    public function cambiaria(bool $perdida): ?CuentaContable
+    {
+        return $this->rol($perdida ? 'perdida_cambiaria' : 'utilidad_cambiaria') ?? $this->porAgrupador($perdida ? '701.01' : '702.01');
+    }
+
     public function porAgrupador(string $agrupador): ?CuentaContable
     {
         $cuentas = $this->contribuyente->cuentas()->whereNull('rfc_tercero');

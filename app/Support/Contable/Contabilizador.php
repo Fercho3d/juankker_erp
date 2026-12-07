@@ -6,6 +6,7 @@ use App\Models\CentroCosto;
 use App\Models\CfdiContable;
 use App\Models\Contribuyente;
 use App\Models\CuentaContable;
+use App\Models\DocumentoRelacionado;
 use App\Models\Poliza;
 use App\Models\ReglaContable;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,9 @@ use Illuminate\Support\Facades\DB;
  * - Recibida PPD: diario; cargo al gasto e IVA pendiente de pago, abono al proveedor.
  * - Nota de crédito (E): lo mismo al revés.
  * - Complemento de pago (P): el cobro o pago contra el cliente o proveedor, y el IVA
- *   pasa de no cobrado a cobrado (o de pendiente a pagado).
+ *   pasa de no cobrado a cobrado (o de pendiente a pagado). Si la factura es en otra
+ *   moneda, el cliente o proveedor se salda al tipo de cambio de la factura y la
+ *   diferencia con el del pago va a utilidad o pérdida cambiaria.
  * - Recibo de nómina emitido (N): a la póliza de nómina de su periodo (`PolizaNomina`).
  * - Retenciones: las que le hicieron al contribuyente van a impuestos a favor; las
  *   que él hizo, a impuestos retenidos por pagar.
@@ -157,22 +160,62 @@ class Contabilizador
         }
         $monto = round((float) $p['monto'], 2);
         $iva = round((float) $p['iva'], 2);
+        // Lo que vale en libros (al tipo de cambio de la factura) menos lo que vale al del pago
+        [$dif, $difIva] = $this->diferenciaCambiaria($cfdi);
+        $cambiaria = round($dif - $difIva, 2);
 
         if ($cfdi->direccion === 'emitida') {
             return ['I', __('Cobro de').' '.$cfdi->nombreTercero(), [
                 [$this->catalogo->rol('bancos'), $monto, 0],
-                [$this->tercero($cfdi, 'clientes'), 0, $monto],
-                [$this->catalogo->rol('iva_trasladado_no_cobrado'), $iva, 0],
+                [$this->tercero($cfdi, 'clientes'), 0, $monto + $dif],
+                [$this->catalogo->rol('iva_trasladado_no_cobrado'), $iva + $difIva, 0],
                 [$this->catalogo->rol('iva_trasladado_cobrado'), 0, $iva],
+                [$cambiaria ? $this->cambiaria($cambiaria > 0) : null, max($cambiaria, 0), max(-$cambiaria, 0)],
             ]];
         }
 
         return ['E', __('Pago a').' '.$cfdi->nombreTercero(), [
-            [$this->tercero($cfdi, 'proveedores'), $monto, 0],
+            [$this->tercero($cfdi, 'proveedores'), $monto + $dif, 0],
             [$this->catalogo->rol('bancos'), 0, $monto],
             [$this->catalogo->rol('iva_acreditable_pagado'), $iva, 0],
-            [$this->catalogo->rol('iva_acreditable_por_pagar'), 0, $iva],
+            [$this->catalogo->rol('iva_acreditable_por_pagar'), 0, $iva + $difIva],
+            [$cambiaria ? $this->cambiaria($cambiaria < 0) : null, max(-$cambiaria, 0), max($cambiaria, 0)],
         ]];
+    }
+
+    /**
+     * Facturas en otra moneda que salda el pago: [total, IVA] de (tipo de cambio
+     * de la factura − tipo de cambio del pago) × lo pagado. Las que no están
+     * aquí o no traen tipo de cambio cuentan al del pago (sin diferencia).
+     *
+     * @return array{0: float, 1: float}
+     */
+    private function diferenciaCambiaria(CfdiContable $pago): array
+    {
+        $dif = $difIva = 0.0;
+        $docs = DocumentoRelacionado::where('cfdi_contable_id', $pago->id)->where('tipo', 'pago')
+            ->whereNotIn('moneda', ['MXN', 'XXX', ''])->whereNotNull('tipo_cambio_pago')->where('equivalencia', '>', 0)->get();
+        if ($docs->isEmpty()) {
+            return [0.0, 0.0];
+        }
+        $facturas = $this->contribuyente->cfdis()->where('direccion', $pago->direccion)->where('tipo_comprobante', 'I')
+            ->whereIn('uuid', $docs->pluck('uuid_documento'))->get()->keyBy(fn ($f) => strtoupper($f->uuid));
+        foreach ($docs as $d) {
+            $f = $facturas[$d->uuid_documento] ?? null;
+            if (! $f || $f->moneda !== $d->moneda || (float) $f->tipo_cambio <= 0 || (float) $f->total <= 0) {
+                continue;
+            }
+            $delta = $d->importe * ((float) $f->tipo_cambio - $d->tipo_cambio_pago / $d->equivalencia);
+            $dif += $delta;
+            $difIva += $delta * (float) $f->iva_trasladado / (float) $f->total;
+        }
+
+        return [round($dif, 2), round($difIva, 2)];
+    }
+
+    private function cambiaria(bool $perdida): ?CuentaContable
+    {
+        return $this->catalogo->cambiaria($perdida);
     }
 
     private function regla(CfdiContable $cfdi): ?ReglaContable
