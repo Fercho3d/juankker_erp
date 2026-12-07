@@ -134,4 +134,16 @@ class CrmRespuestasTest extends TestCase
 
         $this->assertFalse(CrmActivity::where('lead_id', $ajeno->id)->where('mensaje_id', 'msg-ajeno@prueba')->exists());
     }
+
+    public function test_la_hora_del_remitente_se_guarda_en_utc(): void
+    {
+        Mail::fake();
+        $lead = $this->lead();
+        // Contestó a las 11:08 en Guadalajara: son las 17:08 en UTC
+        RespuestasDeProspectos::registrar($lead->organization_id, $lead->email, 'Re: Juancker', 'Hola', 'msg-hora@prueba',
+            \Illuminate\Support\Carbon::parse('2026-12-07 11:08:33', 'America/Mexico_City'));
+
+        $this->assertSame('2026-12-07 17:08:33', CrmActivity::where('mensaje_id', 'msg-hora@prueba')->first()->getRawOriginal('completada_at'));
+        $this->assertSame('2026-12-07 17:08:33', $lead->fresh()->getRawOriginal('ultimo_contacto_at'));
+    }
 }

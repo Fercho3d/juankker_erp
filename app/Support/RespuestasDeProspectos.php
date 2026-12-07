@@ -25,6 +25,8 @@ class RespuestasDeProspectos
     public static function registrar(int $organizationId, string $de, string $asunto, string $texto, string $mensajeId, CarbonInterface $fecha, string $encabezados = ''): bool
     {
         $de = Str::lower(trim($de));
+        // El encabezado Date viene con la zona del remitente; la base guarda en la de la app (UTC)
+        $fecha = \Illuminate\Support\Carbon::instance($fecha)->setTimezone(config('app.timezone'));
         $asunto = self::decodificar($asunto);
         $lead = self::prospectoDe($organizationId, $de);
         $yaEsta = CrmActivity::deOrganizacion($organizationId)->where('mensaje_id', $mensajeId)->exists();
