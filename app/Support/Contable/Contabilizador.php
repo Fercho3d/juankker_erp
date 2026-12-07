@@ -191,6 +191,14 @@ class Contabilizador
             } elseif ($cfdi->iva_trasladado > 0) {
                 $rol = 'ingresos';
             } else {
+                // El XML dice si es exento o a tasa 0%: sólo se pregunta si trae los dos o ninguno
+                $d = $cfdi->impuestos ?? [];
+                $exento = ($d['exento'] ?? 0) > 0;
+                $cero = ($d['base0'] ?? 0) > 0;
+                if ($exento xor $cero) {
+                    return $this->catalogo->porAgrupador($exento ? '401.07' : '401.04') ?? __('Sin IVA: elige si el ingreso es a tasa 0% o exento.');
+                }
+
                 return __('Sin IVA: elige si el ingreso es a tasa 0% o exento.');
             }
         } else {

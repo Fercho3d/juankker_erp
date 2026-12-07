@@ -67,6 +67,7 @@ class DespachoImpuestosController extends Controller
             'perdidas' => 'nullable|numeric|min:0',
             'saldo_iva' => 'nullable|numeric|min:0',
             'deduccion_ciega' => 'nullable|boolean',
+            'factor_iva' => 'nullable|numeric|between:0,1',
         ]);
         $c->update(['regimen_fiscal' => $datos['regimen_fiscal'] ?? null]);
         (new PapelTrabajo($c))->guardarParametros((int) $datos['ejercicio'], $datos);
@@ -83,12 +84,12 @@ class DespachoImpuestosController extends Controller
         $hojas = (new PapelTrabajo($c))->hojas($a, $m);
 
         return DespachoReportesController::csv(sprintf('Impuestos_%s_%04d_%02d.csv', $c->rfc, $a, $m),
-            ['Mes', 'Ingresos para ISR', 'Deducciones', 'Base', 'ISR causado', 'ISR retenido', 'ISR a cargo',
-                'Actos 16%', 'Actos 8%', 'Actos 0%', 'Exentos', 'IVA cobrado', 'IVA retenido', 'IVA acreditable', 'IVA a cargo', 'IVA a favor',
+            ['Mes', 'Ingresos para ISR', 'Deducciones', 'Deducción de inversiones', 'Base', 'ISR causado', 'ISR retenido', 'ISR a cargo',
+                'Actos 16%', 'Actos 8%', 'Actos 0%', 'Exentos', 'IVA cobrado', 'IVA retenido', 'IVA pagado', 'Proporción', 'IVA acreditable', 'IVA a cargo', 'IVA a favor',
                 'ISR retenido por sueldos', 'ISR retenido a terceros', 'IVA retenido a terceros'],
-            collect($hojas)->map(fn ($h) => [sprintf('%04d-%02d', $a, $h['mes']), $h['isr']['ingresos'] ?? '', $h['isr']['deducciones'] ?? '',
+            collect($hojas)->map(fn ($h) => [sprintf('%04d-%02d', $a, $h['mes']), $h['isr']['ingresos'] ?? '', $h['isr']['deducciones'] ?? '', $h['isr']['inversiones'] ?? '',
                 $h['isr']['base'] ?? '', $h['isr']['causado'] ?? '', $h['isr']['retenido'] ?? '', $h['isr']['a_cargo'] ?? '',
                 $h['iva']['actos16'], $h['iva']['actos8'], $h['iva']['actos0'], $h['iva']['actos_exentos'], $h['iva']['cobrado'], $h['iva']['retenido'],
-                $h['iva']['acreditable'], $h['iva']['a_cargo'], $h['iva']['a_favor'], $h['retenciones']['isr_salarios'], $h['retenciones']['isr'], $h['retenciones']['iva']]));
+                $h['iva']['pagado'], $h['iva']['factor'] ?? 1, $h['iva']['acreditable'], $h['iva']['a_cargo'], $h['iva']['a_favor'], $h['retenciones']['isr_salarios'], $h['retenciones']['isr'], $h['retenciones']['iva']]));
     }
 }

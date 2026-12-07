@@ -26,6 +26,8 @@ use Illuminate\Validation\ValidationException;
  */
 class PolizaCuotas
 {
+    use ArmaPolizas;
+
     public const ORIGEN = 'cuotas';
 
     private Catalogo $catalogo;
@@ -99,12 +101,12 @@ class PolizaCuotas
             $this->borrarPolizas($cuota);
             $mes = $fin->format('m/Y');
             $cuota->fill($v + ['organization_id' => $this->c->organization_id, 'fecha_pago' => $pago?->toDateString(),
-                'poliza_id' => $this->poliza('D', $fin, __('Cuotas patronales e impuesto sobre nóminas de :mes', ['mes' => $mes]), $this->cuentas($provision))->id,
+                'poliza_id' => $this->nuevaPoliza(self::ORIGEN, 'D', $fin, __('Cuotas patronales e impuesto sobre nóminas de :mes', ['mes' => $mes]), $this->cuentas($provision, 'cuotas'))->id,
                 'poliza_pago_id' => null]);
             if ($pago) {
                 $bancos = $this->catalogo->rol('bancos') ?? throw ValidationException::withMessages(['cuotas' => __('Falta en el catálogo la cuenta de ":r".', ['r' => __(Catalogo::ROLES['bancos'])])]);
-                $lineas = [...$this->cuentas($enPago), [$bancos, 0.0, $pagado]];
-                $cuota->poliza_pago_id = $this->poliza('E', $pago, __('Pago de cuotas patronales e impuesto sobre nóminas de :mes', ['mes' => $mes]), $lineas)->id;
+                $lineas = [...$this->cuentas($enPago, 'cuotas'), [$bancos, 0.0, $pagado]];
+                $cuota->poliza_pago_id = $this->nuevaPoliza(self::ORIGEN, 'E', $pago, __('Pago de cuotas patronales e impuesto sobre nóminas de :mes', ['mes' => $mes]), $lineas)->id;
             }
             $cuota->save();
 
@@ -125,35 +127,5 @@ class PolizaCuotas
     {
         Poliza::where('contribuyente_id', $this->c->id)->where('origen', self::ORIGEN)
             ->whereIn('id', array_filter([$cuota->poliza_id, $cuota->poliza_pago_id]))->delete();
-    }
-
-    /** @return list<array{0: \App\Models\CuentaContable, 1: float, 2: float}> */
-    private function cuentas(array $renglones): array
-    {
-        $lineas = [];
-        foreach ($renglones as [$agrupador, $cargo, $abono]) {
-            if (round($cargo, 2) == 0 && round($abono, 2) == 0) {
-                continue;
-            }
-            $cuenta = $this->catalogo->porAgrupador($agrupador) ?? throw ValidationException::withMessages(['cuotas' => __(
-                'La cuenta del código agrupador :a tiene movimientos y no admite subcuentas: crea una subcuenta con ese código.', ['a' => $agrupador])]);
-            $lineas[] = [$cuenta, round($cargo, 2), round($abono, 2)];
-        }
-
-        return $lineas;
-    }
-
-    private function poliza(string $tipo, Carbon $fecha, string $concepto, array $lineas): Poliza
-    {
-        Poliza::where(['contribuyente_id' => $this->c->id, 'ejercicio' => $fecha->year, 'periodo' => $fecha->month, 'tipo' => $tipo])->lockForUpdate()->get(['id']);
-        $poliza = Poliza::create(['organization_id' => $this->c->organization_id, 'contribuyente_id' => $this->c->id, 'tipo' => $tipo,
-            'numero' => Poliza::siguienteNumero($this->c->id, $fecha->year, $fecha->month, $tipo), 'fecha' => $fecha->toDateString(),
-            'ejercicio' => $fecha->year, 'periodo' => $fecha->month, 'concepto' => mb_substr($concepto, 0, 300), 'origen' => self::ORIGEN]);
-        foreach ($lineas as $i => [$cuenta, $cargo, $abono]) {
-            $poliza->movimientos()->create(['cuenta_contable_id' => $cuenta->id, 'orden' => $i + 1, 'concepto' => mb_substr($concepto, 0, 300),
-                'cargo' => $cargo, 'abono' => $abono]);
-        }
-
-        return $poliza;
     }
 }

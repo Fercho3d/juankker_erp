@@ -37,6 +37,7 @@
                         [__('− Pérdidas fiscales por amortizar'), $i['perdidas']], [__('= Base'), $i['base']], [__('ISR causado (30%)'), $i['causado']],
                         [__('− Pagos provisionales anteriores'), $i['pagos_anteriores']], [__('− ISR retenido'), $i['retenido']]]),
                     '612' => [[__('Ingresos cobrados de enero a la fecha'), $i['ingresos']], [__('− Deducciones pagadas de enero a la fecha'), $i['deducciones']],
+                        [__('− Deducción de inversiones de enero a la fecha'), $i['inversiones']],
                         [__('− Pérdidas fiscales por amortizar'), $i['perdidas']], [__('= Base gravable'), $i['base']],
                         [__('ISR según tarifa acumulada a :n meses', ['n' => $hoja['mes']]), $i['causado']],
                         [__('− Pagos provisionales anteriores'), $i['pagos_anteriores']], [__('− ISR retenido de enero a la fecha'), $i['retenido']]],
@@ -65,6 +66,10 @@
             <tr><td class="py-1 text-gray-700">{{ __('Actos exentos') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['actos_exentos']) }}</td></tr>
             <tr class="border-t border-gray-100"><td class="py-1 text-gray-700">{{ __('IVA cobrado') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['cobrado']) }}</td></tr>
             <tr><td class="py-1 text-gray-700">{{ __('− IVA que le retuvieron') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['retenido']) }}</td></tr>
+            @if($v['factor'] !== null)
+                <tr><td class="py-1 text-gray-500 pl-3">{{ __('IVA pagado en gastos e inversiones') }}</td><td class="py-1 pl-3 text-right text-gray-500">{{ $pesos($v['pagado']) }}</td></tr>
+                <tr><td class="py-1 text-gray-500 pl-3">{{ __('× Proporción acreditable') }}</td><td class="py-1 pl-3 text-right text-gray-500">{{ number_format($v['factor'], 4) }}</td></tr>
+            @endif
             <tr><td class="py-1 text-gray-700">{{ __('− IVA acreditable pagado') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['acreditable']) }}</td></tr>
             <tr><td class="py-1 text-gray-700">{{ __('− Saldo a favor de meses anteriores') }} <span class="text-xs text-gray-400">({{ $pesos($v['saldo_anterior']) }})</span></td><td class="py-1 pl-3 text-right">{{ $pesos($v['acredita_saldo']) }}</td></tr>
             <tr class="border-t-2 border-gray-300 font-bold">
@@ -108,6 +113,9 @@
             </label>
             <label class="block text-xs text-gray-600">{{ __('Saldo a favor de IVA al 1 de enero') }}
                 <input type="number" name="saldo_iva" step="1" min="0" value="{{ $parametros['saldo_iva'] ?: '' }}" class="{{ $input }} block w-full mt-0.5" placeholder="0">
+            </label>
+            <label class="block text-xs text-gray-600">{{ __('Proporción de IVA fija (art. 5-B, opcional)') }}
+                <input type="number" name="factor_iva" step="0.0001" min="0" max="1" value="{{ $parametros['factor_iva'] }}" class="{{ $input }} block w-full mt-0.5" placeholder="{{ __('Se calcula cada mes') }}">
             </label>
             @if($c->regimen_fiscal === '606')
                 <label class="flex items-center gap-2 text-xs text-gray-600"><input type="checkbox" name="deduccion_ciega" value="1" @checked($parametros['deduccion_ciega'])> {{ __('Deducción ciega del 35%') }}</label>

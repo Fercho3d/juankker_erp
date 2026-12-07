@@ -24,6 +24,13 @@ use App\Services\DeclaracionSat;
  *  - 606 arrendamiento: ingresos del mes − 35% (deducción ciega) o los gastos,
  *    con la tarifa mensual (art. 116).
  * IVA: cobrado − retenido por clientes − acreditable − saldo a favor anterior.
+ * Con actos exentos, el IVA pagado se acredita en la proporción de actos
+ * gravados (16, 8 y 0%) entre el total del mes (art. 5 fr. V LIVA), o con la
+ * proporción fija del ejercicio anterior si se captura (art. 5-B); lo que no se
+ * acredita de los gastos se deduce para ISR.
+ *
+ * Inversiones: no se deducen al pagarse; 612 y 606 (sin deducción ciega)
+ * deducen su depreciación (`Depreciacion`, pestaña Activos fijos).
  */
 class PapelTrabajo
 {
@@ -41,7 +48,7 @@ class PapelTrabajo
 
     private const CAMPOS = ['ingresos_cobrados', 'ingresos_devengados', 'actos16', 'actos8', 'actos0', 'actos_exentos', 'actos_no_objeto',
         'iva_cobrado', 'iva_retenido_clientes', 'isr_retenido_clientes', 'gastos_pagados', 'inversiones', 'no_deducibles',
-        'iva_acreditable', 'iva_retenido_terceros', 'isr_retenido_terceros', 'isr_retenido_salarios'];
+        'iva_acreditable', 'iva_inversiones', 'iva_retenido_terceros', 'isr_retenido_terceros', 'isr_retenido_salarios'];
 
     /** @var array<int, string> */
     public array $avisos = [];
@@ -61,13 +68,14 @@ class PapelTrabajo
         };
     }
 
-    /** @return array{coeficiente: ?float, perdidas: float, saldo_iva: float, deduccion_ciega: bool} */
+    /** @return array{coeficiente: ?float, perdidas: float, saldo_iva: float, deduccion_ciega: bool, factor_iva: ?float} */
     public function parametros(int $ejercicio): array
     {
         $p = $this->c->parametros_fiscales[(string) $ejercicio] ?? [];
 
         return ['coeficiente' => isset($p['coeficiente']) ? (float) $p['coeficiente'] : null, 'perdidas' => (float) ($p['perdidas'] ?? 0),
-            'saldo_iva' => (float) ($p['saldo_iva'] ?? 0), 'deduccion_ciega' => (bool) ($p['deduccion_ciega'] ?? true)];
+            'saldo_iva' => (float) ($p['saldo_iva'] ?? 0), 'deduccion_ciega' => (bool) ($p['deduccion_ciega'] ?? true),
+            'factor_iva' => isset($p['factor_iva']) ? (float) $p['factor_iva'] : null];
     }
 
     public function guardarParametros(int $ejercicio, array $datos): void
@@ -76,6 +84,7 @@ class PapelTrabajo
         $todos[(string) $ejercicio] = array_filter([
             'coeficiente' => $datos['coeficiente'] ?? null, 'perdidas' => $datos['perdidas'] ?? null,
             'saldo_iva' => $datos['saldo_iva'] ?? null, 'deduccion_ciega' => (bool) ($datos['deduccion_ciega'] ?? false),
+            'factor_iva' => $datos['factor_iva'] ?? null,
         ], fn ($v) => $v !== null && $v !== '');
         $this->c->update(['parametros_fiscales' => $todos]);
     }
@@ -139,6 +148,9 @@ class PapelTrabajo
                 } else {
                     $t[str_starts_with($uso, 'I') ? 'inversiones' : 'gastos_pagados'] += $base;
                     $t['iva_acreditable'] += $iva;
+                    if (str_starts_with($uso, 'I')) {
+                        $t['iva_inversiones'] += $iva;
+                    }
                 }
                 $t['iva_retenido_terceros'] += $m('iva_retenido');
                 $t['isr_retenido_terceros'] += $m('isr_retenido');
@@ -210,37 +222,64 @@ class PapelTrabajo
         $regimen = $this->regimen();
         $p = $this->parametros($ejercicio);
         $totales = $this->totales($ejercicio);
-        $acum = array_fill_keys(['ingresos_cobrados', 'ingresos_devengados', 'gastos_pagados', 'isr_retenido_clientes', 'pagos'], 0.0);
+        $depreciacion = (new Depreciacion($this->c))->fiscalPorMes($ejercicio);
+        $acum = array_fill_keys(['ingresos_cobrados', 'ingresos_devengados', 'gastos_pagados', 'deduccion_inversiones', 'isr_retenido_clientes', 'pagos'], 0.0);
         $saldoIva = $p['saldo_iva'];
         $hojas = [];
 
         for ($mes = 1; $mes <= $hasta; $mes++) {
             $t = $totales[$mes];
-            foreach (['ingresos_cobrados', 'ingresos_devengados', 'gastos_pagados', 'isr_retenido_clientes'] as $k) {
+            [$factor, $pagado, $acreditable] = $this->proporcionIva($t, $p['factor_iva']);
+            $sinAcreditar = $pagado - $acreditable;
+            // lo que no se acredita de los gastos (no de las inversiones) se deduce para ISR
+            $t['gastos_pagados'] += $t['iva_acreditable'] > 0 ? round($sinAcreditar * (1 - $t['iva_inversiones'] / $t['iva_acreditable'])) : 0;
+            $t['deduccion_inversiones'] = $depreciacion[$mes];
+            foreach (['ingresos_cobrados', 'ingresos_devengados', 'gastos_pagados', 'deduccion_inversiones', 'isr_retenido_clientes'] as $k) {
                 $acum[$k] += $t[$k];
             }
             $isr = $this->isr($regimen, $p, $t, $acum, $ejercicio, $mes);
             $acum['pagos'] += $isr['a_cargo'] ?? 0;
 
-            $neto = round($t['iva_cobrado']) - round($t['iva_retenido_clientes']) - round($t['iva_acreditable']);
+            $neto = round($t['iva_cobrado']) - round($t['iva_retenido_clientes']) - $acreditable;
             $acredita = $neto > 0 ? min($neto, round($saldoIva)) : 0;
             $iva = [
                 'actos16' => round($t['actos16']), 'actos8' => round($t['actos8']), 'actos0' => round($t['actos0']),
                 'actos_exentos' => round($t['actos_exentos']), 'actos_no_objeto' => round($t['actos_no_objeto']),
-                'cobrado' => round($t['iva_cobrado']), 'retenido' => round($t['iva_retenido_clientes']), 'acreditable' => round($t['iva_acreditable']),
+                'cobrado' => round($t['iva_cobrado']), 'retenido' => round($t['iva_retenido_clientes']),
+                'pagado' => $pagado, 'factor' => $factor, 'no_acreditable' => $sinAcreditar, 'acreditable' => $acreditable,
                 'neto' => $neto, 'saldo_anterior' => round($saldoIva), 'acredita_saldo' => $acredita,
                 'a_cargo' => max(0, $neto - $acredita), 'a_favor' => max(0, -$neto),
             ];
             $saldoIva = $saldoIva - $acredita + max(0, -$neto);
 
             $hojas[$mes] = ['mes' => $mes, 'isr' => $isr, 'iva' => $iva, 'gastos_pagados' => round($t['gastos_pagados']),
-                'inversiones' => round($t['inversiones']), 'no_deducibles' => round($t['no_deducibles']),
+                'inversiones' => round($t['inversiones']), 'deduccion_inversiones' => round($t['deduccion_inversiones']), 'no_deducibles' => round($t['no_deducibles']),
                 'retenciones' => ['isr' => round($t['isr_retenido_terceros']), 'iva' => round($t['iva_retenido_terceros']), 'isr_salarios' => round($t['isr_retenido_salarios'])]];
         }
 
         $this->avisosDelMes($regimen, $p, $hojas[$hasta], $ejercicio, $hasta);
 
         return $hojas;
+    }
+
+    /**
+     * Proporción del IVA pagado que se acredita: 1 sin actos exentos; con ellos,
+     * actos gravados ÷ total de actos del mes, o la fija del art. 5-B.
+     *
+     * @return array{0: ?float, 1: float, 2: float} [proporción o null si es completo, IVA pagado, acreditable]
+     */
+    private function proporcionIva(array $t, ?float $fija): array
+    {
+        $pagado = round($t['iva_acreditable']);
+        $gravados = $t['actos16'] + $t['actos8'] + $t['actos0'];
+        $exentos = $t['actos_exentos'];
+        $factor = match (true) {
+            $fija !== null => $fija,
+            $exentos > 0.005 => $gravados > 0 ? round(min(1, $gravados / ($gravados + $exentos)), 4) : 0.0,
+            default => null,
+        };
+
+        return [$factor, $pagado, $factor === null ? $pagado : round($pagado * $factor)];
     }
 
     /** ISR del mes según el régimen; null en a_cargo si no se puede calcular. */
@@ -261,10 +300,11 @@ class PapelTrabajo
         if ($regimen === '612') {
             $ingresos = round($acum['ingresos_cobrados']);
             $deducciones = round($acum['gastos_pagados']);
-            $base = max(0, $ingresos - $deducciones - round($p['perdidas']));
+            $inversiones = round($acum['deduccion_inversiones']);
+            $base = max(0, $ingresos - $deducciones - $inversiones - round($p['perdidas']));
             $causado = round(DeclaracionSat::isrTarifa($base, $ejercicio, $mes));
 
-            return ['tipo' => '612', 'ingresos' => $ingresos, 'deducciones' => $deducciones, 'perdidas' => round($p['perdidas']), 'base' => $base, 'causado' => $causado,
+            return ['tipo' => '612', 'ingresos' => $ingresos, 'deducciones' => $deducciones, 'inversiones' => $inversiones, 'perdidas' => round($p['perdidas']), 'base' => $base, 'causado' => $causado,
                 'pagos_anteriores' => round($acum['pagos']), 'retenido' => round($acum['isr_retenido_clientes']),
                 'a_cargo' => max(0, $causado - round($acum['pagos']) - round($acum['isr_retenido_clientes']))];
         }
@@ -278,7 +318,7 @@ class PapelTrabajo
         }
         if ($regimen === '606') {
             $ingresos = round($t['ingresos_cobrados']);
-            $deducciones = $p['deduccion_ciega'] ? round($ingresos * self::DEDUCCION_CIEGA / 100) : round($t['gastos_pagados']);
+            $deducciones = $p['deduccion_ciega'] ? round($ingresos * self::DEDUCCION_CIEGA / 100) : round($t['gastos_pagados'] + $t['deduccion_inversiones']);
             $base = max(0, $ingresos - $deducciones);
             $causado = round(DeclaracionSat::isrTarifa($base, $ejercicio, 1));
 
@@ -315,11 +355,13 @@ class PapelTrabajo
         if ($regimen === '626' && $hoja['isr']['a_cargo'] === null) {
             $this->avisos[] = __('Los ingresos del mes pasan de 3.5 millones: ya no tributa en RESICO.');
         }
-        if ($hoja['inversiones'] > 0) {
-            $this->avisos[] = __('Hay :m en inversiones (uso I01 a I08): no se deducen completas en el mes; agrega su depreciación como deducción.', ['m' => '$'.number_format($hoja['inversiones'])]);
+        if (($sinActivo = (new Depreciacion($this->c))->facturasSinActivo($ejercicio)->count()) > 0) {
+            $this->avisos[] = trans_choice('{1} Hay 1 factura de inversión (uso I01 a I08) sin dar de alta como activo fijo: dala de alta en la pestaña Activos fijos para deducir su depreciación.|[2,*] Hay :n facturas de inversión (uso I01 a I08) sin dar de alta como activo fijo: dalas de alta en la pestaña Activos fijos para deducir su depreciación.', $sinActivo, ['n' => $sinActivo]);
         }
-        if ($hoja['iva']['actos_exentos'] > 0 && $hoja['iva']['acreditable'] > 0) {
-            $this->avisos[] = __('Hay actos exentos: el IVA acreditable puede tener que ser proporcional.');
+        if ($hoja['iva']['factor'] !== null && $hoja['iva']['pagado'] > 0) {
+            $this->avisos[] = $p['factor_iva'] !== null
+                ? __('El IVA pagado se acreditó con la proporción fija de :f (art. 5-B LIVA).', ['f' => number_format($hoja['iva']['factor'], 4)])
+                : __('Hay actos exentos: se acreditó el IVA pagado en la proporción de actos gravados del mes (:f, art. 5 fr. V LIVA). El IVA de gastos que sólo sirven a actos gravados se acredita completo y el de gastos sólo para exentos no se acredita: ajústalo si es el caso.', ['f' => number_format($hoja['iva']['factor'], 4)]);
         }
         if ($hoja['iva']['actos8'] > 0) {
             $this->avisos[] = __('Hay ventas al 8% (estímulo de la región fronteriza): revisa que el contribuyente esté inscrito al estímulo.');

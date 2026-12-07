@@ -334,6 +334,18 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   contra bancos. El `PapelTrabajo` las deduce en el mes del pago y avisa si hay
   nómina sin cuotas o cuotas sin pago (612/606). Borrar la póliza deja la
   captura (FK nullOnDelete) para rehacerla.
+- Activos fijos (pestaña `activos`, `Depreciacion`, `DespachoActivosController`,
+  tabla `activos_fijos`): línea recta con las tasas máximas (`Depreciacion::TIPOS`:
+  tasa, cuentas 15x/171.xx/613.xx y tope del art. 36 para automóviles), por meses
+  completos de uso; en el mes de la baja se deduce lo pendiente. Fiscal sin INPC
+  (el `PapelTrabajo` la resta en 612 y 606 sin deducción ciega); contable con el
+  monto completo: "Registrar depreciación" rehace las pólizas D (origen
+  `activos`) de enero al mes. `ArmaPolizas` (trait) arma pólizas por código
+  agrupador para esto y para `PolizaCuotas`.
+- Proporción de IVA (`PapelTrabajo::proporcionIva`): con actos exentos en el mes
+  el IVA pagado se acredita en la proporción de actos gravados (16, 8 y 0%) entre
+  el total, o con `factor_iva` (art. 5-B) de los datos fiscales del ejercicio; lo
+  no acreditable de gastos (no de inversiones) se suma a las deducciones.
 - Portal del cliente (`/portal`, fuera del grupo `auth`; `PortalController`,
   middleware `portal`): sólo lectura, sin cuenta del ERP. El despacho da acceso
   por correo en la pestaña `portal` (`portal_accesos`, uno por contribuyente y
@@ -357,7 +369,7 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   plantilla deduce compras en 502, así que por omisión no se asigna).
 - Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`),
   `DespachoSaldosCierreTest.php`, `DespachoSatTest.php`, `DespachoDescargaSatTest.php`
-  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php`, `DespachoOperacionErpTest.php`, `DespachoCarteraTest.php`, `DespachoNominaTest.php` y `DespachoPortalTest.php`.
+  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php`, `DespachoOperacionErpTest.php`, `DespachoCarteraTest.php`, `DespachoNominaTest.php`, `DespachoPortalTest.php` y `DespachoActivosTest.php`.
 
 ### Equipo y perfiles
 

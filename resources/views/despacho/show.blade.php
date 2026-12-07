@@ -8,7 +8,7 @@
     $dinero = fn ($n) => number_format((float) $n, 2);
     $nombresMes = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre', 'cierre del ejercicio'];
     $tituloMes = __($nombresMes[$periodo]).' '.$ejercicio;
-    $tabs = ['cfdi' => __('CFDI'), 'polizas' => __('Pólizas'), 'catalogo' => __('Catálogo'), 'balanza' => __('Balanza'), 'reportes' => __('Reportes'), 'bancos' => __('Bancos'), 'impuestos' => __('Impuestos'), 'apertura' => __('Saldos y cierre'), 'sat' => __('SAT'), 'portal' => __('Portal del cliente'), 'bitacora' => __('Bitácora')];
+    $tabs = ['cfdi' => __('CFDI'), 'polizas' => __('Pólizas'), 'catalogo' => __('Catálogo'), 'balanza' => __('Balanza'), 'reportes' => __('Reportes'), 'bancos' => __('Bancos'), 'impuestos' => __('Impuestos'), 'activos' => __('Activos fijos'), 'apertura' => __('Saldos y cierre'), 'sat' => __('SAT'), 'portal' => __('Portal del cliente'), 'bitacora' => __('Bitácora')];
 @endphp
 
 @section('content')
@@ -57,6 +57,7 @@
     @includeWhen($pestaña === 'reportes', 'despacho._reportes')
     @includeWhen($pestaña === 'bancos', 'despacho._bancos')
     @includeWhen($pestaña === 'impuestos', 'despacho._impuestos')
+    @includeWhen($pestaña === 'activos', 'despacho._activos')
     @includeWhen($pestaña === 'apertura', 'despacho._apertura')
     @includeWhen($pestaña === 'sat', 'despacho._sat')
     @includeWhen($pestaña === 'portal', 'despacho._portal')
