@@ -10,7 +10,12 @@ class ReglaContable extends Model
 {
     protected $table = 'reglas_contables';
 
-    protected $fillable = ['organization_id', 'contribuyente_id', 'direccion', 'rfc_tercero', 'uso_cfdi', 'cuenta_contable_id'];
+    protected $fillable = ['organization_id', 'contribuyente_id', 'direccion', 'rfc_tercero', 'uso_cfdi', 'cuenta_contable_id', 'centro_costo_id'];
+
+    public function centro(): BelongsTo
+    {
+        return $this->belongsTo(CentroCosto::class, 'centro_costo_id');
+    }
 
     public function cuenta(): BelongsTo
     {

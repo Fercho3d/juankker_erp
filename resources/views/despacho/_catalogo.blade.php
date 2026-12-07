@@ -57,6 +57,39 @@
     </form>
 </details>
 
+{{-- Centros de costo: se marcan en los movimientos de resultados y dan el estado de resultados por centro. --}}
+<details class="bg-white border border-gray-200 rounded-xl p-4 mb-5" id="centros" @if($centrosCatalogo->isNotEmpty()) open @endif>
+    <summary class="font-semibold text-gray-900 text-sm cursor-pointer">{{ __('Centros de costo') }} @if($centrosCatalogo->isNotEmpty())<span class="text-gray-400 font-normal">({{ $centrosCatalogo->where('activo', true)->count() }})</span>@endif</summary>
+    <p class="text-xs text-gray-500 mt-2">{{ __('Sucursales, proyectos o áreas. El centro va en los movimientos de ingresos, costos y gastos: elígelo al contabilizar un CFDI pendiente (y recuérdalo con la regla) o cámbialo en la pestaña Pólizas. Reportes → Por centro de costo da el estado de resultados de cada uno.') }}</p>
+    <form method="POST" action="{{ route('despacho.centros.store', $c->id) }}" class="flex flex-wrap items-end gap-2 mt-3">@csrf
+        <label class="text-xs text-gray-600">{{ __('Código') }}<input name="codigo" required maxlength="20" placeholder="{{ __('p. ej. NORTE') }}" class="{{ $input }} block mt-0.5 w-32"></label>
+        <label class="text-xs text-gray-600">{{ __('Nombre') }}<input name="nombre" required maxlength="120" placeholder="{{ __('Sucursal norte') }}" class="{{ $input }} block mt-0.5 w-64"></label>
+        <button class="{{ $boton }} bg-indigo-600 text-white hover:bg-indigo-700">{{ __('Guardar') }}</button>
+    </form>
+    @if($centrosCatalogo->isNotEmpty())
+        <table class="w-full text-sm mt-3 max-w-2xl">
+            <tbody class="divide-y divide-gray-100">
+                @foreach($centrosCatalogo as $centro)
+                    <tr class="{{ $centro->activo ? '' : 'text-gray-400' }}">
+                        <td class="py-1.5 pr-3 font-mono text-xs">{{ $centro->codigo }}</td>
+                        <td class="py-1.5 pr-3">{{ $centro->nombre }}@unless($centro->activo) · <span class="text-xs">{{ __('desactivado') }}</span>@endunless</td>
+                        <td class="py-1.5 pr-3 text-right text-xs text-gray-500">{{ trans_choice(':n movimiento|:n movimientos', $centro->movimientos_count, ['n' => $centro->movimientos_count]) }}</td>
+                        <td class="py-1.5 text-right">
+                            @if($centro->activo)
+                                <form method="POST" action="{{ route('despacho.centros.destroy', [$c->id, $centro->id]) }}" class="inline"
+                                      onsubmit="return confirm({{ Js::from($centro->movimientos_count ? __('Se desactiva: sus movimientos lo conservan, pero ya no se ofrece.') : __('¿Borrar este centro de costo?')) }})">@csrf @method('DELETE')
+                                    <button class="text-xs text-red-600 hover:underline">{{ $centro->movimientos_count ? __('Desactivar') : __('Borrar') }}</button>
+                                </form>
+                            @endif
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+        <p class="text-xs text-gray-500 mt-2">{{ __('Para reactivar uno, guárdalo otra vez con el mismo código.') }}</p>
+    @endif
+</details>
+
 <div class="bg-white border border-gray-200 rounded-xl overflow-x-auto">
     <table class="w-full text-sm">
         <thead class="bg-gray-50 text-gray-500 text-xs uppercase">

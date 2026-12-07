@@ -2,6 +2,7 @@
 
 namespace App\Support\Contable;
 
+use App\Models\CentroCosto;
 use App\Models\CfdiContable;
 use App\Models\Contribuyente;
 use App\Models\CuentaContable;
@@ -24,7 +25,8 @@ use Illuminate\Support\Facades\DB;
  *   que él hizo, a impuestos retenidos por pagar.
  *
  * La cuenta del ingreso o del gasto sale de las reglas (por RFC y uso del CFDI, por
- * RFC, por uso) y si no, del uso del CFDI. Lo que no se puede decidir solo queda
+ * RFC, por uso) y si no, del uso del CFDI; el centro de costo, del que eligió el
+ * contador o de la regla, y sólo va en ese renglón. Lo que no se puede decidir solo queda
  * pendiente con su motivo, para que el contador elija la cuenta.
  */
 class Contabilizador
@@ -55,7 +57,7 @@ class Contabilizador
     }
 
     /** Arma la póliza del CFDI; si falta algo, lo deja pendiente con el motivo. */
-    public function contabilizar(CfdiContable $cfdi, ?CuentaContable $cuenta = null): ?Poliza
+    public function contabilizar(CfdiContable $cfdi, ?CuentaContable $cuenta = null, ?CentroCosto $centro = null): ?Poliza
     {
         if ($cfdi->estado === 'contabilizado') {
             return $cfdi->poliza;
@@ -75,7 +77,7 @@ class Contabilizador
             return Poliza::find($polizaId);
         }
 
-        $plan = $cfdi->tipo_comprobante === 'P' ? $this->pago($cfdi) : $this->comprobante($cfdi, $cuenta);
+        $plan = $cfdi->tipo_comprobante === 'P' ? $this->pago($cfdi) : $this->comprobante($cfdi, $cuenta, $centro);
         if (is_string($plan)) {
             $cfdi->update(['estado' => 'pendiente', 'motivo' => $plan]);
 
@@ -85,8 +87,8 @@ class Contabilizador
         return $this->guardar($cfdi, ...$plan);
     }
 
-    /** @return array{0: string, 1: string, 2: array}|string [tipo, concepto, movimientos] o el motivo para dejarlo pendiente */
-    private function comprobante(CfdiContable $cfdi, ?CuentaContable $elegida): array|string
+    /** @return array{0: string, 1: string, 2: array}|string [tipo, concepto, movimientos [cuenta, cargo, abono, centro]] o el motivo para dejarlo pendiente */
+    private function comprobante(CfdiContable $cfdi, ?CuentaContable $elegida, ?CentroCosto $centroElegido = null): array|string
     {
         $tc = in_array($cfdi->moneda, ['MXN', 'XXX', ''], true) ? 1.0 : (float) $cfdi->tipo_cambio;
         if ($tc <= 0) {
@@ -102,7 +104,9 @@ class Contabilizador
         $nota = $cfdi->tipo_comprobante === 'E';
         $ppd = $cfdi->metodo_pago === 'PPD';
 
-        $cuenta = $elegida ?? $this->regla($cfdi) ?? $this->cuentaPorOmision($cfdi);
+        $regla = $elegida ? null : $this->regla($cfdi);
+        $cuenta = $elegida ?? $regla?->cuenta ?? $this->cuentaPorOmision($cfdi);
+        $centro = $elegida ? $centroElegido?->id : $regla?->centro_costo_id;
         if (is_string($cuenta)) {
             return $cuenta;
         }
@@ -117,7 +121,7 @@ class Contabilizador
                 [$contra, $base + $iva - $ivaRet - $isrRet, 0],
                 [$this->catalogo->rol('isr_retenido_a_favor'), $isrRet, 0],
                 [$this->catalogo->rol('iva_retenido_a_favor'), $ivaRet, 0],
-                [$cuenta, 0, $base],
+                [$cuenta, 0, $base, $centro],
                 [$ivaCta, 0, $iva],
             ];
             $tipo = $ppd ? 'D' : ($nota ? 'E' : 'I');
@@ -127,7 +131,7 @@ class Contabilizador
             $contra = $ppd ? $this->tercero($cfdi, 'proveedores') : $this->catalogo->rol('bancos');
             $ivaCta = $this->catalogo->rol($ppd ? 'iva_acreditable_por_pagar' : 'iva_acreditable_pagado');
             $lineas = [
-                [$cuenta, $base + $otros, 0],
+                [$cuenta, $base + $otros, 0, $centro],
                 [$ivaCta, $iva, 0],
                 [$this->catalogo->rol('isr_retenido_por_pagar'), 0, $isrRet],
                 [$this->catalogo->rol('iva_retenido_por_pagar'), 0, $ivaRet],
@@ -139,7 +143,7 @@ class Contabilizador
 
         // La nota de crédito es el mismo asiento al revés
         if ($nota) {
-            $lineas = array_map(fn ($l) => [$l[0], $l[2], $l[1]], $lineas);
+            $lineas = array_map(fn ($l) => [$l[0], $l[2], $l[1], $l[3] ?? null], $lineas);
         }
 
         return [$tipo, $concepto, $lineas];
@@ -171,7 +175,7 @@ class Contabilizador
         ]];
     }
 
-    private function regla(CfdiContable $cfdi): ?CuentaContable
+    private function regla(CfdiContable $cfdi): ?ReglaContable
     {
         $reglas = ReglaContable::where('contribuyente_id', $cfdi->contribuyente_id)->where('direccion', $cfdi->direccion)
             ->where(fn ($q) => $q->whereNull('rfc_tercero')->orWhere('rfc_tercero', $cfdi->rfcTercero()))
@@ -180,7 +184,7 @@ class Contabilizador
             ->filter(fn ($r) => $r->rfc_tercero || $r->uso_cfdi);
 
         // La más específica gana: RFC y uso, luego RFC, luego uso
-        return $reglas->sortByDesc(fn ($r) => ($r->rfc_tercero ? 2 : 0) + ($r->uso_cfdi ? 1 : 0))->first()?->cuenta;
+        return $reglas->sortByDesc(fn ($r) => ($r->rfc_tercero ? 2 : 0) + ($r->uso_cfdi ? 1 : 0))->first();
     }
 
     private function cuentaPorOmision(CfdiContable $cfdi): CuentaContable|string
@@ -251,9 +255,10 @@ class Contabilizador
                 'tipo' => $tipo, 'numero' => $numero, 'fecha' => $fecha, 'ejercicio' => $ejercicio, 'periodo' => $periodo,
                 'concepto' => mb_substr($concepto, 0, 300), 'origen' => 'cfdi',
             ]);
-            foreach ($lineas as $i => [$cuenta, $cargo, $abono]) {
+            foreach ($lineas as $i => $l) {
+                [$cuenta, $cargo, $abono] = $l;
                 $poliza->movimientos()->create([
-                    'cuenta_contable_id' => $cuenta->id, 'orden' => $i + 1, 'concepto' => mb_substr($concepto, 0, 300),
+                    'cuenta_contable_id' => $cuenta->id, 'centro_costo_id' => $l[3] ?? null, 'orden' => $i + 1, 'concepto' => mb_substr($concepto, 0, 300),
                     'cargo' => round($cargo, 2), 'abono' => round($abono, 2), 'uuid' => $cfdi->uuid, 'rfc' => $cfdi->rfcTercero(),
                 ]);
             }

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PolizaMovimiento extends Model
 {
-    protected $fillable = ['poliza_id', 'cuenta_contable_id', 'orden', 'concepto', 'cargo', 'abono', 'uuid', 'rfc', 'movimiento_bancario_id'];
+    protected $fillable = ['poliza_id', 'cuenta_contable_id', 'centro_costo_id', 'orden', 'concepto', 'cargo', 'abono', 'uuid', 'rfc', 'movimiento_bancario_id'];
 
     protected $casts = ['cargo' => 'decimal:2', 'abono' => 'decimal:2'];
 
@@ -19,6 +19,11 @@ class PolizaMovimiento extends Model
     public function bancario(): BelongsTo
     {
         return $this->belongsTo(MovimientoBancario::class, 'movimiento_bancario_id');
+    }
+
+    public function centro(): BelongsTo
+    {
+        return $this->belongsTo(CentroCosto::class, 'centro_costo_id');
     }
 
     public function cuenta(): BelongsTo

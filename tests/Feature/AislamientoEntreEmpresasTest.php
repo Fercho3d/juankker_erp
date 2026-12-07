@@ -147,6 +147,11 @@ class AislamientoEntreEmpresasTest extends TestCase
             'organization_id' => $org, 'contribuyente_id' => $contribuyente->id, 'tipo' => 'D', 'numero' => 1, 'fecha' => now(),
             'ejercicio' => now()->year, 'periodo' => now()->month, 'concepto' => $this->secreto('poliza'),
         ]);
+        $this->blancos['centro'] = \App\Models\CentroCosto::create(['organization_id' => $org, 'contribuyente_id' => $contribuyente->id, 'codigo' => 'AJENO', 'nombre' => $this->secreto('centro')]);
+        $this->blancos['movimiento'] = $this->blancos['poliza']->movimientos()->create([
+            'cuenta_contable_id' => $contribuyente->cuentas()->where('afectable', true)->where('codigo_agrupador', 'like', '6%')->value('id'),
+            'orden' => 1, 'concepto' => $this->secreto('movimiento'), 'cargo' => 10, 'abono' => 0,
+        ]);
         $this->blancos['bancario'] = \App\Models\MovimientoBancario::create([
             'organization_id' => $org, 'contribuyente_id' => $contribuyente->id,
             'cuenta_contable_id' => $contribuyente->cuentas()->where('codigo', '102-01')->value('id'),

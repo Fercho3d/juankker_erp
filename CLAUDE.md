@@ -368,6 +368,11 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   fuera del `PapelTrabajo`, `Diot` y `Cartera` (scope `sinCancelar`, úsalo en
   toda suma nueva) y `despacho.cfdi.quitar` borra su póliza si sólo es suya
   (origen `cfdi`).
+- Centros de costo (`CentroCosto`, `DespachoCentrosController`): uno por código
+  y contribuyente; sólo en movimientos de cuentas de resultados
+  (`deResultados`). El `Contabilizador` lo pone en el renglón del ingreso o
+  gasto (elegido o de la regla). Reporte `centros` en Reportes
+  (`Estados::resultadosPorCentro`, columnas `c<id>`, `sin`, `total`).
 - Portal del cliente (`/portal`, fuera del grupo `auth`; `PortalController`,
   middleware `portal`): sólo lectura, sin cuenta del ERP. El despacho da acceso
   por correo en la pestaña `portal` (`portal_accesos`, uno por contribuyente y
@@ -391,7 +396,7 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   plantilla deduce compras en 502, así que por omisión no se asigna).
 - Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`),
   `DespachoSaldosCierreTest.php`, `DespachoSatTest.php`, `DespachoDescargaSatTest.php`
-  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php`, `DespachoOperacionErpTest.php`, `DespachoCarteraTest.php`, `DespachoNominaTest.php`, `DespachoPortalTest.php`, `DespachoActivosTest.php`, `DespachoPtuTest.php` y `DespachoEstatusSatTest.php`.
+  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php`, `DespachoOperacionErpTest.php`, `DespachoCarteraTest.php`, `DespachoNominaTest.php`, `DespachoPortalTest.php`, `DespachoActivosTest.php`, `DespachoPtuTest.php`, `DespachoEstatusSatTest.php` y `DespachoCentrosCostoTest.php`.
 
 ### Equipo y perfiles
 

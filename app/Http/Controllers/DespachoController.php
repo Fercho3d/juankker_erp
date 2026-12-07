@@ -87,8 +87,10 @@ class DespachoController extends Controller
         $datos += match ($pestaña) {
             'cfdi' => $this->datosCfdi($request, $c, $ejercicio, $periodo),
             'polizas' => ['polizas' => $c->polizas()->where('ejercicio', $ejercicio)->where('periodo', $periodo)
-                ->with('movimientos.cuenta')->orderBy('tipo')->orderBy('numero')->paginate(30)->withQueryString()],
-            'catalogo' => ['cuentas' => $c->cuentas()->withCount('movimientos')->orderBy('codigo')->get()],
+                ->with('movimientos.cuenta', 'movimientos.centro')->orderBy('tipo')->orderBy('numero')->paginate(30)->withQueryString(),
+                'centros' => DespachoCentrosController::activos($c)],
+            'catalogo' => ['cuentas' => $c->cuentas()->withCount('movimientos')->orderBy('codigo')->get(),
+                'centrosCatalogo' => $c->centros()->withCount('movimientos')->get()],
             'balanza' => ['balanza' => Balanza::del($c, $ejercicio, $periodo), 'cierre' => (new Cierre($c))->poliza($ejercicio)],
             'apertura' => $this->datosApertura($c, $ejercicio),
             'sat' => $this->datosSat($c, $ejercicio, $periodo),
@@ -126,6 +128,7 @@ class DespachoController extends Controller
             'efos' => \App\Support\Contable\Lista69B::buscar(collect($cfdis->items())->map->rfcTercero()->push($c->rfc)),
             'proveedores69b' => \App\Support\Contable\Lista69B::proveedores($c, $ejercicio),
             'lista69b' => \App\Support\Contable\Lista69B::estado(),
+            'centros' => DespachoCentrosController::activos($c),
             'afectables' => $c->cuentas()->where('afectable', true)->whereNull('rfc_tercero')->orderBy('codigo')->get(['id', 'codigo', 'nombre']),
             'nominaSinPoliza' => $c->cfdis()->where('tipo_comprobante', 'N')->where('direccion', 'emitida')->where('estado', 'ignorado')->sinCancelar()->count(),
             'canceladosContabilizados' => \App\Support\Contable\EstatusCfdi::canceladosContabilizados($c)->count(),
@@ -133,7 +136,7 @@ class DespachoController extends Controller
         ];
     }
 
-    public const REPORTES = ['resultados', 'balance', 'auxiliar', 'diario', 'mayor', 'cartera'];
+    public const REPORTES = ['resultados', 'centros', 'balance', 'auxiliar', 'diario', 'mayor', 'cartera'];
 
     /** Estado de resultados, balance general, auxiliar de una cuenta, libro diario o mayor (también para su Excel). */
     public static function datosReportes(Request $request, Contribuyente $c, int $ejercicio, int $periodo): array
@@ -146,6 +149,11 @@ class DespachoController extends Controller
             $acumulado = ! $request->has('acumulado') || $request->boolean('acumulado');
 
             return $datos + ['acumulado' => $acumulado, 'resultados' => $estados->resultados($ejercicio, $acumulado ? 1 : min($periodo, 12), $periodo)];
+        }
+        if ($reporte === 'centros') {
+            $acumulado = ! $request->has('acumulado') || $request->boolean('acumulado');
+
+            return $datos + ['acumulado' => $acumulado, 'porCentro' => $estados->resultadosPorCentro($ejercicio, $acumulado ? 1 : min($periodo, 12), $periodo)];
         }
         if ($reporte === 'balance') {
             return $datos + ['balance' => $estados->balance($ejercicio, $periodo)];
@@ -279,19 +287,21 @@ class DespachoController extends Controller
         $datos = $request->validate([
             'cuenta_id' => ['required', 'integer', Rule::exists('cuentas_contables', 'id')->where('contribuyente_id', $c->id)->where('afectable', true)],
             'recordar' => 'nullable|in:tercero,uso',
+            'centro_costo_id' => ['nullable', 'integer', Rule::exists('centros_costo', 'id')->where('contribuyente_id', $c->id)->where('activo', true)],
         ]);
         $cuenta = $c->cuentas()->findOrFail($datos['cuenta_id']);
+        $centro = ($datos['centro_costo_id'] ?? null) ? $c->centros()->find($datos['centro_costo_id']) : null;
 
         if ($recordar = $datos['recordar'] ?? null) {
             $c->reglas()->updateOrCreate([
                 'organization_id' => $c->organization_id, 'direccion' => $modelo->direccion,
                 'rfc_tercero' => $recordar === 'tercero' ? $modelo->rfcTercero() : null,
                 'uso_cfdi' => $recordar === 'uso' ? $modelo->uso_cfdi : null,
-            ], ['cuenta_contable_id' => $cuenta->id]);
+            ], ['cuenta_contable_id' => $cuenta->id, 'centro_costo_id' => $centro?->id]);
         }
 
         $contabilizador = new Contabilizador($c);
-        $poliza = $contabilizador->contabilizar($modelo, $cuenta);
+        $poliza = $contabilizador->contabilizar($modelo, $cuenta, $centro);
         $mas = $recordar ? $contabilizador->pendientes()['contabilizados'] : 0;
 
         return back()->with('status', $poliza

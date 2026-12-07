@@ -22,6 +22,8 @@ class Estados
 
     public const BALANCE = ['1' => 'Activo', '2' => 'Pasivo', '3' => 'Capital contable'];
 
+    private ?Collection $cuentas = null;
+
     public function __construct(private Contribuyente $c) {}
 
     public static function grupo(CuentaContable $cuenta): string
@@ -37,12 +39,61 @@ class Estados
      */
     public function resultados(int $ejercicio, int $desde, int $hasta): array
     {
-        $netos = DB::table('poliza_movimientos as m')->join('polizas as p', 'p.id', '=', 'm.poliza_id')
+        $netos = $this->netos($ejercicio, $desde, $hasta)->groupBy('m.cuenta_contable_id')
+            ->selectRaw('m.cuenta_contable_id id, SUM(m.abono - m.cargo) neto')->pluck('neto', 'id');
+
+        return $this->armarResultados($netos);
+    }
+
+    /**
+     * Estado de resultados con una columna por centro de costo (los que tienen
+     * movimientos en el rango, más "sin centro") y el total.
+     *
+     * @return array{columnas: array<string, string>, secciones: array, bruta: array, operacion: array, neta: array}
+     */
+    public function resultadosPorCentro(int $ejercicio, int $desde, int $hasta): array
+    {
+        $filas = $this->netos($ejercicio, $desde, $hasta)->groupBy('m.cuenta_contable_id', 'm.centro_costo_id')
+            ->selectRaw('m.cuenta_contable_id id, m.centro_costo_id centro, SUM(m.abono - m.cargo) neto')->get();
+        $centros = $this->c->centros()->whereIn('id', $filas->pluck('centro')->filter()->unique())->get();
+        $columnas = $centros->mapWithKeys(fn ($k) => ['c'.$k->id => $k->etiqueta()])->all();
+        $columnas['sin'] = __('Sin centro');
+        $estados = [];
+        foreach (array_keys($columnas) as $col) {
+            $id = $col === 'sin' ? null : (int) substr($col, 1);
+            $estados[$col] = $this->armarResultados($filas->filter(fn ($f) => ($f->centro === null ? null : (int) $f->centro) === $id)->pluck('neto', 'id'));
+        }
+        $estados['total'] = $this->armarResultados($filas->groupBy('id')->map(fn ($g) => $g->sum('neto')));
+        $columnas['total'] = __('Total');
+
+        // Renglones: todas las cuentas de mayor que aparecen en alguna columna
+        $secciones = [];
+        foreach (self::RESULTADOS as $g => [$nombre]) {
+            $cuentas = collect($estados)->flatMap(fn ($e) => $e['secciones'][$g]['cuentas']->pluck('cuenta'))->unique('id')->sortBy('codigo')->values()
+                ->map(fn ($cuenta) => ['cuenta' => $cuenta, 'importes' => collect($estados)->map(fn ($e) => (float) ($e['secciones'][$g]['cuentas']
+                    ->firstWhere(fn ($r) => $r['cuenta']->id === $cuenta->id)['importe'] ?? 0))->all()]);
+            $secciones[$g] = ['nombre' => $nombre, 'cuentas' => $cuentas, 'totales' => collect($estados)->map(fn ($e) => $e['secciones'][$g]['total'])->all()];
+        }
+        $columna = fn ($k) => collect($estados)->map(fn ($e) => $e[$k])->all();
+        // Sólo "sin centro" y sin movimiento: la columna sobra
+        if (count($columnas) > 2 && collect($estados['sin']['secciones'])->every(fn ($s) => $s['cuentas']->isEmpty())) {
+            unset($columnas['sin']);
+        }
+
+        return ['columnas' => $columnas, 'secciones' => $secciones, 'bruta' => $columna('bruta'), 'operacion' => $columna('operacion'), 'neta' => $columna('neta')];
+    }
+
+    /** Movimientos de las pólizas del rango que cuentan en resultados (sin el cierre; la apertura sólo desde enero). */
+    private function netos(int $ejercicio, int $desde, int $hasta)
+    {
+        return DB::table('poliza_movimientos as m')->join('polizas as p', 'p.id', '=', 'm.poliza_id')
             ->where('p.contribuyente_id', $this->c->id)->where('p.ejercicio', $ejercicio)
             ->whereBetween('p.periodo', [$desde, min($hasta, 12)])->where('p.origen', '!=', 'cierre')
-            ->when($desde > 1, fn ($q) => $q->where('p.origen', '!=', 'apertura'))
-            ->groupBy('m.cuenta_contable_id')->selectRaw('m.cuenta_contable_id id, SUM(m.abono - m.cargo) neto')->pluck('neto', 'id');
+            ->when($desde > 1, fn ($q) => $q->where('p.origen', '!=', 'apertura'));
+    }
 
+    private function armarResultados(Collection $netos): array
+    {
         $mayores = $this->acumularEnMayores($netos);
         $secciones = [];
         foreach (self::RESULTADOS as $g => [$nombre, $signo]) {
@@ -174,7 +225,7 @@ class Estados
     /** Neto por cuenta sumado hacia arriba; regresa sólo las de mayor con importe. */
     private function acumularEnMayores(Collection $netos): Collection
     {
-        $cuentas = $this->c->cuentas()->get()->keyBy('id');
+        $cuentas = $this->cuentas ??= $this->c->cuentas()->get()->keyBy('id');
         $suma = [];
         foreach ($netos as $id => $neto) {
             for ($c = $cuentas[$id] ?? null; $c; $c = $c->padre_id ? ($cuentas[$c->padre_id] ?? null) : null) {

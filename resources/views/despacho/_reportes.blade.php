@@ -1,13 +1,13 @@
 {{-- Estado de resultados, balance general, auxiliar de cuentas, libro diario y mayor, al mes elegido arriba. Se imprimen con el botón (el menú y los controles se ocultan). --}}
 @php
-    $sub = ['resultados' => __('Estado de resultados'), 'balance' => __('Balance general'), 'auxiliar' => __('Auxiliar de cuentas'), 'diario' => __('Libro diario'), 'mayor' => __('Libro mayor'), 'cartera' => __('Cartera')];
+    $sub = ['resultados' => __('Estado de resultados'), 'centros' => __('Por centro de costo'), 'balance' => __('Balance general'), 'auxiliar' => __('Auxiliar de cuentas'), 'diario' => __('Libro diario'), 'mayor' => __('Libro mayor'), 'cartera' => __('Cartera')];
     $rango = isset($desde) && $desde < $periodo ? __(':a a :b', ['a' => __($nombresMes[$desde]), 'b' => $tituloMes]) : $tituloMes;
     $base = ['ver' => 'reportes', 'mes' => $mes];
     $excel = array_merge(request()->only(['reporte', 'acumulado', 'cuenta', 'desde', 'lado']), ['mes' => $mes]);
 @endphp
 <div class="hidden print:block mb-4">
     <p class="text-lg font-bold">{{ $sub[$reporte] }}</p>
-    <p class="text-sm">@if($reporte === 'cartera'){{ $lado === 'proveedores' ? __('Cuentas por pagar') : __('Cuentas por cobrar') }} · @endif{{ in_array($reporte, ['balance', 'cartera'], true) ? __('Al cierre de :mes.', ['mes' => $tituloMes]) : ($reporte === 'resultados' && $acumulado ? __('Acumulado de enero a :mes.', ['mes' => $tituloMes]) : $rango) }}@if($reporte === 'auxiliar' && $cuenta) · {{ $cuenta->codigo }} {{ $cuenta->nombre }}@endif</p>
+    <p class="text-sm">@if($reporte === 'cartera'){{ $lado === 'proveedores' ? __('Cuentas por pagar') : __('Cuentas por cobrar') }} · @endif{{ in_array($reporte, ['balance', 'cartera'], true) ? __('Al cierre de :mes.', ['mes' => $tituloMes]) : (in_array($reporte, ['resultados', 'centros'], true) && $acumulado ? __('Acumulado de enero a :mes.', ['mes' => $tituloMes]) : $rango) }}@if($reporte === 'auxiliar' && $cuenta) · {{ $cuenta->codigo }} {{ $cuenta->nombre }}@endif</p>
 </div>
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4 print:hidden">
     <div class="flex flex-wrap gap-1 bg-gray-100 rounded-xl p-1">
@@ -24,13 +24,55 @@
     @endif
 </div>
 
-@if($reporte === 'resultados')
+@if(in_array($reporte, ['resultados', 'centros'], true))
     <div class="flex flex-wrap items-center gap-3 mb-3 text-sm print:hidden">
         <span class="text-gray-500">{{ $acumulado ? __('Acumulado de enero a :mes.', ['mes' => $tituloMes]) : __('Sólo :mes.', ['mes' => $tituloMes]) }}</span>
-        <a href="{{ route('despacho.show', [$c->id] + $base + ['reporte' => 'resultados', 'acumulado' => $acumulado ? 0 : 1]) }}" class="text-indigo-600 hover:underline">
+        <a href="{{ route('despacho.show', [$c->id] + $base + ['reporte' => $reporte, 'acumulado' => $acumulado ? 0 : 1]) }}" class="text-indigo-600 hover:underline">
             {{ $acumulado ? __('Ver sólo el mes') : __('Ver acumulado del año') }}</a>
     </div>
+@endif
+@if($reporte === 'resultados')
     @include('despacho._tabla_resultados', ['r' => $resultados])
+
+@elseif($reporte === 'centros')
+    @php($cols = $porCentro['columnas'])
+    @if(count($cols) <= 2)
+        <div class="bg-white border border-gray-200 rounded-xl p-6 text-sm text-gray-500 max-w-3xl">
+            {{ __('Ningún movimiento del periodo tiene centro de costo. Dalos de alta en el catálogo (Centros de costo) y márcalos al contabilizar o en la pestaña Pólizas.') }}
+            <a href="{{ route('despacho.show', [$c->id, 'ver' => 'catalogo', 'mes' => $mes]) }}#centros" class="text-indigo-600 hover:underline">{{ __('Ir al catálogo') }}</a>
+        </div>
+    @else
+        <div class="bg-white border border-gray-200 rounded-xl overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+                    <tr><th class="text-left px-4 py-2">{{ __('Cuenta') }}</th>
+                        @foreach($cols as $k => $nombre)<th class="text-right px-3 py-2 normal-case {{ $k === 'total' ? 'text-gray-700' : '' }}">{{ $nombre }}</th>@endforeach</tr>
+                </thead>
+                @foreach($porCentro['secciones'] as $g => $s)
+                    <tbody>
+                        <tr class="bg-gray-50"><td colspan="{{ count($cols) + 1 }}" class="px-4 py-2 font-semibold text-gray-700">{{ __($s['nombre']) }}</td></tr>
+                        @foreach($s['cuentas'] as $fila)
+                            <tr><td class="px-4 py-1.5 pl-8 text-gray-700">{{ $fila['cuenta']->codigo }} {{ $fila['cuenta']->nombre }}</td>
+                                @foreach($cols as $k => $n)<td class="px-3 py-1.5 text-right whitespace-nowrap {{ $k === 'total' ? 'font-semibold' : '' }}">{{ $fila['importes'][$k] ? $dinero($fila['importes'][$k]) : '' }}</td>@endforeach</tr>
+                        @endforeach
+                        <tr class="font-semibold border-t border-gray-100"><td class="px-4 py-1.5">{{ __('Total :s', ['s' => mb_strtolower(__($s['nombre']))]) }}</td>
+                            @foreach($cols as $k => $n)<td class="px-3 py-1.5 text-right whitespace-nowrap">{{ $dinero($s['totales'][$k]) }}</td>@endforeach</tr>
+                        @foreach(['5' => ['bruta', 'Utilidad bruta'], '6' => ['operacion', 'Utilidad de operación']] as $tras => [$clave, $etiqueta])
+                            @if((string) $g === $tras)
+                                <tr class="font-semibold bg-indigo-50/50"><td class="px-4 py-2">{{ __($etiqueta) }}</td>
+                                    @foreach($cols as $k => $n)<td class="px-3 py-2 text-right whitespace-nowrap">{{ $dinero($porCentro[$clave][$k]) }}</td>@endforeach</tr>
+                            @endif
+                        @endforeach
+                    </tbody>
+                @endforeach
+                <tfoot>
+                    <tr class="font-bold border-t-2 border-gray-300"><td class="px-4 py-2.5">{{ __('Utilidad (pérdida) neta') }}</td>
+                        @foreach($cols as $k => $n)<td class="px-3 py-2.5 text-right whitespace-nowrap {{ $porCentro['neta'][$k] < 0 ? 'text-red-700' : 'text-emerald-700' }}">{{ $dinero($porCentro['neta'][$k]) }}</td>@endforeach</tr>
+                </tfoot>
+            </table>
+        </div>
+        <p class="text-xs text-gray-500 mt-2">{{ __('Antes de ISR y PTU. Sin la póliza de cierre del ejercicio. "Sin centro" es lo que no se ha marcado (incluye los gastos generales que no se reparten).') }}</p>
+    @endif
 
 @elseif($reporte === 'balance')
     <p class="text-sm text-gray-500 mb-3 print:hidden">{{ __('Al cierre de :mes.', ['mes' => $tituloMes]) }}</p>

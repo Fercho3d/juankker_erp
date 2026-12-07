@@ -27,7 +27,18 @@
                 @foreach($p->movimientos as $m)
                     <tr>
                         <td class="px-4 py-1.5 whitespace-nowrap text-gray-700 w-40">{{ $m->cuenta->codigo }}</td>
-                        <td class="px-2 py-1.5 text-gray-700">{{ $m->cuenta->nombre }}</td>
+                        <td class="px-2 py-1.5 text-gray-700">{{ $m->cuenta->nombre }}
+                            @if(\App\Http\Controllers\DespachoCentrosController::deResultados($m) && ($centros->isNotEmpty() || $m->centro))
+                                <form method="POST" action="{{ route('despacho.movimientos.centro', [$c->id, $m->id]) }}" class="inline print:hidden">@csrf
+                                    <select name="centro_costo_id" onchange="this.form.submit()" title="{{ __('Centro de costo') }}"
+                                            class="ml-2 text-xs border border-gray-200 rounded-md py-0.5 pl-1.5 pr-6 {{ $m->centro ? 'text-indigo-700 bg-indigo-50' : 'text-gray-500 bg-white' }}">
+                                        <option value="">{{ __('Sin centro de costo') }}</option>
+                                        @if($m->centro && ! $m->centro->activo)<option value="{{ $m->centro->id }}" selected disabled>{{ $m->centro->etiqueta() }}</option>@endif
+                                        @foreach($centros as $centro)<option value="{{ $centro->id }}" @selected($m->centro_costo_id === $centro->id)>{{ $centro->etiqueta() }}</option>@endforeach
+                                    </select>
+                                </form>
+                            @endif
+                        </td>
                         <td class="px-4 py-1.5 text-right whitespace-nowrap w-32">{{ (float) $m->cargo ? $dinero($m->cargo) : '' }}</td>
                         <td class="px-4 py-1.5 text-right whitespace-nowrap w-32">{{ (float) $m->abono ? $dinero($m->abono) : '' }}</td>
                     </tr>

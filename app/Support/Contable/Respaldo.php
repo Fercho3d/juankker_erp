@@ -37,10 +37,10 @@ class Respaldo
         $zip->addFromString('catalogo.csv', $this->csv(['Cuenta', 'Nombre', 'Código agrupador', 'Naturaleza', 'Nivel', 'Afectable', 'RFC del tercero'],
             $this->c->cuentas()->orderBy('codigo')->lazy()->map(fn ($k) => [$k->codigo, $k->nombre, $k->codigo_agrupador, $k->naturaleza, $k->nivel,
                 $k->afectable ? 'Sí' : 'No', $k->rfc_tercero])));
-        $zip->addFromString('polizas.csv', $this->csv(['Periodo', 'Tipo', 'Número', 'Fecha', 'Concepto', 'Origen', 'Cuenta', 'Nombre de la cuenta', 'Cargo', 'Abono', 'UUID', 'RFC'],
-            $this->c->polizas()->where('ejercicio', $ejercicio)->orderBy('periodo')->orderBy('tipo')->orderBy('numero')->with('movimientos.cuenta')->lazy(200)
+        $zip->addFromString('polizas.csv', $this->csv(['Periodo', 'Tipo', 'Número', 'Fecha', 'Concepto', 'Origen', 'Cuenta', 'Nombre de la cuenta', 'Cargo', 'Abono', 'UUID', 'RFC', 'Centro de costo'],
+            $this->c->polizas()->where('ejercicio', $ejercicio)->orderBy('periodo')->orderBy('tipo')->orderBy('numero')->with('movimientos.cuenta', 'movimientos.centro')->lazy(200)
                 ->flatMap(fn ($p) => $p->movimientos->map(fn ($m) => [$p->periodo, $p->tipo, $p->numero, $p->fecha->format('Y-m-d'), $m->concepto ?: $p->concepto,
-                    $p->origen, $m->cuenta->codigo, $m->cuenta->nombre, $m->cargo, $m->abono, $m->uuid, $m->rfc]))));
+                    $p->origen, $m->cuenta->codigo, $m->cuenta->nombre, $m->cargo, $m->abono, $m->uuid, $m->rfc, $m->centro?->codigo]))));
 
         $cfdis = $this->c->cfdis()->whereYear('fecha', $ejercicio)->orderBy('fecha')->orderBy('id')->with('poliza:id,tipo,numero,periodo');
         $zip->addFromString('cfdi.csv', $this->csv(['UUID', 'Fecha', 'Tipo', 'Dirección', 'RFC del tercero', 'Nombre del tercero', 'Moneda', 'Total', 'Estado', 'Motivo', 'Póliza'],

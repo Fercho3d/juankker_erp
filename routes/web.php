@@ -267,6 +267,10 @@ Route::middleware('auth')->group(function () {
             Route::post('{contribuyente}/cfdi/estatus', [$d, 'estatusSat'])->whereNumber('contribuyente')->name('cfdi.estatus');
             Route::post('{contribuyente}/cfdi/{cfdi}/quitar', [$d, 'quitarCancelado'])->whereNumber(['contribuyente', 'cfdi'])->name('cfdi.quitar');
             Route::post('{contribuyente}/cfdi/{cfdi}/reactivar', [$d, 'reactivar'])->whereNumber(['contribuyente', 'cfdi'])->name('cfdi.reactivar');
+            $cc = App\Http\Controllers\DespachoCentrosController::class;
+            Route::post('{contribuyente}/centros', [$cc, 'store'])->whereNumber('contribuyente')->name('centros.store');
+            Route::delete('{contribuyente}/centros/{centro}', [$cc, 'destroy'])->whereNumber(['contribuyente', 'centro'])->name('centros.destroy');
+            Route::post('{contribuyente}/movimientos/{movimiento}/centro', [$cc, 'movimiento'])->whereNumber(['contribuyente', 'movimiento'])->name('movimientos.centro');
             Route::post('{contribuyente}/cuentas', [$r, 'agregarCuenta'])->whereNumber('contribuyente')->name('cuentas.store');
             Route::post('{contribuyente}/catalogo', [$r, 'importarCatalogo'])->whereNumber('contribuyente')->name('catalogo.importar');
             Route::post('{contribuyente}/contpaqi', [$r, 'importarContpaqi'])->whereNumber('contribuyente')->name('contpaqi.importar');

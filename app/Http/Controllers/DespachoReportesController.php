@@ -79,6 +79,21 @@ class DespachoReportesController extends Controller
             return self::csv(($d['lado'] === 'proveedores' ? 'Cuentas_por_pagar_' : 'Cuentas_por_cobrar_').$sufijo,
                 ['RFC', 'Nombre', 'Fecha', 'UUID', 'Moneda', 'Total', 'Pagado', 'Notas de crédito', 'Saldo', 'Saldo MXN', 'Días', 'Tramo'], $filas);
         }
+        if ($d['reporte'] === 'centros') {
+            $pc = $d['porCentro'];
+            $cols = array_keys($pc['columnas']);
+            $filas = [];
+            foreach ($pc['secciones'] as $s) {
+                $filas[] = [__($s['nombre'])];
+                foreach ($s['cuentas'] as $r) {
+                    $filas[] = ['', $r['cuenta']->codigo.' '.$r['cuenta']->nombre, ...array_map(fn ($k) => $r['importes'][$k], $cols)];
+                }
+                $filas[] = [__('Total :s', ['s' => mb_strtolower(__($s['nombre']))]), '', ...array_map(fn ($k) => $s['totales'][$k], $cols)];
+            }
+            $filas[] = [__('Utilidad (pérdida) neta'), '', ...array_map(fn ($k) => $pc['neta'][$k], $cols)];
+
+            return self::csv('Resultados_por_centro_'.$sufijo, ['Concepto', 'Cuenta', ...array_values($pc['columnas'])], $filas);
+        }
         if ($d['reporte'] === 'mayor') {
             $filas = $d['mayor']->flatMap(fn ($cta) => $cta['meses']->map(fn ($r) => [
                 $cta['cuenta']->codigo, $cta['cuenta']->nombre, sprintf('%04d-%02d', $ejercicio, $r['periodo']), $r['inicial'], $r['cargos'], $r['abonos'], $r['final'],
@@ -167,13 +182,13 @@ class DespachoReportesController extends Controller
     {
         [$c, $ejercicio, $periodo] = $this->mes($request, $contribuyente);
         $polizas = $c->polizas()->where('ejercicio', $ejercicio)->where('periodo', $periodo)
-            ->with('movimientos.cuenta')->orderBy('tipo')->orderBy('numero')->get();
+            ->with('movimientos.cuenta', 'movimientos.centro')->orderBy('tipo')->orderBy('numero')->get();
 
         return $this->csv(sprintf('Polizas_%s_%04d_%02d.csv', $c->rfc, $ejercicio, $periodo),
-            ['Tipo', 'Número', 'Fecha', 'Concepto', 'Cuenta', 'Nombre de la cuenta', 'Cargo', 'Abono', 'UUID', 'RFC'],
+            ['Tipo', 'Número', 'Fecha', 'Concepto', 'Cuenta', 'Nombre de la cuenta', 'Cargo', 'Abono', 'UUID', 'RFC', 'Centro de costo'],
             $polizas->flatMap(fn ($p) => $p->movimientos->map(fn ($m) => [
                 $p->nombreTipo(), $p->numero, $p->fecha->format('d/m/Y'), $m->concepto ?: $p->concepto,
-                $m->cuenta->codigo, $m->cuenta->nombre, $m->cargo, $m->abono, $m->uuid, $m->rfc,
+                $m->cuenta->codigo, $m->cuenta->nombre, $m->cargo, $m->abono, $m->uuid, $m->rfc, $m->centro?->codigo,
             ])));
     }
 

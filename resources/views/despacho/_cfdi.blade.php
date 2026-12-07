@@ -182,6 +182,12 @@
                                         <option value="">{{ __('Elige la cuenta…') }}</option>
                                         @foreach($afectables as $cta)<option value="{{ $cta->id }}">{{ $cta->codigo }} {{ $cta->nombre }}</option>@endforeach
                                     </select>
+                                    @if($centros->isNotEmpty())
+                                        <select name="centro_costo_id" class="{{ $input }} !py-1 text-xs max-w-[10rem]" title="{{ __('Centro de costo') }}">
+                                            <option value="">{{ __('Sin centro de costo') }}</option>
+                                            @foreach($centros as $centro)<option value="{{ $centro->id }}">{{ $centro->etiqueta() }}</option>@endforeach
+                                        </select>
+                                    @endif
                                     <select name="recordar" class="{{ $input }} !py-1 text-xs">
                                         <option value="">{{ __('Sólo esta') }}</option>
                                         <option value="tercero">{{ __('Recordar para este RFC') }}</option>

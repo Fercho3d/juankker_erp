@@ -35,6 +35,11 @@ class Contribuyente extends Model
         return $this->hasMany(Poliza::class);
     }
 
+    public function centros(): HasMany
+    {
+        return $this->hasMany(CentroCosto::class)->orderBy('codigo');
+    }
+
     public function reglas(): HasMany
     {
         return $this->hasMany(ReglaContable::class);
