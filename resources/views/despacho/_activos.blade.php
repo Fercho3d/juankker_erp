@@ -3,7 +3,7 @@
     $mesAct = min($periodo, 12);
     $mesTexto = __($nombresMes[$mesAct]).' '.$ejercicio;
     $dinero = fn ($n) => '$'.number_format((float) $n, 2);
-    $tipos = collect(\App\Support\Contable\Depreciacion::TIPOS)->map(fn ($t) => __($t[0]).' ('.$t[1].'%)');
+    $tipos = collect(\App\Support\Contable\Depreciacion::TIPOS)->map(fn ($t, $clave) => __($t[0]).' ('.(\App\Support\Contable\Depreciacion::tasaMaxima($clave, $c, $ejercicio) + 0).'%)');
 @endphp
 
 @if($errors->any())
@@ -13,7 +13,10 @@
 <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
     <div>
         <h2 class="font-semibold text-gray-900">{{ __('Activos fijos al cierre de :mes', ['mes' => $mesTexto]) }}</h2>
-        <p class="text-xs text-gray-500 max-w-3xl">{{ __('Línea recta con las tasas máximas de la Ley del ISR, por meses completos de uso. La deducción fiscal topa los automóviles en $175,000 ($250,000 eléctricos o híbridos) y no está actualizada por INPC: la actualización se hace en la declaración anual. Las personas físicas (612 y 606 sin deducción ciega) la restan en el pago provisional.') }}</p>
+        <p class="text-xs text-gray-500 max-w-3xl">{{ __('Línea recta con las tasas máximas de la Ley del ISR, por meses completos de uso. La deducción fiscal topa los automóviles en $175,000 ($250,000 eléctricos o híbridos) y no está actualizada por INPC: la actualización se hace en la declaración anual. Las personas físicas (612 y 606 sin deducción ciega) y el RESICO de personas morales la restan en el pago provisional.') }}</p>
+        @if($c->regimen_fiscal === '626' && strlen($c->rfc) === 12)
+            <p class="text-xs text-indigo-700 mt-1 max-w-3xl">{{ __('RESICO de personas morales: tasas del art. 209 mientras las inversiones del año no pasen de $3,000,000 (desde 2027 son el doble).') }}</p>
+        @endif
     </div>
     <form method="POST" action="{{ route('despacho.activos.polizas', $c->id) }}" class="print:hidden">@csrf
         <input type="hidden" name="mes" value="{{ sprintf('%04d-%02d', $ejercicio, $mesAct) }}">

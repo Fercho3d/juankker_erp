@@ -34,12 +34,18 @@
                 $renglones = match ($i['tipo']) {
                     '601' => [[__('Ingresos nominales de enero a la fecha'), $i['ingresos']]] + ($i['a_cargo'] === null ? [] : [
                         1 => [__('× Coeficiente de utilidad (:c)', ['c' => $i['coeficiente']]), $i['utilidad']],
+                        [__('− PTU pagada (octavos de mayo a diciembre)'), $i['ptu']],
                         [__('− Pérdidas fiscales por amortizar'), $i['perdidas']], [__('= Base'), $i['base']], [__('ISR causado (30%)'), $i['causado']],
                         [__('− Pagos provisionales anteriores'), $i['pagos_anteriores']], [__('− ISR retenido'), $i['retenido']]]),
                     '612' => [[__('Ingresos cobrados de enero a la fecha'), $i['ingresos']], [__('− Deducciones pagadas de enero a la fecha'), $i['deducciones']],
                         [__('− Deducción de inversiones de enero a la fecha'), $i['inversiones']],
+                        [__('− PTU pagada en el ejercicio'), $i['ptu']],
                         [__('− Pérdidas fiscales por amortizar'), $i['perdidas']], [__('= Base gravable'), $i['base']],
                         [__('ISR según tarifa acumulada a :n meses', ['n' => $hoja['mes']]), $i['causado']],
+                        [__('− Pagos provisionales anteriores'), $i['pagos_anteriores']], [__('− ISR retenido de enero a la fecha'), $i['retenido']]],
+                    '626M' => [[__('Ingresos cobrados de enero a la fecha'), $i['ingresos']], [__('− Deducciones pagadas de enero a la fecha'), $i['deducciones']],
+                        [__('− Deducción de inversiones de enero a la fecha'), $i['inversiones']], [__('− PTU pagada en el ejercicio'), $i['ptu']],
+                        [__('− Pérdidas fiscales por amortizar'), $i['perdidas']], [__('= Utilidad fiscal'), $i['base']], [__('ISR causado (30%)'), $i['causado']],
                         [__('− Pagos provisionales anteriores'), $i['pagos_anteriores']], [__('− ISR retenido de enero a la fecha'), $i['retenido']]],
                     '626' => [[__('Ingresos cobrados del mes'), $i['ingresos']], [__('Tasa'), $i['tasa'] === null ? null : $i['tasa'].'%'],
                         [__('ISR del mes'), $i['causado']], [__('− ISR retenido por personas morales'), $i['retenido']]],
@@ -114,6 +120,16 @@
             <label class="block text-xs text-gray-600">{{ __('Saldo a favor de IVA al 1 de enero') }}
                 <input type="number" name="saldo_iva" step="1" min="0" value="{{ $parametros['saldo_iva'] ?: '' }}" class="{{ $input }} block w-full mt-0.5" placeholder="0">
             </label>
+            <div class="grid grid-cols-3 gap-2">
+                <label class="col-span-2 block text-xs text-gray-600">{{ __('PTU pagada sin recibo de nómina') }}
+                    <input type="number" name="ptu_otra" step="1" min="0" value="{{ $parametros['ptu_otra'] ?: '' }}" class="{{ $input }} block w-full mt-0.5" placeholder="0">
+                </label>
+                <label class="block text-xs text-gray-600">{{ __('Mes') }}
+                    <select name="ptu_otra_mes" class="{{ $input }} block w-full mt-0.5">
+                        @for($m = 1; $m <= 12; $m++)<option value="{{ $m }}" @selected($parametros['ptu_otra_mes'] === $m)>{{ __($nombresMes[$m]) }}</option>@endfor
+                    </select>
+                </label>
+            </div>
             <label class="block text-xs text-gray-600">{{ __('Proporción de IVA fija (art. 5-B, opcional)') }}
                 <input type="number" name="factor_iva" step="0.0001" min="0" max="1" value="{{ $parametros['factor_iva'] }}" class="{{ $input }} block w-full mt-0.5" placeholder="{{ __('Se calcula cada mes') }}">
             </label>

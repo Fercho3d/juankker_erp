@@ -21,6 +21,11 @@ use App\Services\DeclaracionSat;
  *    pagadas − pérdidas, acumulados, con la tarifa del art. 96 por los meses
  *    (art. 106).
  *  - 626 RESICO personas físicas: ingresos cobrados del mes × tasa (art. 113-E).
+ *  - 626 RESICO personas morales: ingresos cobrados − deducciones pagadas −
+ *    PTU pagada − pérdidas, acumulados, × 30% − pagos anteriores (art. 211).
+ * PTU pagada (recibos con percepción 003 más la capturada aparte): no es
+ * deducción; se resta de la base en 612 y RESICO PM desde que se paga y en 601
+ * por octavos de mayo a diciembre (art. 14 fr. II).
  *  - 606 arrendamiento: ingresos del mes − 35% (deducción ciega) o los gastos,
  *    con la tarifa mensual (art. 116).
  * IVA: cobrado − retenido por clientes − acreditable − saldo a favor anterior.
@@ -39,8 +44,22 @@ class PapelTrabajo
         '626' => 'Régimen Simplificado de Confianza', '606' => 'Arrendamiento',
     ];
 
-    /** Art. 113-E LISR: ingresos del mes hasta → tasa %. */
+    /** Art. 113-E LISR: ingresos del mes hasta → tasa %. Desde 2027 el último tramo llega a 5 millones (DOF 13/11/2026). */
     public const TASAS_RESICO = [[25000.00, 1.00], [50000.00, 1.10], [83333.33, 1.50], [208333.33, 2.00], [3500000.00, 2.50]];
+
+    /** Tope de ingresos de RESICO por ejercicio: [personas físicas, personas morales] (arts. 113-E y 206). */
+    public static function topesResico(int $ejercicio): array
+    {
+        return $ejercicio >= 2027 ? [5000000.00, 50000000.00] : [3500000.00, 35000000.00];
+    }
+
+    public static function tasasResico(int $ejercicio): array
+    {
+        $tasas = self::TASAS_RESICO;
+        $tasas[4][0] = self::topesResico($ejercicio)[0];
+
+        return $tasas;
+    }
 
     public const TASA_MORALES = 30;
 
@@ -48,7 +67,7 @@ class PapelTrabajo
 
     private const CAMPOS = ['ingresos_cobrados', 'ingresos_devengados', 'actos16', 'actos8', 'actos0', 'actos_exentos', 'actos_no_objeto',
         'iva_cobrado', 'iva_retenido_clientes', 'isr_retenido_clientes', 'gastos_pagados', 'inversiones', 'no_deducibles',
-        'iva_acreditable', 'iva_inversiones', 'iva_retenido_terceros', 'isr_retenido_terceros', 'isr_retenido_salarios'];
+        'iva_acreditable', 'iva_inversiones', 'iva_retenido_terceros', 'isr_retenido_terceros', 'isr_retenido_salarios', 'ptu_pagada', 'nomina_no_deducible'];
 
     /** @var array<int, string> */
     public array $avisos = [];
@@ -63,29 +82,44 @@ class PapelTrabajo
 
         return match (true) {
             $r === '601' && $moral => '601',
-            in_array($r, ['612', '626', '606'], true) && ! $moral => $r,
+            $r === '626' => '626',
+            in_array($r, ['612', '606'], true) && ! $moral => $r,
             default => null,
         };
     }
 
-    /** @return array{coeficiente: ?float, perdidas: float, saldo_iva: float, deduccion_ciega: bool, factor_iva: ?float} */
+    public function moral(): bool
+    {
+        return strlen($this->c->rfc) === 12;
+    }
+
+    /** @return array{coeficiente: ?float, perdidas: float, saldo_iva: float, deduccion_ciega: bool, factor_iva: ?float, ptu_otra: float, ptu_otra_mes: int, renta_gravable: ?float, ptu_excluidos: array} */
     public function parametros(int $ejercicio): array
     {
         $p = $this->c->parametros_fiscales[(string) $ejercicio] ?? [];
 
         return ['coeficiente' => isset($p['coeficiente']) ? (float) $p['coeficiente'] : null, 'perdidas' => (float) ($p['perdidas'] ?? 0),
             'saldo_iva' => (float) ($p['saldo_iva'] ?? 0), 'deduccion_ciega' => (bool) ($p['deduccion_ciega'] ?? true),
-            'factor_iva' => isset($p['factor_iva']) ? (float) $p['factor_iva'] : null];
+            'factor_iva' => isset($p['factor_iva']) ? (float) $p['factor_iva'] : null,
+            'ptu_otra' => (float) ($p['ptu_otra'] ?? 0), 'ptu_otra_mes' => (int) ($p['ptu_otra_mes'] ?? 5),
+            'renta_gravable' => isset($p['renta_gravable']) ? (float) $p['renta_gravable'] : null, 'ptu_excluidos' => (array) ($p['ptu_excluidos'] ?? [])];
     }
 
     public function guardarParametros(int $ejercicio, array $datos): void
     {
-        $todos = $this->c->parametros_fiscales ?? [];
-        $todos[(string) $ejercicio] = array_filter([
+        $this->guardar($ejercicio, [
             'coeficiente' => $datos['coeficiente'] ?? null, 'perdidas' => $datos['perdidas'] ?? null,
             'saldo_iva' => $datos['saldo_iva'] ?? null, 'deduccion_ciega' => (bool) ($datos['deduccion_ciega'] ?? false),
-            'factor_iva' => $datos['factor_iva'] ?? null,
-        ], fn ($v) => $v !== null && $v !== '');
+            'factor_iva' => $datos['factor_iva'] ?? null, 'ptu_otra' => $datos['ptu_otra'] ?? null,
+            'ptu_otra_mes' => ($datos['ptu_otra'] ?? null) ? ($datos['ptu_otra_mes'] ?? null) : null,
+        ]);
+    }
+
+    /** Cambia sólo los datos dados del ejercicio; vacío quita el dato. */
+    public function guardar(int $ejercicio, array $cambios): void
+    {
+        $todos = $this->c->parametros_fiscales ?? [];
+        $todos[(string) $ejercicio] = array_filter(array_merge($todos[(string) $ejercicio] ?? [], $cambios), fn ($v) => $v !== null && $v !== '' && $v !== []);
         $this->c->update(['parametros_fiscales' => $todos]);
     }
 
@@ -172,12 +206,17 @@ class PapelTrabajo
      */
     private function nomina(array &$t, \App\Models\CfdiContable $cfdi): void
     {
-        $n = $cfdi->impuestos['nomina'] ?? null;
-        if (! $n || $cfdi->direccion !== 'emitida') {
+        $n = $cfdi->direccion === 'emitida' ? PolizaNomina::resumen($cfdi) : null;
+        if (! $n) {
             return;
         }
-        $t['gastos_pagados'] += $n['gravado'] + $n['exento'] * PolizaNomina::EXENTO_DEDUCIBLE;
-        $t['no_deducibles'] += $n['exento'] * (1 - PolizaNomina::EXENTO_DEDUCIBLE);
+        // La PTU no es deducción (art. 28 fr. XXVI): se resta aparte, ya pagada
+        $ptu = ($n['ptu_gravado'] ?? 0) + ($n['ptu_exento'] ?? 0);
+        $exento = $n['exento'] - ($n['ptu_exento'] ?? 0);
+        $t['gastos_pagados'] += $n['gravado'] - ($n['ptu_gravado'] ?? 0) + $exento * PolizaNomina::EXENTO_DEDUCIBLE;
+        $t['no_deducibles'] += $exento * (1 - PolizaNomina::EXENTO_DEDUCIBLE) + $ptu;
+        $t['nomina_no_deducible'] += $exento * (1 - PolizaNomina::EXENTO_DEDUCIBLE);
+        $t['ptu_pagada'] += $ptu;
         $t['isr_retenido_salarios'] += $n['isr'];
     }
 
@@ -223,7 +262,8 @@ class PapelTrabajo
         $p = $this->parametros($ejercicio);
         $totales = $this->totales($ejercicio);
         $depreciacion = (new Depreciacion($this->c))->fiscalPorMes($ejercicio);
-        $acum = array_fill_keys(['ingresos_cobrados', 'ingresos_devengados', 'gastos_pagados', 'deduccion_inversiones', 'isr_retenido_clientes', 'pagos'], 0.0);
+        $totales[min(max($p['ptu_otra_mes'], 1), 12)]['ptu_pagada'] += $p['ptu_otra'];
+        $acum = array_fill_keys(['ingresos_cobrados', 'ingresos_devengados', 'gastos_pagados', 'deduccion_inversiones', 'ptu_pagada', 'nomina_no_deducible', 'isr_retenido_clientes', 'pagos'], 0.0);
         $saldoIva = $p['saldo_iva'];
         $hojas = [];
 
@@ -234,7 +274,7 @@ class PapelTrabajo
             // lo que no se acredita de los gastos (no de las inversiones) se deduce para ISR
             $t['gastos_pagados'] += $t['iva_acreditable'] > 0 ? round($sinAcreditar * (1 - $t['iva_inversiones'] / $t['iva_acreditable'])) : 0;
             $t['deduccion_inversiones'] = $depreciacion[$mes];
-            foreach (['ingresos_cobrados', 'ingresos_devengados', 'gastos_pagados', 'deduccion_inversiones', 'isr_retenido_clientes'] as $k) {
+            foreach (['ingresos_cobrados', 'ingresos_devengados', 'gastos_pagados', 'deduccion_inversiones', 'ptu_pagada', 'nomina_no_deducible', 'isr_retenido_clientes'] as $k) {
                 $acum[$k] += $t[$k];
             }
             $isr = $this->isr($regimen, $p, $t, $acum, $ejercicio, $mes);
@@ -290,27 +330,43 @@ class PapelTrabajo
                 return ['tipo' => '601', 'ingresos' => round($acum['ingresos_devengados']), 'a_cargo' => null];
             }
             $utilidad = round(round($acum['ingresos_devengados']) * $p['coeficiente']);
-            $base = max(0, $utilidad - round($p['perdidas']));
+            $ptu = $mes >= 5 ? round($acum['ptu_pagada'] * ($mes - 4) / 8) : 0;
+            $base = max(0, $utilidad - $ptu - round($p['perdidas']));
             $causado = round($base * self::TASA_MORALES / 100);
 
             return ['tipo' => '601', 'ingresos' => round($acum['ingresos_devengados']), 'coeficiente' => $p['coeficiente'], 'utilidad' => $utilidad,
-                'perdidas' => round($p['perdidas']), 'base' => $base, 'causado' => $causado, 'pagos_anteriores' => round($acum['pagos']),
+                'ptu' => $ptu, 'perdidas' => round($p['perdidas']), 'base' => $base, 'causado' => $causado, 'pagos_anteriores' => round($acum['pagos']),
                 'retenido' => round($acum['isr_retenido_clientes']), 'a_cargo' => max(0, $causado - round($acum['pagos']) - round($acum['isr_retenido_clientes']))];
         }
         if ($regimen === '612') {
             $ingresos = round($acum['ingresos_cobrados']);
             $deducciones = round($acum['gastos_pagados']);
             $inversiones = round($acum['deduccion_inversiones']);
-            $base = max(0, $ingresos - $deducciones - $inversiones - round($p['perdidas']));
+            $ptu = round($acum['ptu_pagada']);
+            $base = max(0, $ingresos - $deducciones - $inversiones - $ptu - round($p['perdidas']));
             $causado = round(DeclaracionSat::isrTarifa($base, $ejercicio, $mes));
 
-            return ['tipo' => '612', 'ingresos' => $ingresos, 'deducciones' => $deducciones, 'inversiones' => $inversiones, 'perdidas' => round($p['perdidas']), 'base' => $base, 'causado' => $causado,
+            return ['tipo' => '612', 'ingresos' => $ingresos, 'deducciones' => $deducciones, 'inversiones' => $inversiones, 'ptu' => $ptu,
+                'renta_gravable' => $ingresos - $deducciones - $inversiones, 'perdidas' => round($p['perdidas']), 'base' => $base, 'causado' => $causado,
                 'pagos_anteriores' => round($acum['pagos']), 'retenido' => round($acum['isr_retenido_clientes']),
                 'a_cargo' => max(0, $causado - round($acum['pagos']) - round($acum['isr_retenido_clientes']))];
         }
+        if ($regimen === '626' && $this->moral()) {
+            $ingresos = round($acum['ingresos_cobrados']);
+            $deducciones = round($acum['gastos_pagados']);
+            $inversiones = round($acum['deduccion_inversiones']);
+            $ptu = round($acum['ptu_pagada']);
+            $base = max(0, $ingresos - $deducciones - $inversiones - $ptu - round($p['perdidas']));
+            $causado = round($base * self::TASA_MORALES / 100);
+
+            return ['tipo' => '626M', 'ingresos' => $ingresos, 'deducciones' => $deducciones, 'inversiones' => $inversiones, 'ptu' => $ptu,
+                'renta_gravable' => $ingresos - $deducciones - $inversiones - round($acum['nomina_no_deducible']),
+                'perdidas' => round($p['perdidas']), 'base' => $base, 'causado' => $causado, 'pagos_anteriores' => round($acum['pagos']),
+                'retenido' => round($acum['isr_retenido_clientes']), 'a_cargo' => max(0, $causado - round($acum['pagos']) - round($acum['isr_retenido_clientes']))];
+        }
         if ($regimen === '626') {
             $ingresos = round($t['ingresos_cobrados']);
-            $tasa = $ingresos > 0 ? (collect(self::TASAS_RESICO)->first(fn ($r) => $ingresos <= $r[0])[1] ?? null) : 0.0;
+            $tasa = $ingresos > 0 ? (collect(self::tasasResico($ejercicio))->first(fn ($r) => $ingresos <= $r[0])[1] ?? null) : 0.0;
             $causado = $tasa === null ? null : round($ingresos * $tasa / 100);
 
             return ['tipo' => '626', 'ingresos' => $ingresos, 'tasa' => $tasa, 'causado' => $causado, 'retenido' => round($t['isr_retenido_clientes']),
@@ -347,13 +403,16 @@ class PapelTrabajo
             $this->avisos[] = __('Las cuotas patronales del mes no tienen fecha de pago: se deducen hasta que se pagan.');
         }
         if ($regimen === null) {
-            $this->avisos[] = __('El ISR se calcula para los regímenes 601 (persona moral), 612, 626 y 606 (personas físicas). Revisa el régimen de este contribuyente; el IVA sí se calcula.');
+            $this->avisos[] = __('El ISR se calcula para los regímenes 601 y 626 (personas morales) y 612, 626 y 606 (personas físicas). Revisa el régimen de este contribuyente; el IVA sí se calcula.');
         }
         if ($regimen === '601' && $p['coeficiente'] === null) {
             $this->avisos[] = __('Captura el coeficiente de utilidad de la última declaración anual para calcular el ISR.');
         }
-        if ($regimen === '626' && $hoja['isr']['a_cargo'] === null) {
-            $this->avisos[] = __('Los ingresos del mes pasan de 3.5 millones: ya no tributa en RESICO.');
+        if ($regimen === '626' && $hoja['isr']['tipo'] === '626' && $hoja['isr']['a_cargo'] === null) {
+            $this->avisos[] = __('Los ingresos del mes pasan de :m: ya no tributa en RESICO.', ['m' => '$'.number_format(self::topesResico($ejercicio)[0])]);
+        }
+        if ($hoja['isr']['tipo'] === '626M' && $hoja['isr']['ingresos'] > self::topesResico($ejercicio)[1]) {
+            $this->avisos[] = __('Los ingresos del año pasan de :m: desde el próximo ejercicio tributa en el régimen general (art. 206).', ['m' => '$'.number_format(self::topesResico($ejercicio)[1])]);
         }
         if (($sinActivo = (new Depreciacion($this->c))->facturasSinActivo($ejercicio)->count()) > 0) {
             $this->avisos[] = trans_choice('{1} Hay 1 factura de inversión (uso I01 a I08) sin dar de alta como activo fijo: dala de alta en la pestaña Activos fijos para deducir su depreciación.|[2,*] Hay :n facturas de inversión (uso I01 a I08) sin dar de alta como activo fijo: dalas de alta en la pestaña Activos fijos para deducir su depreciación.', $sinActivo, ['n' => $sinActivo]);

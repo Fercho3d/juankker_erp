@@ -24,7 +24,7 @@ use Illuminate\Validation\Rule;
  */
 class DespachoController extends Controller
 {
-    public const PESTAÑAS = ['cfdi', 'polizas', 'catalogo', 'balanza', 'reportes', 'bancos', 'impuestos', 'activos', 'apertura', 'sat', 'bitacora', 'portal'];
+    public const PESTAÑAS = ['cfdi', 'polizas', 'catalogo', 'balanza', 'reportes', 'bancos', 'impuestos', 'activos', 'ptu', 'apertura', 'sat', 'bitacora', 'portal'];
 
     public static function contribuyente(int $id): Contribuyente
     {
@@ -94,6 +94,7 @@ class DespachoController extends Controller
             'bancos' => DespachoBancosController::datos($request, $c, $ejercicio, $periodo),
             'impuestos' => DespachoImpuestosController::datos($c, $ejercicio, $periodo),
             'activos' => DespachoActivosController::datos($c, $ejercicio, $periodo),
+            'ptu' => ['ptu' => (new \App\Support\Contable\Ptu($c))->calcular($ejercicio)],
             'portal' => ['accesosPortal' => \App\Models\PortalAcceso::where('contribuyente_id', $c->id)->orderBy('nombre')->get()],
             'bitacora' => ['bitacora' => \App\Models\BitacoraContable::where('contribuyente_id', $c->id)
                 ->whereBetween('created_at', [now()->setDate($ejercicio, min($periodo, 12), 1)->startOfDay(), now()->setDate($ejercicio, min($periodo, 12), 1)->endOfMonth()])

@@ -45,7 +45,7 @@ class DespachoNominaTest extends TestCase
     public static function recibo(array $percepciones, array $deducciones, array $otros = [], array $o = []): string
     {
         $o += ['emisor' => self::RFC, 'receptor' => 'PEPJ800101AB1', 'nombre' => 'JUAN PEREZ', 'pago' => '2026-11-15', 'del' => '2026-11-01',
-            'al' => '2026-11-15', 'regimen' => '02', 'tipo' => 'O'];
+            'al' => '2026-11-15', 'regimen' => '02', 'tipo' => 'O', 'dias' => 15, 'contrato' => '01'];
         $tp = array_sum(array_map(fn ($p) => $p[0] + $p[1], $percepciones));
         $td = array_sum($deducciones);
         $to = array_sum($otros);
@@ -58,8 +58,8 @@ class DespachoNominaTest extends TestCase
             .' SubTotal="'.($tp + $to).'" Descuento="'.$td.'" Total="'.($tp + $to - $td).'" Moneda="MXN" TipoDeComprobante="N" MetodoPago="PUE">'
             .'<cfdi:Emisor Rfc="'.$o['emisor'].'" Nombre="PATRON" RegimenFiscal="612"/><cfdi:Receptor Rfc="'.$o['receptor'].'" Nombre="'.$o['nombre'].'" UsoCFDI="CN01"/>'
             .'<cfdi:Conceptos><cfdi:Concepto Importe="'.($tp + $to).'" Descuento="'.$td.'"/></cfdi:Conceptos><cfdi:Complemento>'
-            .'<nomina12:Nomina Version="1.2" TipoNomina="'.$o['tipo'].'" FechaPago="'.$o['pago'].'" FechaInicialPago="'.$o['del'].'" FechaFinalPago="'.$o['al'].'" NumDiasPagados="15"'
-            .' TotalPercepciones="'.$tp.'" TotalDeducciones="'.$td.'" TotalOtrosPagos="'.$to.'"><nomina12:Receptor Curp="XEXX010101HNEXXXA4" TipoContrato="01" TipoRegimen="'.$o['regimen'].'" NumEmpleado="1" PeriodicidadPago="04" ClaveEntFed="AGU"/>'
+            .'<nomina12:Nomina Version="1.2" TipoNomina="'.$o['tipo'].'" FechaPago="'.$o['pago'].'" FechaInicialPago="'.$o['del'].'" FechaFinalPago="'.$o['al'].'" NumDiasPagados="'.$o['dias'].'"'
+            .' TotalPercepciones="'.$tp.'" TotalDeducciones="'.$td.'" TotalOtrosPagos="'.$to.'"><nomina12:Receptor Curp="XEXX010101HNEXXXA4" TipoContrato="'.$o['contrato'].'" TipoRegimen="'.$o['regimen'].'" NumEmpleado="1" PeriodicidadPago="04" ClaveEntFed="AGU"/>'
             .($p ? '<nomina12:Percepciones>'.$p.'</nomina12:Percepciones>' : '').($d ? '<nomina12:Deducciones>'.$d.'</nomina12:Deducciones>' : '')
             .($x ? '<nomina12:OtrosPagos>'.$x.'</nomina12:OtrosPagos>' : '').'</nomina12:Nomina>'
             .'<tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" UUID="'.strtoupper((string) Str::uuid()).'"/></cfdi:Complemento></cfdi:Comprobante>';

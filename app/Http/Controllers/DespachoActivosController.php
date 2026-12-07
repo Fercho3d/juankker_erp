@@ -34,7 +34,9 @@ class DespachoActivosController extends Controller
             'cfdi_contable_id' => ['nullable', 'integer', Rule::exists('cfdis_contables', 'id')->where('contribuyente_id', $c->id),
                 Rule::unique('activos_fijos', 'cfdi_contable_id')->where('contribuyente_id', $c->id)],
         ]);
-        $maxima = Depreciacion::TIPOS[$datos['tipo']][1];
+        $anio = (int) substr($datos['fecha_adquisicion'], 0, 4);
+        $maxima = Depreciacion::tasaMaxima($datos['tipo'], $c, (int) substr($datos['inicio_uso'], 0, 4),
+            (new Depreciacion($c))->inversionesDelEjercicio($anio) + (float) $datos['moi']);
         $tasa = isset($datos['tasa']) ? (float) $datos['tasa'] : $maxima;
         if ($tasa > $maxima) {
             throw ValidationException::withMessages(['tasa' => __('La tasa máxima para este tipo de activo es :t%.', ['t' => $maxima])]);

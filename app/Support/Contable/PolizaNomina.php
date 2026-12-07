@@ -50,6 +50,9 @@ class PolizaNomina
 
     private Catalogo $catalogo;
 
+    /** Percepción de la participación de los trabajadores en las utilidades. */
+    public const PTU = '003';
+
     public function __construct(private Contribuyente $c)
     {
         $this->catalogo = new Catalogo($c);
@@ -80,12 +83,43 @@ class PolizaNomina
         return [
             'fecha_pago' => substr((string) $n['FechaPago'], 0, 10), 'del' => substr((string) $n['FechaInicialPago'], 0, 10),
             'al' => substr((string) $n['FechaFinalPago'], 0, 10), 'tipo' => (string) $n['TipoNomina'] ?: 'O',
-            'regimen' => (string) ($receptor['TipoRegimen'] ?? ''),
+            'regimen' => (string) ($receptor['TipoRegimen'] ?? ''), 'contrato' => (string) ($receptor['TipoContrato'] ?? ''),
+            'dias' => (float) $n['NumDiasPagados'],
+            'sueldo' => round(array_sum(array_column(array_filter($percepciones, fn ($p) => $p['tipo'] === '001'), 'importe')), 2),
+            'ptu_gravado' => round(array_sum(array_column(array_filter($percepciones, fn ($p) => $p['tipo'] === self::PTU), 'gravado')), 2),
+            'ptu_exento' => round(array_sum(array_column(array_filter($percepciones, fn ($p) => $p['tipo'] === self::PTU), 'exento')), 2),
             'percepciones' => $percepciones, 'deducciones' => $deducciones, 'otros' => $otros,
             'gravado' => round(array_sum(array_column($percepciones, 'gravado')), 2), 'exento' => round(array_sum(array_column($percepciones, 'exento')), 2),
             'isr' => $suma($deducciones, '002'), 'subsidio' => $suma($otros, '002'),
             'neto' => round(array_sum(array_column($percepciones, 'importe')) + array_sum(array_column($otros, 'importe')) - array_sum(array_column($deducciones, 'importe')), 2),
         ];
+    }
+
+    /** Lo que el papel de trabajo y la PTU leen del recibo, guardado en `impuestos.nomina`. */
+    private const RESUMEN = ['gravado', 'exento', 'isr', 'subsidio', 'regimen', 'contrato', 'dias', 'sueldo', 'ptu_gravado', 'ptu_exento'];
+
+    private static function guardarResumen(CfdiContable $cfdi, array $n): void
+    {
+        $cfdi->update(['impuestos' => array_merge($cfdi->impuestos ?? [], ['nomina' => array_intersect_key($n, array_flip(self::RESUMEN))])]);
+    }
+
+    /**
+     * Resumen del recibo; los que se contabilizaron antes de guardar días, sueldo
+     * y PTU se vuelven a leer del XML una vez.
+     */
+    public static function resumen(CfdiContable $cfdi): ?array
+    {
+        $n = $cfdi->impuestos['nomina'] ?? null;
+        if ($n && ! array_key_exists('ptu_gravado', $n)) {
+            $disco = Storage::disk('local');
+            $leido = $cfdi->xml_path && $disco->exists($cfdi->xml_path) ? self::leer($disco->get($cfdi->xml_path)) : null;
+            if ($leido) {
+                self::guardarResumen($cfdi, $leido);
+                $n = $cfdi->impuestos['nomina'];
+            }
+        }
+
+        return $n;
     }
 
     /** Suma el recibo a la póliza de su periodo de pago, o lo deja pendiente con el motivo. */
@@ -96,8 +130,7 @@ class PolizaNomina
         if (! $n || ! $n['fecha_pago']) {
             return $this->pendiente($cfdi, __('No se pudo leer el complemento de nómina.'));
         }
-        // El papel de trabajo lee de aquí lo gravado, lo exento y el ISR retenido
-        $cfdi->update(['impuestos' => array_merge($cfdi->impuestos ?? [], ['nomina' => array_intersect_key($n, array_flip(['gravado', 'exento', 'isr', 'subsidio', 'regimen']))])]);
+        self::guardarResumen($cfdi, $n);
 
         $lineas = $this->lineas($cfdi, $n);
         if (is_string($lineas)) {
@@ -128,7 +161,9 @@ class PolizaNomina
             $suma(self::PERCEPCIONES[$p['tipo']] ?? '601.25', $p['importe'], 0);
         }
         foreach ($n['otros'] as $o) {
-            $suma(match ($o['tipo']) { '002' => '113.06', '001' => $isr, default => '601.25' }, $o['importe'], 0);
+            $suma(match ($o['tipo']) {
+                '002' => '113.06', '001' => $isr, default => '601.25'
+            }, $o['importe'], 0);
         }
         foreach ($n['deducciones'] as $d) {
             $suma($d['tipo'] === '002' ? $isr : (self::DEDUCCIONES[$d['tipo']] ?? '205.06'), 0, $d['importe']);

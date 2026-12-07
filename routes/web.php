@@ -301,6 +301,7 @@ Route::middleware('auth')->group(function () {
             Route::post('{contribuyente}/activos/baja', [App\Http\Controllers\DespachoActivosController::class, 'baja'])->whereNumber('contribuyente')->name('activos.baja');
             Route::delete('{contribuyente}/activos', [App\Http\Controllers\DespachoActivosController::class, 'destroy'])->whereNumber('contribuyente')->name('activos.destroy');
             Route::post('{contribuyente}/activos/polizas', [App\Http\Controllers\DespachoActivosController::class, 'polizas'])->whereNumber('contribuyente')->name('activos.polizas');
+            Route::post('{contribuyente}/ptu', [$i, 'ptu'])->whereNumber('contribuyente')->name('ptu');
             Route::get('{contribuyente}/impuestos/exportar', [$i, 'csv'])->whereNumber('contribuyente')->name('impuestos.exportar');
             $s = App\Http\Controllers\DespachoSatController::class;
             Route::get('{contribuyente}/sat/catalogo', [$s, 'catalogo'])->whereNumber('contribuyente')->name('sat.catalogo');

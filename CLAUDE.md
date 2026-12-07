@@ -346,6 +346,21 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   el IVA pagado se acredita en la proporción de actos gravados (16, 8 y 0%) entre
   el total, o con `factor_iva` (art. 5-B) de los datos fiscales del ejercicio; lo
   no acreditable de gastos (no de inversiones) se suma a las deducciones.
+- RESICO de personas morales (626 con RFC de 12): `PapelTrabajo` tipo `626M`,
+  art. 211 (ingresos cobrados − deducciones pagadas − inversiones − PTU pagada −
+  pérdidas, acumulado, × 30%); depreciación con las tasas del art. 209
+  (`Depreciacion::TIPOS[..][7]`, `tasaMaxima`) si las inversiones del año no
+  pasan de 3 millones. **Reforma DOF 13/11/2026, vigente desde 2027**
+  (`docs/sat/LISR-reforma-DOF-13-11-2026.pdf`): duplica las tasas del 209, sube
+  el tope de RESICO PM a 50 millones y el de RESICO PF a 5 millones
+  (`topesResico`, `tasasResico`). Cambios de tasas o topes van por ejercicio.
+- PTU (pestaña `ptu`, `Ptu`): la pagada sale de los recibos (percepción 003,
+  `PolizaNomina::resumen` relee el XML de los recibos viejos) más `ptu_otra` de
+  los datos fiscales; no es deducción: 612 y 626 PM la restan desde que se paga
+  y 601 por octavos de mayo a diciembre (art. 14 fr. II). El reparto usa días y
+  sueldo (001) de los recibos régimen 02; `parametros_fiscales` guarda
+  `renta_gravable` y `ptu_excluidos`. `PapelTrabajo::guardar()` mezcla, así que
+  un formulario no borra los datos de otro.
 - Portal del cliente (`/portal`, fuera del grupo `auth`; `PortalController`,
   middleware `portal`): sólo lectura, sin cuenta del ERP. El despacho da acceso
   por correo en la pestaña `portal` (`portal_accesos`, uno por contribuyente y
@@ -369,7 +384,7 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   plantilla deduce compras en 502, así que por omisión no se asigna).
 - Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`),
   `DespachoSaldosCierreTest.php`, `DespachoSatTest.php`, `DespachoDescargaSatTest.php`
-  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php`, `DespachoOperacionErpTest.php`, `DespachoCarteraTest.php`, `DespachoNominaTest.php`, `DespachoPortalTest.php` y `DespachoActivosTest.php`.
+  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php`, `DespachoOperacionErpTest.php`, `DespachoCarteraTest.php`, `DespachoNominaTest.php`, `DespachoPortalTest.php`, `DespachoActivosTest.php` y `DespachoPtuTest.php`.
 
 ### Equipo y perfiles
 

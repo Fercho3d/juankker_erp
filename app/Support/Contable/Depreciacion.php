@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Activos fijos de un contribuyente y su depreciación en línea recta.
  *
- * - Tasas máximas de los arts. 34 y 35 LISR por tipo (se pueden bajar por activo).
+ * - Tasas máximas de los arts. 34 y 35 LISR por tipo (se pueden bajar por activo);
+ *   RESICO de personas morales, las del art. 209 (duplicadas desde 2027).
  * - Se deprecia por meses completos de uso (art. 31): empieza el mes en que se
  *   usa si fue el día 1, si no el siguiente, y para el mes anterior a la baja.
  * - Fiscal: el monto original de la inversión con el tope del art. 36 para
@@ -28,22 +29,25 @@ class Depreciacion
 
     public const ORIGEN = 'activos';
 
-    /** clave => [nombre, tasa %, activo, depreciación acumulada, gasto, tope del MOI deducible, usos del CFDI]. */
+    /**
+     * clave => [nombre, tasa %, activo, depreciación acumulada, gasto, tope del MOI
+     * deducible, usos del CFDI, tasas de RESICO PM (art. 209) [hasta 2026, desde 2027]].
+     */
     public const TIPOS = [
-        'edificios' => ['Construcciones', 5, '152.01', '171.01', '613.01', null, ['I01']],
-        'adaptaciones' => ['Adaptaciones y mejoras', 5, '170.01', '171.17', '613.17', null, []],
-        'mobiliario' => ['Mobiliario y equipo de oficina', 10, '155.01', '171.04', '613.04', null, ['I02']],
-        'automovil' => ['Automóvil', 25, '154.01', '171.03', '613.03', 175000, ['I03']],
-        'automovil_electrico' => ['Automóvil eléctrico o híbrido', 25, '154.01', '171.03', '613.03', 250000, []],
-        'transporte' => ['Camiones de carga, tractocamiones, montacargas y remolques', 25, '154.01', '171.03', '613.03', null, []],
-        'computo' => ['Equipo de cómputo', 30, '156.01', '171.05', '613.05', null, ['I04']],
-        'troqueles' => ['Dados, troqueles, moldes, matrices y herramental', 35, '164.01', '171.12', '613.12', null, ['I05']],
-        'telefonia' => ['Equipo de comunicaciones telefónicas', 10, '165.01', '171.13', '613.13', null, ['I06']],
-        'satelital' => ['Equipo de comunicación satelital', 10, '166.01', '171.14', '613.14', null, ['I07']],
-        'comunicacion' => ['Otro equipo de comunicación', 10, '157.01', '171.06', '613.06', null, []],
-        'maquinaria' => ['Maquinaria y equipo', 10, '153.01', '171.02', '613.02', null, []],
-        'otra_maquinaria' => ['Otra maquinaria y equipo', 10, '169.01', '171.18', '613.18', null, ['I08']],
-        'otros' => ['Otros activos fijos', 10, '160.01', '171.08', '613.08', null, []],
+        'edificios' => ['Construcciones', 5, '152.01', '171.01', '613.01', null, ['I01'], [13, 26]],
+        'adaptaciones' => ['Adaptaciones y mejoras', 5, '170.01', '171.17', '613.17', null, [], [13, 26]],
+        'mobiliario' => ['Mobiliario y equipo de oficina', 10, '155.01', '171.04', '613.04', null, ['I02'], [25, 50]],
+        'automovil' => ['Automóvil', 25, '154.01', '171.03', '613.03', 175000, ['I03'], [25, 50]],
+        'automovil_electrico' => ['Automóvil eléctrico o híbrido', 25, '154.01', '171.03', '613.03', 250000, [], [25, 50]],
+        'transporte' => ['Camiones de carga, tractocamiones, montacargas y remolques', 25, '154.01', '171.03', '613.03', null, [], [25, 50]],
+        'computo' => ['Equipo de cómputo', 30, '156.01', '171.05', '613.05', null, ['I04'], [50, 100]],
+        'troqueles' => ['Dados, troqueles, moldes, matrices y herramental', 35, '164.01', '171.12', '613.12', null, ['I05'], [50, 100]],
+        'telefonia' => ['Equipo de comunicaciones telefónicas', 10, '165.01', '171.13', '613.13', null, ['I06'], [20, 40]],
+        'satelital' => ['Equipo de comunicación satelital', 10, '166.01', '171.14', '613.14', null, ['I07'], [20, 40]],
+        'comunicacion' => ['Otro equipo de comunicación', 10, '157.01', '171.06', '613.06', null, [], [20, 40]],
+        'maquinaria' => ['Maquinaria y equipo', 10, '153.01', '171.02', '613.02', null, [], [20, 40]],
+        'otra_maquinaria' => ['Otra maquinaria y equipo', 10, '169.01', '171.18', '613.18', null, ['I08'], [20, 40]],
+        'otros' => ['Otros activos fijos', 10, '160.01', '171.08', '613.08', null, [], [20, 40]],
     ];
 
     private Catalogo $catalogo;
@@ -57,6 +61,26 @@ class Depreciacion
     public function activos(): Collection
     {
         return ActivoFijo::where('contribuyente_id', $this->c->id)->orderBy('inicio_uso')->orderBy('id')->get();
+    }
+
+    /** Monto de inversiones del ejercicio hasta el que RESICO PM usa las tasas del art. 209. */
+    public const TOPE_RESICO = 3000000;
+
+    /**
+     * Tasa máxima para el contribuyente: la del art. 209 si es RESICO persona moral
+     * y sus inversiones del ejercicio no pasan de 3 millones; si no, la general.
+     */
+    public static function tasaMaxima(string $tipo, Contribuyente $c, int $ejercicio, float $inversionesDelEjercicio = 0): float
+    {
+        $t = self::TIPOS[$tipo];
+        $resico = $c->regimen_fiscal === '626' && strlen($c->rfc) === 12 && $inversionesDelEjercicio <= self::TOPE_RESICO;
+
+        return (float) ($resico ? $t[7][$ejercicio >= 2027 ? 1 : 0] : $t[1]);
+    }
+
+    public function inversionesDelEjercicio(int $ejercicio): float
+    {
+        return (float) ActivoFijo::where('contribuyente_id', $this->c->id)->whereYear('fecha_adquisicion', $ejercicio)->sum('moi');
     }
 
     public static function tipoDelUso(?string $uso): string

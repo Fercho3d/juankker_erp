@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Contribuyente;
 use App\Support\Contable\PapelTrabajo;
 use App\Support\Contable\PolizaCuotas;
+use App\Support\Contable\Ptu;
 use Illuminate\Http\Request;
 
 /** Papel de trabajo de ISR e IVA de cada contribuyente del despacho (pestaña Impuestos). */
@@ -68,11 +69,31 @@ class DespachoImpuestosController extends Controller
             'saldo_iva' => 'nullable|numeric|min:0',
             'deduccion_ciega' => 'nullable|boolean',
             'factor_iva' => 'nullable|numeric|between:0,1',
+            'ptu_otra' => 'nullable|numeric|min:0|max:9999999999',
+            'ptu_otra_mes' => 'nullable|integer|between:1,12',
         ]);
         $c->update(['regimen_fiscal' => $datos['regimen_fiscal'] ?? null]);
         (new PapelTrabajo($c))->guardarParametros((int) $datos['ejercicio'], $datos);
 
         return back()->with('status', __('Datos fiscales guardados.'));
+    }
+
+    /** Renta gravable de la declaración y trabajadores que no participan en la PTU del ejercicio. */
+    public function ptu(Request $request, int $contribuyente)
+    {
+        $c = DespachoController::contribuyente($contribuyente);
+        $datos = $request->validate([
+            'ejercicio' => 'required|integer|between:2000,2100',
+            'renta_gravable' => 'nullable|numeric|min:-9999999999|max:9999999999',
+            'excluidos' => 'nullable|array|max:500', 'excluidos.*' => 'string|max:13',
+        ]);
+        (new PapelTrabajo($c))->guardar((int) $datos['ejercicio'], ['renta_gravable' => $datos['renta_gravable'] ?? null,
+            'ptu_excluidos' => array_values(array_unique(array_map('strtoupper', $datos['excluidos'] ?? [])))]);
+        $ptu = (new Ptu($c->fresh()))->calcular((int) $datos['ejercicio']);
+
+        return back()->with('status', $ptu['ptu'] === null
+            ? __('Datos de la PTU de :a guardados. Falta la renta gravable.', ['a' => $datos['ejercicio']])
+            : __('PTU de :a: :m por repartir, :p a pagar a los trabajadores.', ['a' => $datos['ejercicio'], 'm' => '$'.number_format($ptu['ptu'], 2), 'p' => '$'.number_format($ptu['a_pagar'], 2)]));
     }
 
     /** Resumen del año en CSV, un renglón por mes. */
