@@ -30,6 +30,7 @@ class BitacoraContable extends Model
         'despacho.cuotas.destroy' => 'Borró cuotas patronales', 'despacho.efirma.store' => 'Guardó la e.firma', 'despacho.efirma.destroy' => 'Borró la e.firma',
         'despacho.descarga.store' => 'Pidió una descarga masiva', 'despacho.descarga.verificar' => 'Revisó una descarga masiva',
         'despacho.descarga.destroy' => 'Borró una descarga masiva', 'despacho.respaldo' => 'Descargó el respaldo',
+        'despacho.cfdi.estatus' => 'Revisó el estatus de los CFDI en el SAT', 'despacho.cfdi.quitar' => 'Quitó un CFDI cancelado de la contabilidad',
         'despacho.ptu' => 'Cambió los datos de la PTU',
         'despacho.activos.store' => 'Dio de alta un activo fijo', 'despacho.activos.baja' => 'Dio de baja un activo fijo',
         'despacho.activos.destroy' => 'Borró un activo fijo', 'despacho.activos.polizas' => 'Registró la depreciación',

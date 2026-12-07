@@ -110,11 +110,11 @@ class Cartera
         $corte = Carbon::create($ejercicio, min($periodo, 12), 1)->endOfMonth()->startOfDay();
         $direccion = $lado === 'proveedores' ? 'recibida' : 'emitida';
 
-        $facturas = $this->c->cfdis()->where('direccion', $direccion)->where('tipo_comprobante', 'I')->where('estado', '!=', 'ignorado')
+        $facturas = $this->c->cfdis()->where('direccion', $direccion)->where('tipo_comprobante', 'I')->where('estado', '!=', 'ignorado')->sinCancelar()
             ->whereDate('fecha', '<=', $corte)->orderBy('fecha')->orderBy('id')->get()
             ->keyBy(fn ($f) => strtoupper($f->uuid));
         $aplicado = DocumentoRelacionado::where('contribuyente_id', $this->c->id)->whereDate('fecha', '<=', $corte)
-            ->whereHas('cfdi', fn ($q) => $q->where('direccion', $direccion)->where('estado', '!=', 'ignorado'))->with('cfdi:id,total')->get();
+            ->whereHas('cfdi', fn ($q) => $q->where('direccion', $direccion)->where('estado', '!=', 'ignorado')->sinCancelar())->with('cfdi:id,total')->get();
 
         $ajenos = $aplicado->where('tipo', 'pago')->reject(fn ($r) => $facturas->has($r->uuid_documento));
         if ($ajenos->isNotEmpty()) {

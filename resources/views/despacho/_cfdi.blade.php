@@ -1,7 +1,7 @@
 {{-- CFDI del contribuyente: subir XML, contabilizar y resolver pendientes. --}}
 @php
     $tipos = ['I' => __('Ingreso'), 'E' => __('Nota de crédito'), 'P' => __('Pago'), 'N' => __('Nómina'), 'T' => __('Traslado')];
-    $filtros = ['todos' => __('Todos del mes'), 'pendiente' => __('Por revisar'), 'contabilizado' => __('Contabilizados'), 'ignorado' => __('No contabilizables')];
+    $filtros = ['todos' => __('Todos del mes'), 'pendiente' => __('Por revisar'), 'contabilizado' => __('Contabilizados'), 'ignorado' => __('No contabilizables'), 'cancelado' => __('Cancelados en el SAT')];
 @endphp
 
 <div class="grid md:grid-cols-3 gap-4 mb-5">
@@ -91,19 +91,36 @@
     </div>
 @endif
 
-<div class="flex flex-wrap gap-2 mb-3">
+{{-- Estatus en el SAT: lo cancelado después de contabilizarse ya no tiene efectos fiscales --}}
+@error('estatus')<div class="mb-3 px-3 py-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg">{{ $message }}</div>@enderror
+@if($canceladosContabilizados)
+    <div class="mb-4 px-4 py-3 text-sm text-red-800 bg-red-50 border border-red-200 rounded-xl flex flex-wrap items-center justify-between gap-2">
+        <span><b>{{ trans_choice('{1} 1 CFDI contabilizado está cancelado en el SAT.|[2,*] :n CFDI contabilizados están cancelados en el SAT.', $canceladosContabilizados, ['n' => $canceladosContabilizados]) }}</b>
+            {{ __('Ya no tienen efectos fiscales y no cuentan en impuestos, DIOT ni cartera; quítalos de sus pólizas.') }}</span>
+        <a href="{{ route('despacho.show', [$c->id, 'ver' => 'cfdi', 'estado' => 'cancelado']) }}" class="text-xs font-semibold text-red-700 hover:underline">{{ __('Ver cancelados') }}</a>
+    </div>
+@endif
+
+<div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+<div class="flex flex-wrap gap-2">
     @foreach($filtros as $clave => $etiqueta)
         <a href="{{ route('despacho.show', [$c->id, 'ver' => 'cfdi', 'estado' => $clave, 'mes' => $ejercicio.'-'.str_pad($periodo, 2, '0', STR_PAD_LEFT)]) }}"
            class="px-3 py-1.5 rounded-full text-xs font-semibold border {{ $estado === $clave ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-400' }}">
-            {{ $etiqueta }}@if($clave === 'pendiente' && $pendientes) ({{ $pendientes }})@endif
+            {{ $etiqueta }}{{ match (true) { $clave === 'pendiente' && $pendientes => ' ('.$pendientes.')', $clave === 'cancelado' && $canceladosContabilizados => ' ('.$canceladosContabilizados.')', default => '' } }}
         </a>
     @endforeach
+</div>
+<form method="POST" action="{{ route('despacho.cfdi.estatus', $c->id) }}" class="flex items-center gap-2 print:hidden">@csrf
+    <input type="hidden" name="mes" value="{{ $ejercicio.'-'.str_pad(min($periodo, 12), 2, '0', STR_PAD_LEFT) }}">
+    @if($sinRevisarSat)<span class="text-xs text-gray-500">{{ trans_choice('{1} 1 sin revisar en el SAT|[2,*] :n sin revisar en el SAT', $sinRevisarSat, ['n' => $sinRevisarSat]) }}</span>@endif
+    <button class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:border-gray-400" title="{{ __('Se revisan solos cada noche') }}">{{ __('Revisar estatus en el SAT') }}</button>
+</form>
 </div>
 
 <div class="bg-white border border-gray-200 rounded-xl overflow-x-auto">
     @if($cfdis->isEmpty())
         <div class="p-8 text-center text-sm text-gray-500">
-            {{ $estado === 'pendiente' ? __('No hay nada por revisar.') : __('No hay CFDI en :mes.', ['mes' => $tituloMes]) }}
+            {{ $estado === 'pendiente' ? __('No hay nada por revisar.') : ($estado === 'cancelado' ? __('Ningún CFDI está cancelado en el SAT.') : __('No hay CFDI en :mes.', ['mes' => $tituloMes])) }}
         </div>
     @else
         <table class="w-full text-sm">
@@ -123,6 +140,11 @@
                         <td class="px-3 py-2 whitespace-nowrap">
                             <span class="text-xs font-semibold {{ $f->direccion === 'emitida' ? 'text-emerald-700' : 'text-indigo-700' }}">{{ $f->direccion === 'emitida' ? __('Emitida') : __('Recibida') }}</span>
                             <div class="text-xs text-gray-500">{{ $tipos[$f->tipo_comprobante] ?? $f->tipo_comprobante }} · {{ $f->metodo_pago ?: '—' }} · {{ $f->uso_cfdi ?: '—' }}</div>
+                            @if($f->estatus_sat === \App\Models\CfdiContable::CANCELADO)
+                                <span class="inline-block mt-1 px-1.5 py-0.5 rounded bg-red-600 text-white text-[11px] font-semibold" title="{{ __('Revisado el :f', ['f' => $f->estatus_sat_at?->timezone('America/Mexico_City')->format('d/m/Y H:i')]) }}">{{ __('Cancelado en el SAT') }}</span>
+                            @elseif($f->estatus_sat === \App\Models\CfdiContable::NO_ENCONTRADO)
+                                <span class="inline-block mt-1 px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 text-[11px] font-semibold" title="{{ __('Si se timbró hace poco, el SAT puede tardar en tenerlo.') }}">{{ __('No encontrado en el SAT') }}</span>
+                            @endif
                         </td>
                         <td class="px-3 py-2">
                             <div class="text-gray-900">{{ $f->nombreTercero() }}
@@ -140,11 +162,18 @@
                             @if($f->estado === 'contabilizado' && $f->poliza)
                                 <a href="{{ route('despacho.show', [$c->id, 'ver' => 'polizas', 'mes' => $f->poliza->fecha->format('Y-m')]) }}#poliza-{{ $f->poliza->id }}"
                                    class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">{{ __('Póliza') }} {{ $f->poliza->tipo }}-{{ $f->poliza->numero }}</a>
+                                @if($f->estatus_sat === \App\Models\CfdiContable::CANCELADO)
+                                    <form method="POST" action="{{ route('despacho.cfdi.quitar', [$c->id, $f->id]) }}" class="inline ml-2" onsubmit="return confirm({{ Js::from(__('¿Quitar este CFDI cancelado de la contabilidad? Se borra su póliza.')) }})">@csrf
+                                        <button class="text-xs text-red-600 font-semibold hover:underline">{{ __('Quitar de la contabilidad') }}</button>
+                                    </form>
+                                @endif
                             @elseif($f->estado === 'ignorado')
                                 <span class="text-xs text-gray-500">{{ $f->motivo }}</span>
-                                <form method="POST" action="{{ route('despacho.cfdi.reactivar', [$c->id, $f->id]) }}" class="inline">@csrf
-                                    <button class="text-xs text-indigo-600 hover:underline">{{ __('Contabilizar') }}</button>
-                                </form>
+                                @unless($f->estatus_sat === \App\Models\CfdiContable::CANCELADO)
+                                    <form method="POST" action="{{ route('despacho.cfdi.reactivar', [$c->id, $f->id]) }}" class="inline">@csrf
+                                        <button class="text-xs text-indigo-600 hover:underline">{{ __('Contabilizar') }}</button>
+                                    </form>
+                                @endunless
                             @else
                                 <div class="text-xs text-amber-800 mb-1">{{ $f->motivo ?: __('Sin contabilizar.') }}</div>
                                 <form method="POST" action="{{ route('despacho.cfdi.cuenta', [$c->id, $f->id]) }}" class="flex flex-wrap gap-1">

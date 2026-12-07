@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\CfdiContable;
 use App\Models\Contribuyente;
 use App\Support\Contable\Balanza;
 use App\Support\Contable\Catalogo;
@@ -11,6 +12,7 @@ use App\Support\Contable\ContabilidadElectronica;
 use App\Support\Contable\Contabilizador;
 use App\Support\Contable\Diot;
 use App\Support\Contable\Estados;
+use App\Support\Contable\EstatusCfdi;
 use App\Support\Contable\ImportadorCfdi;
 use App\Support\Contable\SaldosIniciales;
 use Illuminate\Http\Request;
@@ -106,12 +108,14 @@ class DespachoController extends Controller
 
     private function datosCfdi(Request $request, Contribuyente $c, int $ejercicio, int $periodo): array
     {
-        $estado = in_array($request->input('estado'), ['pendiente', 'contabilizado', 'ignorado', 'todos'], true)
+        $estado = in_array($request->input('estado'), ['pendiente', 'contabilizado', 'ignorado', 'cancelado', 'todos'], true)
             ? $request->input('estado') : 'todos';
         $q = $c->cfdis()->with('poliza')->orderBy('fecha')->orderBy('id');
-        $estado === 'pendiente'
-            ? $q->where('estado', 'pendiente')
-            : $q->whereYear('fecha', $ejercicio)->whereMonth('fecha', $periodo)->when($estado !== 'todos', fn ($q) => $q->where('estado', $estado));
+        match ($estado) {
+            'pendiente' => $q->where('estado', 'pendiente'),
+            'cancelado' => $q->where('estatus_sat', CfdiContable::CANCELADO)->orderByRaw("estado = 'contabilizado' DESC"),
+            default => $q->whereYear('fecha', $ejercicio)->whereMonth('fecha', $periodo)->when($estado !== 'todos', fn ($q) => $q->where('estado', $estado)),
+        };
 
         $cfdis = $q->paginate(50)->withQueryString();
 
@@ -123,7 +127,9 @@ class DespachoController extends Controller
             'proveedores69b' => \App\Support\Contable\Lista69B::proveedores($c, $ejercicio),
             'lista69b' => \App\Support\Contable\Lista69B::estado(),
             'afectables' => $c->cuentas()->where('afectable', true)->whereNull('rfc_tercero')->orderBy('codigo')->get(['id', 'codigo', 'nombre']),
-            'nominaSinPoliza' => $c->cfdis()->where('tipo_comprobante', 'N')->where('direccion', 'emitida')->where('estado', 'ignorado')->count(),
+            'nominaSinPoliza' => $c->cfdis()->where('tipo_comprobante', 'N')->where('direccion', 'emitida')->where('estado', 'ignorado')->sinCancelar()->count(),
+            'canceladosContabilizados' => \App\Support\Contable\EstatusCfdi::canceladosContabilizados($c)->count(),
+            'sinRevisarSat' => $c->cfdis()->whereNotNull('uuid')->whereNull('estatus_sat')->whereYear('fecha', $ejercicio)->whereMonth('fecha', $periodo)->count(),
         ];
     }
 
@@ -247,7 +253,7 @@ class DespachoController extends Controller
     public function contabilizarNomina(int $contribuyente)
     {
         $c = self::contribuyente($contribuyente);
-        $c->cfdis()->where('tipo_comprobante', 'N')->where('direccion', 'emitida')->where('estado', 'ignorado')
+        $c->cfdis()->where('tipo_comprobante', 'N')->where('direccion', 'emitida')->where('estado', 'ignorado')->sinCancelar()
             ->update(['estado' => 'pendiente', 'motivo' => null]);
         $r = (new Contabilizador($c))->pendientes();
 
@@ -301,10 +307,44 @@ class DespachoController extends Controller
         return back()->with('status', __('CFDI marcado como no contabilizable.'));
     }
 
+    /** Pregunta al SAT por los CFDI del mes (hasta 100 por vez). */
+    public function estatusSat(Request $request, int $contribuyente)
+    {
+        $c = self::contribuyente($contribuyente);
+        [$ejercicio, $periodo] = self::periodo($request, $c);
+        $r = EstatusCfdi::delMes($c, $ejercicio, min($periodo, 12));
+        if ($r['revisados'] && $r['errores'] === $r['revisados']) {
+            return back()->withErrors(['estatus' => __('El servicio de consulta del SAT no contestó. Intenta más tarde.')]);
+        }
+
+        return back()->with('status', __('Revisados en el SAT: :n CFDI de :mes (:v vigentes, :c cancelados, :x no encontrados).', [
+            'n' => $r['revisados'] - $r['errores'], 'mes' => sprintf('%02d/%04d', min($periodo, 12), $ejercicio),
+            'v' => $r['vigentes'], 'c' => $r['cancelados'], 'x' => $r['no_encontrados']]).($r['faltan'] ? ' '.__('Faltan :f: vuelve a dar clic.', ['f' => $r['faltan']]) : ''));
+    }
+
+    /** Quita de la contabilidad un CFDI que el SAT reporta cancelado: borra su póliza si es sólo suya. */
+    public function quitarCancelado(int $contribuyente, int $cfdi)
+    {
+        $c = self::contribuyente($contribuyente);
+        $modelo = $c->cfdis()->where('estatus_sat', CfdiContable::CANCELADO)->where('estado', 'contabilizado')->with('poliza')->findOrFail($cfdi);
+        $poliza = $modelo->poliza;
+        if ($poliza && ($poliza->cfdis()->count() > 1 || $poliza->origen !== 'cfdi')) {
+            return back()->withErrors(['estatus' => __('La póliza :t :n tiene otros movimientos: quita a mano lo de este CFDI y márcalo como no contabilizable.', ['t' => $poliza->nombreTipo(), 'n' => $poliza->numero])]);
+        }
+        DB::transaction(function () use ($modelo, $poliza) {
+            $modelo->update(['estado' => 'ignorado', 'motivo' => __('Cancelado en el SAT.'), 'poliza_id' => null]);
+            $poliza?->delete();
+        });
+
+        return back()->with('status', $poliza
+            ? __('CFDI cancelado :u quitado: se borró la póliza :t :n del :f.', ['u' => $modelo->uuid, 't' => $poliza->nombreTipo(), 'n' => $poliza->numero, 'f' => $poliza->fecha->format('d/m/Y')])
+            : __('CFDI cancelado :u quitado de la contabilidad.', ['u' => $modelo->uuid]));
+    }
+
     /** Vuelve a pendiente un CFDI ignorado. */
     public function reactivar(int $contribuyente, int $cfdi)
     {
-        $modelo = self::contribuyente($contribuyente)->cfdis()->where('estado', 'ignorado')->findOrFail($cfdi);
+        $modelo = self::contribuyente($contribuyente)->cfdis()->where('estado', 'ignorado')->sinCancelar()->findOrFail($cfdi);
         $modelo->update(['estado' => 'pendiente', 'motivo' => null]);
 
         return back()->with('status', __('El CFDI volvió a pendientes.'));

@@ -264,6 +264,8 @@ Route::middleware('auth')->group(function () {
             Route::post('{contribuyente}/nomina', [$d, 'contabilizarNomina'])->whereNumber('contribuyente')->name('nomina');
             Route::post('{contribuyente}/cfdi/{cfdi}/cuenta', [$d, 'asignar'])->whereNumber(['contribuyente', 'cfdi'])->name('cfdi.cuenta');
             Route::post('{contribuyente}/cfdi/{cfdi}/ignorar', [$d, 'ignorar'])->whereNumber(['contribuyente', 'cfdi'])->name('cfdi.ignorar');
+            Route::post('{contribuyente}/cfdi/estatus', [$d, 'estatusSat'])->whereNumber('contribuyente')->name('cfdi.estatus');
+            Route::post('{contribuyente}/cfdi/{cfdi}/quitar', [$d, 'quitarCancelado'])->whereNumber(['contribuyente', 'cfdi'])->name('cfdi.quitar');
             Route::post('{contribuyente}/cfdi/{cfdi}/reactivar', [$d, 'reactivar'])->whereNumber(['contribuyente', 'cfdi'])->name('cfdi.reactivar');
             Route::post('{contribuyente}/cuentas', [$r, 'agregarCuenta'])->whereNumber('contribuyente')->name('cuentas.store');
             Route::post('{contribuyente}/catalogo', [$r, 'importarCatalogo'])->whereNumber('contribuyente')->name('catalogo.importar');

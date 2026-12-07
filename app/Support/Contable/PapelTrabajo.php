@@ -132,7 +132,7 @@ class PapelTrabajo
     {
         $meses = array_fill(1, 12, array_fill_keys(self::CAMPOS, 0.0));
         $sinDesglose = 0;
-        $cfdis = $this->c->cfdis()->where('estado', 'contabilizado')->whereIn('tipo_comprobante', ['I', 'E', 'P', 'N'])
+        $cfdis = $this->c->cfdis()->where('estado', 'contabilizado')->sinCancelar()->whereIn('tipo_comprobante', ['I', 'E', 'P', 'N'])
             ->whereHas('poliza', fn ($q) => $q->where('ejercicio', $ejercicio)->where('periodo', '<=', 12))
             ->with('poliza:id,periodo,origen')->get();
 
@@ -390,6 +390,9 @@ class PapelTrabajo
         $pendientes = $this->c->cfdis()->where('estado', 'pendiente')->whereYear('fecha', $ejercicio)->whereMonth('fecha', $mes)->count();
         if ($pendientes) {
             $this->avisos[] = trans_choice('{1} Hay 1 CFDI del mes sin contabilizar: no cuenta.|[2,*] Hay :n CFDI del mes sin contabilizar: no cuentan.', $pendientes, ['n' => $pendientes]);
+        }
+        if (($cancelados = EstatusCfdi::canceladosContabilizados($this->c, $ejercicio)->count()) > 0) {
+            $this->avisos[] = trans_choice('{1} Hay 1 CFDI contabilizado que el SAT reporta cancelado: no cuenta aquí. Quítalo de su póliza en la pestaña CFDI.|[2,*] Hay :n CFDI contabilizados que el SAT reporta cancelados: no cuentan aquí. Quítalos de sus pólizas en la pestaña CFDI.', $cancelados, ['n' => $cancelados]);
         }
         if (($efos = Lista69B::gastoDefinitivo($this->c, $ejercicio, $mes)) > 0) {
             $this->avisos[] = __('Hay :m en facturas de proveedores definitivos de la lista 69-B: no tienen efectos fiscales. Quítalos de las deducciones y del IVA acreditable, salvo que el contribuyente demuestre la operación.', ['m' => '$'.number_format($efos)]);

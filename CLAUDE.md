@@ -361,6 +361,13 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   sueldo (001) de los recibos régimen 02; `parametros_fiscales` guarda
   `renta_gravable` y `ptu_excluidos`. `PapelTrabajo::guardar()` mezcla, así que
   un formulario no borra los datos de otro.
+- Estatus en el SAT (`EstatusCfdi`, `cfdis_contables.estatus_sat`/`estatus_sat_at`):
+  `cfdi:estatus-despacho` (03:00 MX, `--limite=2000`) y el botón del mes
+  (`despacho.cfdi.estatus`) consultan `ConsultaSat` (en pruebas se reemplaza en
+  el contenedor). Pendiente cancelado → ignorado; contabilizado cancelado → aviso,
+  fuera del `PapelTrabajo`, `Diot` y `Cartera` (scope `sinCancelar`, úsalo en
+  toda suma nueva) y `despacho.cfdi.quitar` borra su póliza si sólo es suya
+  (origen `cfdi`).
 - Portal del cliente (`/portal`, fuera del grupo `auth`; `PortalController`,
   middleware `portal`): sólo lectura, sin cuenta del ERP. El despacho da acceso
   por correo en la pestaña `portal` (`portal_accesos`, uno por contribuyente y
@@ -384,7 +391,7 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   plantilla deduce compras en 502, así que por omisión no se asigna).
 - Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`),
   `DespachoSaldosCierreTest.php`, `DespachoSatTest.php`, `DespachoDescargaSatTest.php`
-  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php`, `DespachoOperacionErpTest.php`, `DespachoCarteraTest.php`, `DespachoNominaTest.php`, `DespachoPortalTest.php`, `DespachoActivosTest.php` y `DespachoPtuTest.php`.
+  (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php`, `DespachoOperacionErpTest.php`, `DespachoCarteraTest.php`, `DespachoNominaTest.php`, `DespachoPortalTest.php`, `DespachoActivosTest.php`, `DespachoPtuTest.php` y `DespachoEstatusSatTest.php`.
 
 ### Equipo y perfiles
 

@@ -42,7 +42,7 @@ class Diot
     public function del(int $anio, int $mes): Collection
     {
         $this->avisos = [];
-        $cfdis = $this->contribuyente->cfdis()->where('direccion', 'recibida')->where('estado', 'contabilizado')
+        $cfdis = $this->contribuyente->cfdis()->where('direccion', 'recibida')->where('estado', 'contabilizado')->sinCancelar()
             ->whereHas('poliza', fn ($q) => $q->where('ejercicio', $anio)->where('periodo', $mes))
             ->with('poliza.movimientos.cuenta')->get();
 
@@ -67,7 +67,9 @@ class Diot
             }
 
             $rfc = $cfdi->rfc_emisor;
-            $tercero = match ($rfc) { self::RFC_GLOBAL => '15', self::RFC_EXTRANJERO => '05', default => '04' };
+            $tercero = match ($rfc) {
+                self::RFC_GLOBAL => '15', self::RFC_EXTRANJERO => '05', default => '04'
+            };
             $operacion = $tercero === '15' ? '87' : ($operacionPorRfc[$rfc] ??= $this->operacion($cfdi));
             if ($tercero === '05') {
                 $this->avisos[] = __(':n es extranjero: no va en el TXT; captúralo en la DIOT con su número de identificación fiscal y país.', ['n' => $cfdi->nombre_emisor ?: $rfc]);
