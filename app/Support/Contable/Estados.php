@@ -83,6 +83,33 @@ class Estados
         return ['columnas' => $columnas, 'secciones' => $secciones, 'bruta' => $columna('bruta'), 'operacion' => $columna('operacion'), 'neta' => $columna('neta')];
     }
 
+    /**
+     * Márgenes mes por mes y acumulados: ingresos, costos, gastos y los tres
+     * márgenes (bruto, de operación y neto) en % de los ingresos.
+     *
+     * @return array{meses: array<int, array<string, ?float>>, acumulado: array<string, ?float>}
+     */
+    public function margenes(int $ejercicio, int $hasta): array
+    {
+        $hasta = min(max($hasta, 1), 12);
+        $filas = $this->netos($ejercicio, 1, $hasta)->groupBy('p.periodo', 'm.cuenta_contable_id')
+            ->selectRaw('p.periodo, m.cuenta_contable_id id, SUM(m.abono - m.cargo) neto')->get();
+        $resumen = function (array $r) {
+            $ingresos = $r['secciones']['4']['total'];
+            $pct = fn (float $v) => $ingresos > 0 ? round($v / $ingresos * 100, 1) : null;
+
+            return ['ingresos' => $ingresos, 'costos' => $r['secciones']['5']['total'], 'bruta' => $r['bruta'], 'margen_bruto' => $pct($r['bruta']),
+                'gastos' => $r['secciones']['6']['total'], 'operacion' => $r['operacion'], 'margen_operacion' => $pct($r['operacion']),
+                'otros' => $r['secciones']['7']['total'], 'neta' => $r['neta'], 'margen_neto' => $pct($r['neta'])];
+        };
+        $meses = [];
+        for ($m = 1; $m <= $hasta; $m++) {
+            $meses[$m] = $resumen($this->armarResultados($filas->where('periodo', $m)->pluck('neto', 'id')));
+        }
+
+        return ['meses' => $meses, 'acumulado' => $resumen($this->armarResultados($filas->groupBy('id')->map(fn ($g) => $g->sum('neto'))))];
+    }
+
     /** Movimientos de las pólizas del rango que cuentan en resultados (sin el cierre; la apertura sólo desde enero). */
     private function netos(int $ejercicio, int $desde, int $hasta)
     {

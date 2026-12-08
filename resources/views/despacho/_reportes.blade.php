@@ -1,13 +1,14 @@
 {{-- Estado de resultados, balance general, auxiliar de cuentas, libro diario y mayor, al mes elegido arriba. Se imprimen con el botón (el menú y los controles se ocultan). --}}
 @php
-    $sub = ['resultados' => __('Estado de resultados'), 'centros' => __('Por centro de costo'), 'balance' => __('Balance general'), 'auxiliar' => __('Auxiliar de cuentas'), 'diario' => __('Libro diario'), 'mayor' => __('Libro mayor'), 'cartera' => __('Cartera')];
+    $sub = ['resultados' => __('Estado de resultados'), 'centros' => __('Por centro de costo'), 'balance' => __('Balance general'), 'auxiliar' => __('Auxiliar de cuentas'), 'diario' => __('Libro diario'), 'mayor' => __('Libro mayor'), 'cartera' => __('Cartera'), 'flujo' => __('Flujo de efectivo'), 'margenes' => __('Márgenes')];
+    $mesCorto = fn (int $n) => mb_substr(__($nombresMes[$n]), 0, 3);
     $rango = isset($desde) && $desde < $periodo ? __(':a a :b', ['a' => __($nombresMes[$desde]), 'b' => $tituloMes]) : $tituloMes;
     $base = ['ver' => 'reportes', 'mes' => $mes];
     $excel = array_merge(request()->only(['reporte', 'acumulado', 'cuenta', 'desde', 'lado']), ['mes' => $mes]);
 @endphp
 <div class="hidden print:block mb-4">
     <p class="text-lg font-bold">{{ $sub[$reporte] }}</p>
-    <p class="text-sm">@if($reporte === 'cartera'){{ $lado === 'proveedores' ? __('Cuentas por pagar') : __('Cuentas por cobrar') }} · @endif{{ in_array($reporte, ['balance', 'cartera'], true) ? __('Al cierre de :mes.', ['mes' => $tituloMes]) : (in_array($reporte, ['resultados', 'centros'], true) && $acumulado ? __('Acumulado de enero a :mes.', ['mes' => $tituloMes]) : $rango) }}@if($reporte === 'auxiliar' && $cuenta) · {{ $cuenta->codigo }} {{ $cuenta->nombre }}@endif</p>
+    <p class="text-sm">@if($reporte === 'cartera'){{ $lado === 'proveedores' ? __('Cuentas por pagar') : __('Cuentas por cobrar') }} · @endif{{ in_array($reporte, ['balance', 'cartera'], true) ? __('Al cierre de :mes.', ['mes' => $tituloMes]) : ((in_array($reporte, ['resultados', 'centros'], true) && $acumulado) || in_array($reporte, ['flujo', 'margenes'], true) ? __('Acumulado de enero a :mes.', ['mes' => $tituloMes]) : $rango) }}@if($reporte === 'auxiliar' && $cuenta) · {{ $cuenta->codigo }} {{ $cuenta->nombre }}@endif</p>
 </div>
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4 print:hidden">
     <div class="flex flex-wrap gap-1 bg-gray-100 rounded-xl p-1">
@@ -35,7 +36,9 @@
     @include('despacho._tabla_resultados', ['r' => $resultados])
 
 @elseif($reporte === 'centros')
-    @php($cols = $porCentro['columnas'])
+    @php
+        $cols = $porCentro['columnas'];
+    @endphp
     @if(count($cols) <= 2)
         <div class="bg-white border border-gray-200 rounded-xl p-6 text-sm text-gray-500 max-w-3xl">
             {{ __('Ningún movimiento del periodo tiene centro de costo. Dalos de alta en el catálogo (Centros de costo) y márcalos al contabilizar o en la pestaña Pólizas.') }}
@@ -78,6 +81,117 @@
     <p class="text-sm text-gray-500 mb-3 print:hidden">{{ __('Al cierre de :mes.', ['mes' => $tituloMes]) }}</p>
     @include('despacho._tabla_balance', ['b' => $balance])
 
+@elseif($reporte === 'flujo')
+    @php
+        $f = $flujo;
+        $usados = collect(\App\Support\Contable\FlujoEfectivo::RUBROS)->filter(fn ($r, $k) => collect($f['meses'])->contains(fn ($m) => abs($m['rubros'][$k]) >= 0.005));
+        $secciones = ['operacion' => __('De la operación'), 'inversion' => __('De inversión'), 'financiamiento' => __('De financiamiento')];
+    @endphp
+    <p class="text-sm text-gray-500 mb-3 print:hidden">{{ __('Acumulado de enero a :mes.', ['mes' => $tituloMes]) }} {{ __('Lo que entró y salió de caja y bancos según las pólizas, repartido por su contrapartida.') }}</p>
+    <div class="viz-flujo bg-white border border-gray-200 rounded-xl p-4 mb-4 print:hidden"><div class="h-56"><canvas id="grafica-flujo"></canvas></div></div>
+    <div class="bg-white border border-gray-200 rounded-xl overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+                <tr><th class="text-left px-4 py-2">{{ __('Concepto') }}</th>
+                    @foreach($f['meses'] as $n => $m)<th class="text-right px-3 py-2">{{ $mesCorto($n) }}</th>@endforeach
+                    <th class="text-right px-3 py-2 text-gray-700">{{ __('Total') }}</th></tr>
+            </thead>
+            <tbody>
+                <tr class="text-gray-500"><td class="px-4 py-1.5">{{ __('Saldo inicial de caja y bancos') }}</td>
+                    @foreach($f['meses'] as $m)<td class="px-3 py-1.5 text-right whitespace-nowrap">{{ $dinero($m['inicial']) }}</td>@endforeach
+                    <td class="px-3 py-1.5 text-right whitespace-nowrap">{{ $dinero($f['inicial']) }}</td></tr>
+                @foreach($secciones as $sec => $nombreSec)
+                    @php
+                        $rubros = $usados->filter(fn ($r) => $r[1] === $sec);
+                    @endphp
+                    @continue($rubros->isEmpty())
+                    <tr class="bg-gray-50"><td colspan="{{ count($f['meses']) + 2 }}" class="px-4 py-1.5 font-semibold text-gray-700">{{ $nombreSec }}</td></tr>
+                    @foreach($rubros as $k => [$nombre])
+                        <tr><td class="px-4 py-1.5 pl-8 text-gray-700">{{ __($nombre) }}</td>
+                            @foreach($f['meses'] as $m)<td class="px-3 py-1.5 text-right whitespace-nowrap {{ $m['rubros'][$k] < 0 ? 'text-red-700' : '' }}">{{ $m['rubros'][$k] ? $dinero($m['rubros'][$k]) : '' }}</td>@endforeach
+                            <td class="px-3 py-1.5 text-right whitespace-nowrap font-semibold {{ $f['total'][$k] < 0 ? 'text-red-700' : '' }}">{{ $dinero($f['total'][$k]) }}</td></tr>
+                    @endforeach
+                @endforeach
+                <tr class="font-semibold border-t border-gray-200"><td class="px-4 py-2">{{ __('Flujo del mes') }}</td>
+                    @foreach($f['meses'] as $m)<td class="px-3 py-2 text-right whitespace-nowrap {{ $m['flujo'] < 0 ? 'text-red-700' : 'text-emerald-700' }}">{{ $dinero($m['flujo']) }}</td>@endforeach
+                    <td class="px-3 py-2 text-right whitespace-nowrap {{ $f['final'] - $f['inicial'] < 0 ? 'text-red-700' : 'text-emerald-700' }}">{{ $dinero($f['final'] - $f['inicial']) }}</td></tr>
+            </tbody>
+            <tfoot>
+                <tr class="font-bold border-t-2 border-gray-300"><td class="px-4 py-2.5">{{ __('Saldo final de caja y bancos') }}</td>
+                    @foreach($f['meses'] as $m)<td class="px-3 py-2.5 text-right whitespace-nowrap">{{ $dinero($m['final']) }}</td>@endforeach
+                    <td class="px-3 py-2.5 text-right whitespace-nowrap">{{ $dinero($f['final']) }}</td></tr>
+            </tfoot>
+        </table>
+    </div>
+    <p class="text-xs text-gray-500 mt-2">{{ __('Cuentas de caja y bancos: código agrupador 101 y 102. El IVA y las retenciones van con el gasto o la venta de su póliza; los traspasos entre bancos no cuentan. El saldo inicial es el del cierre del año anterior más los saldos iniciales capturados.') }}</p>
+    <style>.viz-flujo { --serie-1: #1baf7a; --serie-2: #2a78d6; --rejilla: #e7e5e4; --tinta: #52514e; } html.dark .viz-flujo { --serie-1: #199e70; --serie-2: #3987e5; --rejilla: #3a3a38; --tinta: #c3c2b7; }</style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const css = getComputedStyle(document.querySelector('.viz-flujo'));
+            const color = v => css.getPropertyValue(v).trim();
+            const meses = {{ Js::from(collect($f['meses'])->map(fn ($m, $n) => ['mes' => $mesCorto($n), 'flujo' => $m['flujo'], 'final' => $m['final']])->values()) }};
+            const pesos = n => '$' + Number(n).toLocaleString('es-MX', { maximumFractionDigits: 0 });
+            new Chart(document.getElementById('grafica-flujo'), {
+                data: { labels: meses.map(m => m.mes), datasets: [
+                    { type: 'bar', label: @js(__('Flujo del mes')), data: meses.map(m => m.flujo), backgroundColor: meses.map(m => m.flujo < 0 ? '#dc2626' : color('--serie-1')), borderRadius: 4, maxBarThickness: 28 },
+                    { type: 'line', label: @js(__('Saldo final')), data: meses.map(m => m.final), borderColor: color('--serie-2'), backgroundColor: color('--serie-2'), tension: 0.3, cubicInterpolationMode: 'monotone', pointRadius: 3 },
+                ] },
+                options: { maintainAspectRatio: false, plugins: { legend: { labels: { color: color('--tinta'), boxWidth: 12 } }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + pesos(c.parsed.y) } } },
+                    scales: { x: { grid: { display: false }, ticks: { color: color('--tinta') } }, y: { grid: { color: color('--rejilla') }, border: { display: false }, ticks: { color: color('--tinta'), callback: v => pesos(v) } } } },
+            });
+        })();
+    </script>
+
+@elseif($reporte === 'margenes')
+    @php
+        $g = $margenes;
+        $filasMargen = [
+            ['ingresos', __('Ingresos'), false], ['costos', __('− Costos'), false], ['bruta', __('Utilidad bruta'), true], ['margen_bruto', __('Margen bruto'), 'pct'],
+            ['gastos', __('− Gastos'), false], ['operacion', __('Utilidad de operación'), true], ['margen_operacion', __('Margen de operación'), 'pct'],
+            ['otros', __('Resultado integral de financiamiento y otros'), false], ['neta', __('Utilidad (pérdida) neta'), true], ['margen_neto', __('Margen neto'), 'pct'],
+        ];
+        $pct = fn ($v) => $v === null ? '—' : number_format($v, 1).'%';
+    @endphp
+    <p class="text-sm text-gray-500 mb-3 print:hidden">{{ __('Acumulado de enero a :mes.', ['mes' => $tituloMes]) }} {{ __('Cada margen es la utilidad entre los ingresos del mes.') }}</p>
+    <div class="viz-margen bg-white border border-gray-200 rounded-xl p-4 mb-4 print:hidden"><div class="h-56"><canvas id="grafica-margenes"></canvas></div></div>
+    <div class="bg-white border border-gray-200 rounded-xl overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+                <tr><th class="text-left px-4 py-2">{{ __('Concepto') }}</th>
+                    @foreach($g['meses'] as $n => $m)<th class="text-right px-3 py-2">{{ $mesCorto($n) }}</th>@endforeach
+                    <th class="text-right px-3 py-2 text-gray-700">{{ __('Acumulado') }}</th></tr>
+            </thead>
+            <tbody>
+                @foreach($filasMargen as [$k, $etiqueta, $tipo])
+                    <tr class="{{ $tipo === true ? 'font-semibold border-t border-gray-100' : ($tipo === 'pct' ? 'text-indigo-700 bg-indigo-50/40' : '') }}">
+                        <td class="px-4 py-1.5 {{ $tipo === false ? 'pl-8 text-gray-700' : '' }}">{{ $etiqueta }}</td>
+                        @foreach(array_merge($g['meses'], ['a' => $g['acumulado']]) as $m)
+                            <td class="px-3 py-1.5 text-right whitespace-nowrap {{ $tipo !== false && ($m[$k] ?? 0) < 0 ? 'text-red-700' : '' }}">{{ $tipo === 'pct' ? $pct($m[$k]) : $dinero($m[$k]) }}</td>
+                        @endforeach
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+    <p class="text-xs text-gray-500 mt-2">{{ __('Del estado de resultados de cada mes (cuentas 4 a 7), antes de ISR y PTU y sin la póliza de cierre. Sin ingresos en el mes no hay margen.') }}</p>
+    <style>.viz-margen { --serie-1: #2a78d6; --serie-2: #1baf7a; --serie-3: #d97706; --rejilla: #e7e5e4; --tinta: #52514e; } html.dark .viz-margen { --serie-1: #3987e5; --serie-2: #199e70; --serie-3: #f59e0b; --rejilla: #3a3a38; --tinta: #c3c2b7; }</style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const css = getComputedStyle(document.querySelector('.viz-margen'));
+            const color = v => css.getPropertyValue(v).trim();
+            const meses = {{ Js::from(collect($g['meses'])->map(fn ($m, $n) => ['mes' => $mesCorto($n)] + $m)->values()) }};
+            const serie = (k, label, c) => ({ label, data: meses.map(m => m[k]), borderColor: color(c), backgroundColor: color(c), tension: 0.3, cubicInterpolationMode: 'monotone', pointRadius: 3, spanGaps: false });
+            new Chart(document.getElementById('grafica-margenes'), {
+                type: 'line',
+                data: { labels: meses.map(m => m.mes), datasets: [serie('margen_bruto', @js(__('Margen bruto')), '--serie-1'), serie('margen_operacion', @js(__('Margen de operación')), '--serie-2'), serie('margen_neto', @js(__('Margen neto')), '--serie-3')] },
+                options: { maintainAspectRatio: false, plugins: { legend: { labels: { color: color('--tinta'), boxWidth: 12 } }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + (c.parsed.y === null ? '—' : c.parsed.y.toFixed(1) + '%') } } },
+                    scales: { x: { grid: { display: false }, ticks: { color: color('--tinta') } }, y: { grid: { color: color('--rejilla') }, border: { display: false }, ticks: { color: color('--tinta'), callback: v => v + '%' } } } },
+            });
+        })();
+    </script>
+
 @elseif($reporte !== 'cartera')
     <form method="GET" class="flex flex-wrap items-end gap-2 mb-4 print:hidden">
         <input type="hidden" name="ver" value="reportes"><input type="hidden" name="reporte" value="{{ $reporte }}"><input type="hidden" name="mes" value="{{ $mes }}">
@@ -99,7 +213,9 @@
 @endif
 
 @if($reporte === 'diario')
-    @php($d = $diario)
+    @php
+        $d = $diario;
+    @endphp
     <div class="bg-white border border-gray-200 rounded-xl overflow-x-auto print:border-0">
         <table class="w-full text-sm">
             <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
@@ -171,7 +287,9 @@
 
 @elseif($reporte === 'auxiliar')
     @if($auxiliar)
-        @php($a = $auxiliar)
+        @php
+            $a = $auxiliar;
+        @endphp
         <div class="bg-white border border-gray-200 rounded-xl overflow-x-auto">
             <table class="w-full text-sm">
                 <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
@@ -204,7 +322,9 @@
         <div class="bg-white border border-gray-200 rounded-xl p-8 text-center text-sm text-gray-500">{{ __('Elige una cuenta para ver sus movimientos. Una cuenta de mayor incluye sus subcuentas.') }}</div>
     @endif
 @elseif($reporte === 'cartera')
-    @php($k = $cartera)
+    @php
+        $k = $cartera;
+    @endphp
     <div class="flex flex-wrap items-center gap-3 mb-3 text-sm print:hidden">
         <div class="flex gap-1 bg-gray-100 rounded-xl p-1">
             @foreach(['clientes' => __('Por cobrar (clientes)'), 'proveedores' => __('Por pagar (proveedores)')] as $clave => $nombre)

@@ -94,6 +94,29 @@ class DespachoReportesController extends Controller
 
             return self::csv('Resultados_por_centro_'.$sufijo, ['Concepto', 'Cuenta', ...array_values($pc['columnas'])], $filas);
         }
+        if ($d['reporte'] === 'flujo') {
+            $f = $d['flujo'];
+            $meses = array_keys($f['meses']);
+            $col = fn (string $k) => array_map(fn ($n) => $f['meses'][$n][$k], $meses);
+            $filas = [[__('Saldo inicial de caja y bancos'), ...$col('inicial'), $f['inicial']]];
+            foreach (\App\Support\Contable\FlujoEfectivo::RUBROS as $k => [$nombre]) {
+                $filas[] = [__($nombre), ...array_map(fn ($n) => $f['meses'][$n]['rubros'][$k], $meses), $f['total'][$k]];
+            }
+            $filas[] = [__('Flujo del mes'), ...$col('flujo'), round($f['final'] - $f['inicial'], 2)];
+            $filas[] = [__('Saldo final de caja y bancos'), ...$col('final'), $f['final']];
+
+            return self::csv('Flujo_de_efectivo_'.$sufijo, ['Concepto', ...array_map(fn ($n) => sprintf('%04d-%02d', $ejercicio, $n), $meses), 'Total'], $filas);
+        }
+        if ($d['reporte'] === 'margenes') {
+            $g = $d['margenes'];
+            $meses = array_keys($g['meses']);
+            $filas = collect(['ingresos' => 'Ingresos', 'costos' => 'Costos', 'bruta' => 'Utilidad bruta', 'margen_bruto' => 'Margen bruto %', 'gastos' => 'Gastos',
+                'operacion' => 'Utilidad de operación', 'margen_operacion' => 'Margen de operación %', 'otros' => 'Resultado integral de financiamiento y otros',
+                'neta' => 'Utilidad (pérdida) neta', 'margen_neto' => 'Margen neto %'])
+                ->map(fn ($nombre, $k) => [$nombre, ...array_map(fn ($n) => $g['meses'][$n][$k] ?? '', $meses), $g['acumulado'][$k] ?? ''])->values();
+
+            return self::csv('Margenes_'.$sufijo, ['Concepto', ...array_map(fn ($n) => sprintf('%04d-%02d', $ejercicio, $n), $meses), 'Acumulado'], $filas);
+        }
         if ($d['reporte'] === 'mayor') {
             $filas = $d['mayor']->flatMap(fn ($cta) => $cta['meses']->map(fn ($r) => [
                 $cta['cuenta']->codigo, $cta['cuenta']->nombre, sprintf('%04d-%02d', $ejercicio, $r['periodo']), $r['inicial'], $r['cargos'], $r['abonos'], $r['final'],

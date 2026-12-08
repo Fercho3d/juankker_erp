@@ -446,6 +446,14 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   revalúa la cartera PPD al cierre del mes con reversa el día 1 (origen
   `revaluar`, tabla `revaluaciones`); `TipoCambio::dof()` trae el dólar del SIDOF
   (`sidof.segob.gob.mx`, sin llave) a `tipos_cambio`. En pruebas, `Http::fake`.
+- Flujo de efectivo y márgenes (Reportes): `FlujoEfectivo` reparte el dinero de
+  cada póliza con caja/bancos (agrupador 101/102; apertura, cierre y traspaso no
+  cuentan) entre sus contrapartidas por agrupador (`POR_AGRUPADOR`, gana el
+  prefijo más largo); IVA y retenciones (`ACOMPANAN`) van con la principal, y el
+  total siempre es el dinero real. `Estados::margenes` arma el estado de
+  resultados de cada mes. Prueba en `DespachoFlujoMargenesTest.php`. En
+  `_reportes` no uses `@php(...)` en línea (rompe los bloques `@php`) ni
+  `@json` con expresiones (usa `Js::from`).
 - Centros de costo (`CentroCosto`, `DespachoCentrosController`): uno por código
   y contribuyente; sólo en movimientos de cuentas de resultados
   (`deResultados`). El `Contabilizador` lo pone en el renglón del ingreso o

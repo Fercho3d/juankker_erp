@@ -158,7 +158,7 @@ class DespachoController extends Controller
         ];
     }
 
-    public const REPORTES = ['resultados', 'centros', 'balance', 'auxiliar', 'diario', 'mayor', 'cartera'];
+    public const REPORTES = ['resultados', 'centros', 'balance', 'auxiliar', 'diario', 'mayor', 'cartera', 'flujo', 'margenes'];
 
     /** Estado de resultados, balance general, auxiliar de una cuenta, libro diario o mayor (también para su Excel). */
     public static function datosReportes(Request $request, Contribuyente $c, int $ejercicio, int $periodo): array
@@ -179,6 +179,12 @@ class DespachoController extends Controller
         }
         if ($reporte === 'balance') {
             return $datos + ['balance' => $estados->balance($ejercicio, $periodo)];
+        }
+        if ($reporte === 'flujo') {
+            return $datos + ['flujo' => (new \App\Support\Contable\FlujoEfectivo($c))->delEjercicio($ejercicio, $periodo)];
+        }
+        if ($reporte === 'margenes') {
+            return $datos + ['margenes' => $estados->margenes($ejercicio, $periodo)];
         }
         if ($reporte === 'cartera') {
             $lado = $request->input('lado') === 'proveedores' ? 'proveedores' : 'clientes';
