@@ -26,8 +26,8 @@
             <tbody class="divide-y divide-gray-100">
                 @foreach($p->movimientos as $m)
                     <tr>
-                        <td class="px-4 py-1.5 whitespace-nowrap text-gray-700 w-40">{{ $m->cuenta->codigo }}</td>
-                        <td class="px-2 py-1.5 text-gray-700">{{ $m->cuenta->nombre }}
+                        <td class="hidden sm:table-cell px-4 py-1.5 whitespace-nowrap text-gray-700 w-40">{{ $m->cuenta->codigo }}</td>
+                        <td class="pl-3 pr-1 sm:px-2 py-1.5 text-gray-700"><span class="sm:hidden block text-xs text-gray-500">{{ $m->cuenta->codigo }}</span>{{ $m->cuenta->nombre }}
                             @if(\App\Http\Controllers\DespachoCentrosController::deResultados($m) && ($centros->isNotEmpty() || $m->centro))
                                 <form method="POST" action="{{ route('despacho.movimientos.centro', [$c->id, $m->id]) }}" class="inline print:hidden">@csrf
                                     <select name="centro_costo_id" onchange="this.form.submit()" title="{{ __('Centro de costo') }}"
@@ -39,14 +39,15 @@
                                 </form>
                             @endif
                         </td>
-                        <td class="px-4 py-1.5 text-right whitespace-nowrap w-32">{{ (float) $m->cargo ? $dinero($m->cargo) : '' }}</td>
-                        <td class="px-4 py-1.5 text-right whitespace-nowrap w-32">{{ (float) $m->abono ? $dinero($m->abono) : '' }}</td>
+                        <td class="px-2 sm:px-4 py-1.5 text-right whitespace-nowrap sm:w-32">{{ (float) $m->cargo ? $dinero($m->cargo) : '' }}</td>
+                        <td class="pl-2 pr-3 sm:px-4 py-1.5 text-right whitespace-nowrap sm:w-32">{{ (float) $m->abono ? $dinero($m->abono) : '' }}</td>
                     </tr>
                 @endforeach
                 <tr class="font-semibold">
-                    <td colspan="2" class="px-4 py-1.5 text-xs text-gray-500">{{ $p->movimientos->first()?->uuid }}</td>
-                    <td class="px-4 py-1.5 text-right">{{ $dinero($p->movimientos->sum('cargo')) }}</td>
-                    <td class="px-4 py-1.5 text-right">{{ $dinero($p->movimientos->sum('abono')) }}</td>
+                    <td class="hidden sm:table-cell"></td>
+                    <td class="pl-3 pr-1 sm:px-2 py-1.5 text-xs text-gray-500 break-all">{{ $p->movimientos->first()?->uuid }}</td>
+                    <td class="px-2 sm:px-4 py-1.5 text-right whitespace-nowrap">{{ $dinero($p->movimientos->sum('cargo')) }}</td>
+                    <td class="pl-2 pr-3 sm:px-4 py-1.5 text-right whitespace-nowrap">{{ $dinero($p->movimientos->sum('abono')) }}</td>
                 </tr>
             </tbody>
         </table>

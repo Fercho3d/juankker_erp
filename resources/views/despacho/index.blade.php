@@ -63,7 +63,7 @@
             @if($contribuyentes->isEmpty())
                 <div class="p-8 text-center text-sm text-gray-500">{{ __('Todavía no das de alta ningún cliente. Empieza con el formulario de la derecha.') }}</div>
             @else
-                <table class="w-full text-sm">
+                <table class="w-full text-sm tabla-tarjetas">
                     <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
                         <tr>
                             <th class="text-left px-4 py-2">{{ __('Cliente') }}</th>
@@ -80,7 +80,7 @@
                                     <a href="{{ route('despacho.show', $c->id) }}" class="font-semibold text-indigo-600 hover:underline">{{ $c->razon_social }}</a>
                                     <div class="text-xs text-gray-500">{{ $c->rfc }}@if(! $c->activo) · {{ __('Inactivo') }}@endif</div>
                                 </td>
-                                <td class="px-4 py-3 whitespace-nowrap">
+                                <td class="px-4 py-3 whitespace-nowrap" data-etiqueta="{{ __('Declaración') }}">
                                     @if($d = $e['declaracion'])
                                         <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">{{ __('Presentada') }} {{ $d->presentada_el->format('d/m') }}</span>
                                         @if($d->isr !== null || $d->iva !== null)
@@ -91,7 +91,7 @@
                                            class="px-2 py-0.5 rounded-full text-xs font-semibold {{ $dias < 0 ? 'bg-red-600 text-white' : 'bg-amber-100 text-amber-800' }}">{{ $dias < 0 ? __('Vencida') : __('Por presentar') }}</a>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3">
+                                <td class="px-4 py-3" data-etiqueta="{{ __('Pendientes') }}">
                                     @forelse(array_slice($e['alertas'], 0, 3) as $a)
                                         <a href="{{ route('despacho.show', [$c->id, 'ver' => $a['ver'], 'mes' => sprintf('%04d-%02d', $ejercicio, $periodo)]) }}" class="block mb-1 px-2 py-0.5 rounded border text-xs {{ $colores[$a['nivel']] }} hover:underline">{{ $a['texto'] }}</a>
                                     @empty

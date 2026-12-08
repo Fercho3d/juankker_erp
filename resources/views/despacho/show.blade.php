@@ -12,7 +12,7 @@
 @endphp
 
 @section('content')
-<div class="w-full px-4 sm:px-6 py-6">
+<div class="despacho w-full px-4 sm:px-6 py-6">
     <a href="{{ route('despacho.index') }}" class="text-sm text-indigo-600 hover:underline print:hidden">← {{ __('Despacho contable') }}</a>
     <div class="flex flex-wrap items-end justify-between gap-4 mt-2 mb-4">
         <div>
@@ -33,7 +33,16 @@
         @endif
     </div>
 
-    <nav class="flex gap-1 border-b border-gray-200 mb-5 overflow-x-auto print:hidden">
+    {{-- En el celular las 13 pestañas no caben: un selector --}}
+    <label class="sm:hidden block mb-4 print:hidden">
+        <span class="sr-only">{{ __('Sección') }}</span>
+        <select class="{{ $input }} w-full font-semibold" onchange="location.href = this.value">
+            @foreach($tabs as $clave => $etiqueta)
+                <option value="{{ route('despacho.show', [$c->id, 'ver' => $clave, 'mes' => $mes]) }}" @selected($pestaña === $clave)>{{ $etiqueta }}@if($clave === 'cfdi' && $pendientes) ({{ $pendientes }})@endif</option>
+            @endforeach
+        </select>
+    </label>
+    <nav class="hidden sm:flex gap-1 border-b border-gray-200 mb-5 overflow-x-auto print:hidden">
         @foreach($tabs as $clave => $etiqueta)
             <a href="{{ route('despacho.show', [$c->id, 'ver' => $clave, 'mes' => $mes]) }}"
                class="px-4 py-2 text-sm font-semibold border-b-2 -mb-px whitespace-nowrap {{ $pestaña === $clave ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-800' }}">

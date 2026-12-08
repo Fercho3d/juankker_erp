@@ -196,8 +196,8 @@
     <form method="GET" class="flex flex-wrap items-end gap-2 mb-4 print:hidden">
         <input type="hidden" name="ver" value="reportes"><input type="hidden" name="reporte" value="{{ $reporte }}"><input type="hidden" name="mes" value="{{ $mes }}">
         @if($reporte === 'auxiliar')
-            <label class="text-xs text-gray-600">{{ __('Cuenta') }}
-                <select name="cuenta" class="{{ $input }} block mt-0.5 max-w-md" onchange="this.form.submit()">
+            <label class="text-xs text-gray-600 w-full sm:w-auto">{{ __('Cuenta') }}
+                <select name="cuenta" class="{{ $input }} block mt-0.5 w-full sm:w-auto max-w-full sm:max-w-md" onchange="this.form.submit()">
                     <option value="">{{ __('Elige una cuenta') }}</option>
                     @foreach($cuentas as $cta)<option value="{{ $cta->id }}" @selected($cuenta?->id === $cta->id)>{{ str_repeat('· ', $cta->nivel - 1) }}{{ $cta->codigo }} {{ $cta->nombre }}</option>@endforeach
                 </select>

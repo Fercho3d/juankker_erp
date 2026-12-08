@@ -515,6 +515,10 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   (`App\Support\Locale`), mismo esquema que CargoSuite: se guardan en
   `users.theme`/`users.locale` y en cookie, y los aplica `SetLocale` y
   `partials/theme-script`.
+- **Celular:** una tabla que en el celular deba verse como tarjetas lleva
+  `tabla-tarjetas` y `data-etiqueta` en sus celdas (`shell.css`). En el despacho
+  (`.despacho`), las tablas dentro de `overflow-x-auto` fijan su primera columna
+  en el celular. Revisa a 375 px que nada se salga de la pantalla.
 - **Modo oscuro:** las vistas usan colores de Tailwind escritos a mano y
   `public/css/dark.css` los reasigna bajo `html.dark`. Si una vista nueva usa un
   tono que no está ahí y se ve mal en oscuro, se agrega a esa hoja.

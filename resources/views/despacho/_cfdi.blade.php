@@ -123,7 +123,7 @@
             {{ $estado === 'pendiente' ? __('No hay nada por revisar.') : ($estado === 'cancelado' ? __('Ningún CFDI está cancelado en el SAT.') : __('No hay CFDI en :mes.', ['mes' => $tituloMes])) }}
         </div>
     @else
-        <table class="w-full text-sm">
+        <table class="w-full text-sm tabla-tarjetas">
             <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
                 <tr>
                     <th class="text-left px-3 py-2">{{ __('Fecha') }}</th>
@@ -136,7 +136,7 @@
             <tbody class="divide-y divide-gray-100">
                 @foreach($cfdis as $f)
                     <tr class="align-top">
-                        <td class="px-3 py-2 whitespace-nowrap text-gray-700">{{ $f->fecha->format('d/m/Y') }}</td>
+                        <td class="px-3 py-2 whitespace-nowrap text-gray-700 font-semibold sm:font-normal">{{ $f->fecha->format('d/m/Y') }}</td>
                         <td class="px-3 py-2 whitespace-nowrap">
                             <span class="text-xs font-semibold {{ $f->direccion === 'emitida' ? 'text-emerald-700' : 'text-indigo-700' }}">{{ $f->direccion === 'emitida' ? __('Emitida') : __('Recibida') }}</span>
                             <div class="text-xs text-gray-500">{{ $tipos[$f->tipo_comprobante] ?? $f->tipo_comprobante }} · {{ $f->metodo_pago ?: '—' }} · {{ $f->uso_cfdi ?: '—' }}</div>
@@ -154,11 +154,11 @@
                             </div>
                             <div class="text-xs text-gray-500">{{ $f->rfcTercero() }} · <span title="{{ $f->uuid }}">{{ substr($f->uuid, 0, 8) }}</span></div>
                         </td>
-                        <td class="px-3 py-2 text-right whitespace-nowrap text-gray-900">
+                        <td class="px-3 py-2 text-right whitespace-nowrap text-gray-900" data-etiqueta="{{ __('Total') }}">
                             ${{ $dinero($f->tipo_comprobante === 'P' ? ($f->pago['monto'] ?? 0) : $f->total) }}
                             @if($f->moneda && $f->moneda !== 'MXN')<div class="text-xs text-gray-500">{{ $f->moneda }}</div>@endif
                         </td>
-                        <td class="px-3 py-2 min-w-[18rem]">
+                        <td class="px-3 py-2 min-w-[18rem]" data-etiqueta="{{ __('Contabilidad') }}">
                             @if($f->estado === 'contabilizado' && $f->poliza)
                                 <a href="{{ route('despacho.show', [$c->id, 'ver' => 'polizas', 'mes' => $f->poliza->fecha->format('Y-m')]) }}#poliza-{{ $f->poliza->id }}"
                                    class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">{{ __('Póliza') }} {{ $f->poliza->tipo }}-{{ $f->poliza->numero }}</a>

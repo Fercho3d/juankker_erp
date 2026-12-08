@@ -596,3 +596,29 @@ html.dark .pro-badge { background: rgba(245, 158, 11, .16); color: #fcd34d; }
 /* "Instalar la app": oculto hasta que el navegador ofrece instalarla (partials/pwa) */
 [data-instalar][hidden] { display: none !important; }
 button.shell-guest-link { background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
+
+/* Tablas que en el celular se vuelven tarjetas: cada renglón una tarjeta y cada
+   celda con su etiqueta (data-etiqueta). Las celdas `hidden sm:table-cell` siguen ocultas. */
+@media (max-width: 639px) {
+    .tabla-tarjetas thead { display: none; }
+    .tabla-tarjetas, .tabla-tarjetas tbody, .tabla-tarjetas tr, .tabla-tarjetas td { display: block; width: 100%; }
+    .tabla-tarjetas tr { padding: .75rem 1rem; }
+    .tabla-tarjetas td { padding: .2rem 0 !important; text-align: left !important; min-width: 0 !important; white-space: normal !important; }
+    .tabla-tarjetas td.hidden { display: none; }
+    .tabla-tarjetas td[data-etiqueta]::before {
+        content: attr(data-etiqueta); display: block; margin-top: .35rem;
+        font-size: .68rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #6b7280;
+    }
+    html.dark .tabla-tarjetas td[data-etiqueta]::before { color: #9ca3af; }
+}
+
+/* Despacho en el celular: las tablas anchas (balanza, meses del año) se recorren
+   de lado con la primera columna fija para no perder de vista el concepto. */
+@media (max-width: 639px) {
+    .despacho .overflow-x-auto > table:not(.tabla-tarjetas) tr > :first-child:not([colspan]) {
+        position: sticky; left: 0; z-index: 1; background-color: #fff; box-shadow: 1px 0 0 #e5e7eb;
+    }
+    .despacho .overflow-x-auto > table:not(.tabla-tarjetas) thead tr > :first-child { background-color: #f9fafb; }
+    html.dark .despacho .overflow-x-auto > table:not(.tabla-tarjetas) tr > :first-child:not([colspan]) { background-color: var(--d-surface); box-shadow: 1px 0 0 var(--d-b2); }
+    html.dark .despacho .overflow-x-auto > table:not(.tabla-tarjetas) thead tr > :first-child { background-color: var(--d-surface-2); }
+}
