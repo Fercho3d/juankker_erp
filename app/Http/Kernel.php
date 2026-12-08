@@ -70,6 +70,8 @@ class Kernel extends HttpKernel
         'pac' => \App\Http\Middleware\PacHabilitado::class,
         'whatsapp.activo' => \App\Http\Middleware\WhatsAppActivo::class,
         'crm.escritura' => \App\Http\Middleware\CrmEscritura::class,
+        'sin.token.despacho' => \App\Http\Middleware\SinTokenDelDespacho::class,
+        'despacho.token' => \App\Http\Middleware\TokenDelDespacho::class,
         'superadmin' => \App\Http\Middleware\SuperadminMiddleware::class,
         'password.confirm' => \Illuminate\Auth\Middleware\RequirePassword::class,
         'precognitive' => \Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests::class,

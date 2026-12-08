@@ -29,6 +29,9 @@ class Premium
         }
 
         if ($blocked) {
+            // La API no sigue redirecciones a la página de precios
+            abort_if($request->expectsJson(), 403, __('Tu plan no incluye esta función.'));
+
             return redirect()->route('pricing')->with('premium_required', $org && $org->esPremium()
                 ? __('Tu plan no incluye esta función. Cámbiate a un plan que la incluya para usarla.')
                 : __('Esta función es Premium. Activa un plan para desbloquearla.'));

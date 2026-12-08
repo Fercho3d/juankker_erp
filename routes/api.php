@@ -25,7 +25,7 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
  | Mejores prospectos para escribirles:
  |        /api/crm/leads?orden=mejores&sin_seguimiento=1&con_email=1&per_page=20
  */
-Route::middleware(['auth:sanctum', 'acceso:crm'])->prefix('crm')->name('api.crm.')->group(function () {
+Route::middleware(['auth:sanctum', 'sin.token.despacho', 'acceso:crm'])->prefix('crm')->name('api.crm.')->group(function () {
     $crm = \App\Http\Controllers\Api\CrmApiController::class;
 
     Route::get('resumen', [$crm, 'resumen'])->name('resumen');
@@ -58,10 +58,32 @@ Route::middleware(['auth:sanctum', 'acceso:crm'])->prefix('crm')->name('api.crm.
  |   claude mcp add --transport http juancker-crm https://erp.juancker.com/api/mcp \
  |     --header "Authorization: Bearer <token de crm:token>"
  */
-Route::middleware(['auth:sanctum', 'acceso:crm'])->group(function () {
+Route::middleware(['auth:sanctum', 'sin.token.despacho', 'acceso:crm'])->group(function () {
     Route::post('mcp', \App\Http\Controllers\Api\McpController::class)->name('api.mcp');
     Route::get('mcp', [\App\Http\Controllers\Api\McpController::class, 'sinFlujo']);
 });
+
+/* ==================== Despacho contable ====================
+ | Tokens en Despacho → API (/despacho/api), con habilidades propias
+ | (despacho:leer, despacho:escribir); los del CRM no sirven aquí.
+ | Documentación: docs/api-despacho.md
+ */
+Route::middleware(['auth:sanctum', 'despacho.token:leer', 'premium:despacho', 'acceso:contabilidad'])
+    ->prefix('despacho')->name('api.despacho.')->group(function () {
+        $api = \App\Http\Controllers\Api\DespachoApiController::class;
+        Route::get('contribuyentes', [$api, 'index'])->name('index');
+        Route::get('contribuyentes/{contribuyente}', [$api, 'show'])->whereNumber('contribuyente')->name('show');
+        Route::get('contribuyentes/{contribuyente}/cfdi', [$api, 'cfdi'])->whereNumber('contribuyente')->name('cfdi');
+        Route::get('contribuyentes/{contribuyente}/polizas', [$api, 'polizas'])->whereNumber('contribuyente')->name('polizas');
+        Route::get('contribuyentes/{contribuyente}/catalogo', [$api, 'catalogo'])->whereNumber('contribuyente')->name('catalogo');
+        Route::get('contribuyentes/{contribuyente}/balanza', [$api, 'balanza'])->whereNumber('contribuyente')->name('balanza');
+        Route::get('contribuyentes/{contribuyente}/impuestos', [$api, 'impuestos'])->whereNumber('contribuyente')->name('impuestos');
+        Route::get('contribuyentes/{contribuyente}/reportes/{reporte}', [$api, 'reporte'])->whereNumber('contribuyente')
+            ->whereIn('reporte', \App\Http\Controllers\Api\DespachoApiController::REPORTES)->name('reporte');
+
+        Route::post('contribuyentes/{contribuyente}/cfdi', [$api, 'subirCfdi'])->whereNumber('contribuyente')
+            ->middleware(['despacho.token:escribir', 'throttle:30,1'])->name('cfdi.store');
+    });
 
 Route::middleware('throttle:20,1')->prefix('oauth')->name('oauth.')->group(function () {
     Route::post('register', [\App\Http\Controllers\OAuthController::class, 'registrar'])->name('registrar');

@@ -157,6 +157,8 @@ class AislamientoEntreEmpresasTest extends TestCase
             'cuenta_contable_id' => $contribuyente->cuentas()->where('codigo', '102-01')->value('id'),
             'fecha' => now()->toDateString(), 'descripcion' => $this->secreto('bancario'), 'deposito' => 10, 'huella' => sha1('ajeno'),
         ]);
+        $this->blancos['tokenApi'] = $this->blancos['miembro']->createToken(\App\Support\TokenDespacho::PREFIJO.$this->secreto('token'), [\App\Support\TokenDespacho::LEER])->accessToken;
+        $this->blancos['reporte'] = (new \App\Models\Poliza)->forceFill(['id' => 'balance']); // {reporte} no es registro: sólo aporta "balance" a la URL
         $this->blancos['descarga'] = \App\Models\ContribuyenteDescarga::create([
             'organization_id' => $org, 'contribuyente_id' => $contribuyente->id, 'id_solicitud' => $this->secreto('descarga'),
             'tipo' => 'recibida', 'desde' => now()->subMonth(), 'hasta' => now()->subDay(),
@@ -241,12 +243,18 @@ class AislamientoEntreEmpresasTest extends TestCase
         $this->assertSame([], $fallas, "Fugas entre empresas:\n".implode("\n", $fallas));
     }
 
+    /** La API del despacho sólo acepta sus propias habilidades; el resto, las de siempre. */
+    private function habilidades(string $url): array
+    {
+        return str_starts_with($url, '/api/despacho') ? [\App\Support\TokenDespacho::LEER, \App\Support\TokenDespacho::ESCRIBIR] : [];
+    }
+
     private function pedir(string $metodo, string $url, string $nombre, Model $blanco)
     {
         $this->app['auth']->forgetGuards();
         session()->forget('errors');
         session(['efirma.confirmada_at' => now()->timestamp]);
-        str_starts_with($url, '/api/') ? Sanctum::actingAs($this->yo) : $this->actingAs($this->yo);
+        str_starts_with($url, '/api/') ? Sanctum::actingAs($this->yo, $this->habilidades($url)) : $this->actingAs($this->yo);
         $datos = $metodo === 'GET' ? [] : $this->carga($nombre, $blanco);
 
         return str_starts_with($url, '/api/')
@@ -272,8 +280,8 @@ class AislamientoEntreEmpresasTest extends TestCase
             '/inventario', '/ventas', '/pos', '/crm', '/crm/tablero', '/crm/papelera', '/crm/leads/nuevo', '/crm/importar', '/crm/correos', '/crm/respuestas',
             '/equipo', '/productos/create', '/clientes?search=SECRETO', '/productos?search=SECRETO', '/inventario?search=SECRETO',
             '/crm/tablero?search=SECRETO', '/crm/papelera?search=SECRETO', '/pos/search?q=SECRETO',
-            '/facturas', '/facturas?search=SECRETO', '/reportes/mensual', '/reportes/anual', '/sat/descarga', '/declaraciones', '/finanzas', '/despacho'];
-        $api = ['/api/crm/leads', '/api/crm/leads?search=SECRETO', '/api/crm/pendientes', '/api/crm/etapas', '/api/crm/resumen'];
+            '/facturas', '/facturas?search=SECRETO', '/reportes/mensual', '/reportes/anual', '/sat/descarga', '/declaraciones', '/finanzas', '/despacho', '/despacho/api'];
+        $api = ['/api/crm/leads', '/api/crm/leads?search=SECRETO', '/api/crm/pendientes', '/api/crm/etapas', '/api/crm/resumen', '/api/despacho/contribuyentes'];
 
         $fugas = [];
         foreach ($pantallas as $url) {
@@ -287,7 +295,7 @@ class AislamientoEntreEmpresasTest extends TestCase
         }
         foreach ($api as $url) {
             $this->app['auth']->forgetGuards();
-            Sanctum::actingAs($this->yo);
+            Sanctum::actingAs($this->yo, $this->habilidades($url));
             $cuerpo = (string) $this->getJson($url)->getContent();
             foreach ($this->secretos as $s) {
                 if (str_contains($cuerpo, $s)) {

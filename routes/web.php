@@ -267,6 +267,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [$d, 'index'])->name('index');
             Route::post('/', [$d, 'store'])->name('store');
             Route::post('resumen-correo', [$d, 'resumenCorreo'])->name('resumen-correo');
+            $t = App\Http\Controllers\DespachoApiTokensController::class;
+            Route::get('api', [$t, 'index'])->name('api');
+            Route::post('api/tokens', [$t, 'store'])->name('api.tokens.store');
+            Route::delete('api/tokens/{tokenApi}', [$t, 'destroy'])->whereNumber('tokenApi')->name('api.tokens.destroy');
             Route::get('{contribuyente}', [$d, 'show'])->whereNumber('contribuyente')->name('show');
             Route::post('{contribuyente}/importar', [$d, 'importar'])->whereNumber('contribuyente')->name('importar');
             Route::post('{contribuyente}/traer-sat', [$d, 'traerSat'])->whereNumber('contribuyente')->name('traer-sat');

@@ -24,7 +24,7 @@ class DespachoContableTest extends TestCase
 {
     use DatabaseTransactions;
 
-    private const RFC = 'CACX7605101P8';
+    public const RFC = 'CACX7605101P8';
 
     private User $user;
 

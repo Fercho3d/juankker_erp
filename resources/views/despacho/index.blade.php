@@ -142,6 +142,11 @@
                     {{ $recibeResumen ? __('Dejar de recibirlo') : __('Recibirlo') }}
                 </button>
             </form>
+
+            <a href="{{ route('despacho.api') }}" class="block bg-white border border-gray-200 rounded-xl p-5 hover:border-indigo-300">
+                <h2 class="font-semibold text-gray-900">{{ __('API del despacho') }}</h2>
+                <p class="text-xs text-gray-500 mt-1">{{ __('Tokens y documentación para consultar la contabilidad desde otro sistema.') }}</p>
+            </a>
         </div>
     </div>
 </div>
