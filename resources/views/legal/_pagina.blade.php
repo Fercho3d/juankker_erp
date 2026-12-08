@@ -1,5 +1,7 @@
 {{-- Marco común de las páginas legales: título, fecha y navegación entre ellas. --}}
 @extends('layouts.app')
+@section('seo_titulo', trim($__env->yieldContent('titulo')).' · '.config('legal.nombre_comercial'))
+@push('seo')<link rel="canonical" href="{{ url()->current() }}">@endpush
 @push('styles')<script src="https://cdn.tailwindcss.com"></script>@endpush
 
 @section('content')

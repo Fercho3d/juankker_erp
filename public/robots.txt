@@ -1,2 +1,9 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /api/
+Disallow: /oauth/
+Disallow: /portal/
+Disallow: /superadmin
+Disallow: /login/codigo
+
+Sitemap: https://erp.juancker.com/sitemap.xml

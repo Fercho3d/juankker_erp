@@ -613,7 +613,14 @@ CONTPAQi y "Solicitar el despacho" por correo a `legal.correo`, porque ningún
 plan lo trae), Claude/MCP, seguridad, pasos, planes con precio desde `plans`
 (respeta `show_plans`/`show_prices` de superadmin) y preguntas. No se anuncian
 el WhatsApp con IA (apagado), la exportación TXT a CONTPAQi (sin probar con un
-despacho real) ni compras, nómina o producción del ERP (no tienen pantallas). **Sólo se anuncia
+despacho real) ni compras, nómina o producción del ERP (no tienen pantallas).
+**SEO:** `layouts.app` acepta `@section('seo_titulo')`, `@section('seo_descripcion')`
+y `@push('seo')` (canonical, Open Graph, JSON-LD), y pone `noindex` a todo lo
+que se ve con sesión. La portada trae Organization, WebSite, SoftwareApplication
+(precios de `plans` si se muestran) y FAQPage de sus mismas preguntas; la imagen
+para redes es `public/og-portada.png` (1200×630). `/sitemap.xml`
+(`SitemapController::PAGINAS`) y `public/robots.txt`. Prueba en
+`PortadaSeoTest.php`. **Sólo se anuncia
 lo que el sistema hace**: la lista vieja (`config/erp_features.php`) prometía
 tienda en línea, monedero, autofactura y cotizaciones que no existen.
 

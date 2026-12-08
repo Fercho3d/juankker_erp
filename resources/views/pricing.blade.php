@@ -1,4 +1,7 @@
 @extends('layouts.app')
+@section('seo_titulo', __('Planes y precios del ERP · Juancker'))
+@section('seo_descripcion', __('Planes de Juancker ERP en pesos mexicanos: punto de venta, inventario, CRM y facturación CFDI 4.0. Prueba el plan Básico 14 días sin tarjeta.'))
+@push('seo')<link rel="canonical" href="{{ route('pricing') }}">@endpush
 @push('styles')<script src="https://cdn.tailwindcss.com"></script>@endpush
 
 @section('content')

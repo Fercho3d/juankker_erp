@@ -81,7 +81,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $titulo ? $titulo.' · ' : '' }}{{ config('app.name', 'Juancker ERP') }}</title>
+    @php $tituloSeo = trim($__env->yieldContent('seo_titulo')); @endphp
+    {{-- Las secciones en línea ya vienen escapadas por Blade --}}
+    <title>@if($tituloSeo){!! $tituloSeo !!}@else{{ ($titulo ? $titulo.' · ' : '').config('app.name', 'Juancker ERP') }}@endif</title>
+    @hasSection('seo_descripcion')<meta name="description" content="@yield('seo_descripcion')">@endif
+    @auth<meta name="robots" content="noindex, nofollow">@endauth
+    @stack('seo')
     @include('partials.theme-script')
     @include('partials.pwa', ['colorBarra' => $temaResuelto === \App\Support\Theme::Dark ? '#0b0f17' : '#ffffff'])
     <link rel="preconnect" href="https://fonts.googleapis.com">

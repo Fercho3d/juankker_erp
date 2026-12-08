@@ -36,7 +36,8 @@ use App\Http\Controllers\TeamInvitationController;
 use App\Http\Controllers\WelcomeController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [WelcomeController::class, 'index']);
+Route::get('/', [WelcomeController::class, 'index'])->name('welcome');
+Route::get('/sitemap.xml', App\Http\Controllers\SitemapController::class)->name('sitemap');
 // Arranque de la app instalada: cada quien a su inicio; sin sesión, a entrar
 Route::get('/app', fn () => auth()->check() ? redirect(auth()->user()->inicio()) : redirect()->route('login'))->name('app.inicio');
 

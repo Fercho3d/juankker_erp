@@ -1,5 +1,7 @@
 @extends('layouts.app')
 @push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=5">@endpush
+@section('seo_titulo', __('Juancker ERP: punto de venta, facturación CFDI 4.0 y contabilidad en la nube'))
+@section('seo_descripcion', __('ERP en la nube para México: punto de venta, inventario, CRM y facturación CFDI 4.0, y contabilidad para despachos con descarga del SAT, DIOT y contabilidad electrónica.'))
 
 @section('content')
 @php
@@ -336,7 +338,7 @@
                     </div>
                 @endif
                 <div class="lp-planes">
-                    @php($hayOferta = $planes->contains(fn ($p) => $p->enOferta()))
+                    @php $hayOferta = $planes->contains(fn ($p) => $p->enOferta()); @endphp
                     @foreach($planes->reject->solo_anual as $plan)
                         <article class="lp-plan {{ $plan->destacado ? 'destacado' : '' }}">
                             @if($plan->destacado)<span class="lp-plan-etiqueta">{{ __('El más elegido') }}</span>@endif
@@ -405,3 +407,49 @@
     </p>
 </div>
 @endsection
+
+@push('seo')
+@php
+    $urlPortada = url('/');
+    $imagen = asset('og-portada.png');
+    $tituloSeo = __('Juancker ERP: punto de venta, facturación CFDI 4.0 y contabilidad en la nube');
+    $descripcionSeo = __('ERP en la nube para México: punto de venta, inventario, CRM y facturación CFDI 4.0, y contabilidad para despachos con descarga del SAT, DIOT y contabilidad electrónica.');
+    $software = [
+        '@type' => 'SoftwareApplication', 'name' => 'Juancker ERP', 'url' => $urlPortada, 'image' => $imagen,
+        'applicationCategory' => 'BusinessApplication', 'applicationSubCategory' => 'ERP',
+        'operatingSystem' => 'Web, Windows, macOS, Android, iOS', 'inLanguage' => ['es-MX', 'en'],
+        'description' => $descripcionSeo, 'publisher' => ['@id' => 'https://juancker.com/#organizacion'],
+    ];
+    $mensuales = $mostrarPrecios ? $planes->reject(fn ($p) => $p->solo_anual || $p->isFree())->map(fn ($p) => (float) $p->precioMensual())->filter() : collect();
+    if ($mensuales->isNotEmpty()) {
+        $software['offers'] = ['@type' => 'AggregateOffer', 'priceCurrency' => 'MXN', 'lowPrice' => $mensuales->min(),
+            'highPrice' => $mensuales->max(), 'offerCount' => $mensuales->count(), 'url' => rtrim($urlPortada, '/').'/#planes'];
+    }
+    $ld = ['@context' => 'https://schema.org', '@graph' => [
+        ['@type' => 'Organization', '@id' => 'https://juancker.com/#organizacion', 'name' => 'Juancker', 'url' => 'https://juancker.com',
+            'logo' => asset('pwa/icono-512.png'), 'email' => config('legal.correo'),
+            'address' => ['@type' => 'PostalAddress', 'addressRegion' => 'Aguascalientes', 'addressCountry' => 'MX']],
+        ['@type' => 'WebSite', 'name' => 'Juancker ERP', 'url' => $urlPortada, 'inLanguage' => 'es-MX'],
+        $software,
+        ['@type' => 'FAQPage', 'mainEntity' => array_map(fn ($q) => ['@type' => 'Question', 'name' => $q[0],
+            'acceptedAnswer' => ['@type' => 'Answer', 'text' => $q[1]]], $preguntas)],
+    ]];
+@endphp
+    <link rel="canonical" href="{{ $urlPortada }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Juancker ERP">
+    <meta property="og:locale" content="{{ app()->getLocale() === 'en' ? 'en_US' : 'es_MX' }}">
+    <meta property="og:url" content="{{ $urlPortada }}">
+    <meta property="og:title" content="{{ $tituloSeo }}">
+    <meta property="og:description" content="{{ $descripcionSeo }}">
+    <meta property="og:image" content="{{ $imagen }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ __('Juancker ERP: vende, factura y lleva la contabilidad en un solo sistema') }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $tituloSeo }}">
+    <meta name="twitter:description" content="{{ $descripcionSeo }}">
+    <meta name="twitter:image" content="{{ $imagen }}">
+    <script type="application/ld+json">{!! json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
+@endpush
+
