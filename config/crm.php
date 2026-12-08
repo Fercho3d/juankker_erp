@@ -106,7 +106,7 @@ return [
         // no traen sector, así que la lista va con '*' (cualquier sector).
         // `:precio` sale de `plan` y dice la fecha de la oferta sólo si sigue.
         'despachos' => [
-            'por_dia' => (int) env('CRM_DESPACHOS_POR_DIA', 0),
+            'por_dia' => (int) env('CRM_DESPACHOS_POR_DIA', 10),
             'publico' => 'todos',
             'giros' => $girosContables,
             'plan' => 'despacho_inicial',
