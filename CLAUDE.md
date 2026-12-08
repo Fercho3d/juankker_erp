@@ -522,6 +522,12 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   los que retuvo él a 213.05. El IEPS no es ingreso en el `PapelTrabajo`. Los
   CFDI viejos sin esas llaves se releen del XML al contabilizar. Prueba en
   `DespachoOtrosImpuestosTest.php`.
+- Cuenta por uso del CFDI (`Contabilizador::cuentaPorOmision`): inversiones
+  I01–I08 a la cuenta oficial del activo (`agrupadorDeInversion`, de
+  `Depreciacion::TIPOS`); D01–D10 recibidas se apartan (ignorado) sólo si
+  `motivo` es null —"Reactivar" deja un motivo para que no se vuelvan a
+  apartar—; venta sin IVA con tasa 0 y exento se reparte (`repartir`) entre
+  401.04 y 401.07. Prueba en `DespachoUsosCfdiTest.php`.
 - Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`),
   `DespachoSaldosCierreTest.php`, `DespachoSatTest.php`, `DespachoDescargaSatTest.php`
   (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php`, `DespachoOperacionErpTest.php`, `DespachoCarteraTest.php`, `DespachoNominaTest.php`, `DespachoPortalTest.php`, `DespachoActivosTest.php`, `DespachoPtuTest.php`, `DespachoEstatusSatTest.php`, `DespachoCentrosCostoTest.php` y `DespachoRevaluacionTest.php`.

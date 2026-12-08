@@ -86,6 +86,12 @@ class Contabilizador
             return Poliza::find($polizaId);
         }
 
+        if (! $cuenta && $this->esDeduccionPersonal($cfdi) && $cfdi->motivo === null && ! $this->regla($cfdi)) {
+            $cfdi->update(['estado' => 'ignorado', 'motivo' => __('Deducción personal (uso :u): no es gasto del negocio, cuenta en la declaración anual. Si sí va en la contabilidad, reactívalo y elige la cuenta.', ['u' => $cfdi->uso_cfdi])]);
+
+            return null;
+        }
+
         $plan = $cfdi->tipo_comprobante === 'P' ? $this->pago($cfdi) : $this->comprobante($cfdi, $cuenta, $centro);
         if (is_string($plan)) {
             $cfdi->update(['estado' => 'pendiente', 'motivo' => $plan]);
@@ -125,6 +131,9 @@ class Contabilizador
             return $cuenta;
         }
 
+        // Ingreso sin IVA con tasa 0% y exento a la vez: [cuenta, parte de la base] por cada uno
+        $ingresos = is_array($cuenta) ? $cuenta : [[$cuenta, 1.0]];
+        $cuenta = $ingresos[0][0];
         if ($emitida) {
             if (abs($otros - ($ieps + $locTras - $locRet)) > 0.05) {
                 return __('Trae otros impuestos (IEPS retenido u otros): elige cómo registrarla a mano.');
@@ -137,7 +146,7 @@ class Contabilizador
                 [$this->catalogo->rol('iva_retenido_a_favor'), $ivaRet, 0],
                 // Retenciones locales (5 al millar, etc.): gasto del contribuyente
                 [$locRet ? $this->catalogo->porAgrupador(self::LOCALES_GASTO) : null, $locRet, 0],
-                [$cuenta, 0, $base, $centro],
+                ...$this->repartir($ingresos, $base, $centro),
                 [$ivaCta, 0, $iva],
                 [$ieps ? $this->catalogo->porAgrupador($ppd ? '209.02' : '208.02') : null, 0, $ieps],
                 [$locTras ? $this->catalogo->porAgrupador(self::LOCALES_POR_PAGAR) : null, 0, $locTras],
@@ -282,7 +291,7 @@ class Contabilizador
         return $reglas->sortByDesc(fn ($r) => ($r->rfc_tercero ? 2 : 0) + ($r->uso_cfdi ? 1 : 0))->first();
     }
 
-    private function cuentaPorOmision(CfdiContable $cfdi): CuentaContable|string
+    private function cuentaPorOmision(CfdiContable $cfdi): CuentaContable|string|array
     {
         if ($cfdi->direccion === 'emitida') {
             if ($cfdi->tipo_comprobante === 'E') {
@@ -297,17 +306,67 @@ class Contabilizador
                 if ($exento xor $cero) {
                     return $this->catalogo->porAgrupador($exento ? '401.07' : '401.04') ?? __('Sin IVA: elige si el ingreso es a tasa 0% o exento.');
                 }
+                if ($exento && $cero) {
+                    $tasa0 = $this->catalogo->porAgrupador('401.04');
+                    $exentos = $this->catalogo->porAgrupador('401.07');
+                    $parte = $d['base0'] / ($d['base0'] + $d['exento']);
+
+                    return $tasa0 && $exentos ? [[$tasa0, $parte], [$exentos, 1 - $parte]] : __('Sin IVA: elige si el ingreso es a tasa 0% o exento.');
+                }
 
                 return __('Sin IVA: elige si el ingreso es a tasa 0% o exento.');
             }
         } else {
             $rol = self::GASTO_POR_USO[$cfdi->uso_cfdi] ?? null;
+            // Inversiones: la cuenta oficial del tipo de activo (la misma que usa Activos fijos)
+            if (! $rol && ($agrupador = self::agrupadorDeInversion((string) $cfdi->uso_cfdi))) {
+                return $this->catalogo->porAgrupador($agrupador)
+                    ?? __('Falta en el catálogo la cuenta :a de la inversión (uso :u).', ['a' => $agrupador, 'u' => $cfdi->uso_cfdi]);
+            }
             if (! $rol) {
-                return __('Elige la cuenta del gasto (uso :u).', ['u' => $cfdi->uso_cfdi ?: '—']);
+                return $this->esDeduccionPersonal($cfdi)
+                    ? __('Deducción personal (uso :u): elige la cuenta si va en la contabilidad.', ['u' => $cfdi->uso_cfdi])
+                    : __('Elige la cuenta del gasto (uso :u).', ['u' => $cfdi->uso_cfdi ?: '—']);
             }
         }
 
         return $this->catalogo->rol($rol) ?? __('Falta en el catálogo la cuenta de ":r".', ['r' => __(Catalogo::ROLES[$rol])]);
+    }
+
+    /** Código agrupador del activo para un uso de inversión (I01–I08), de `Depreciacion::TIPOS`. */
+    public static function agrupadorDeInversion(string $uso): ?string
+    {
+        foreach (Depreciacion::TIPOS as $t) {
+            if (in_array($uso, $t[6], true)) {
+                return $t[2];
+            }
+        }
+
+        return null;
+    }
+
+    /** Recibida con uso D01–D10: deducción personal de la anual de una persona física. */
+    private function esDeduccionPersonal(CfdiContable $cfdi): bool
+    {
+        return $cfdi->direccion === 'recibida' && in_array($cfdi->tipo_comprobante, ['I', 'E'], true) && str_starts_with((string) $cfdi->uso_cfdi, 'D');
+    }
+
+    /**
+     * Abonos de ingreso repartidos entre cuentas; el último se lleva el redondeo.
+     *
+     * @param  list<array{0: CuentaContable, 1: float}>  $ingresos
+     */
+    private function repartir(array $ingresos, float $base, ?int $centro): array
+    {
+        $lineas = [];
+        $resto = $base;
+        foreach ($ingresos as $i => [$cuenta, $parte]) {
+            $monto = $i === count($ingresos) - 1 ? $resto : round($base * $parte, 2);
+            $resto = round($resto - $monto, 2);
+            $lineas[] = [$cuenta, 0, $monto, $centro];
+        }
+
+        return $lineas;
     }
 
     private function tercero(CfdiContable $cfdi, string $rol): ?CuentaContable

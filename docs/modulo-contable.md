@@ -69,8 +69,11 @@ Resumen, Declaraciones) y los CFDI que emite el ERP.
 
 IEPS trasladado (208.02/209.02) e impuestos locales del complemento implocal
 (213.05; los retenidos al contribuyente, a gasto 601.58) ya se contabilizan.
-Quedan para el contador: ingresos sin IVA que traen tasa 0 y exento a la vez (o
-ninguno), gastos con uso D*/I* distinto de I02/I04, IEPS retenido, pagos 1.0 y
+Inversiones I01–I08 van a la cuenta oficial del activo (`Depreciacion::TIPOS`,
+la misma de Activos fijos); las deducciones personales (D01–D10) se apartan con
+motivo la primera vez (reactivadas, el contador elige la cuenta); una venta sin
+IVA con tasa 0 y exento se reparte en 401.04 y 401.07. Quedan para el contador:
+ingresos sin IVA sin desglose, otros usos sin regla, IEPS retenido, pagos 1.0 y
 monedas sin tipo de cambio. Los traslados se marcan como no contabilizables; la nómina va por `PolizaNomina`.
 
 ## Siguiente (fase 2, en orden)

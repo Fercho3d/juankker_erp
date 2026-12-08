@@ -2470,5 +2470,9 @@
     "Empezó a subir un respaldo de CONTPAQi": "Started uploading a CONTPAQi backup",
     "Subió parte de un respaldo de CONTPAQi": "Uploaded part of a CONTPAQi backup",
     "Mandó un respaldo de CONTPAQi para migrar": "Sent a CONTPAQi backup to migrate",
-    "Canceló la migración de un respaldo de CONTPAQi": "Cancelled the migration of a CONTPAQi backup"
+    "Canceló la migración de un respaldo de CONTPAQi": "Cancelled the migration of a CONTPAQi backup",
+    "Deducción personal (uso :u): elige la cuenta si va en la contabilidad.": "Personal deduction (use :u): choose the account if it goes in the books.",
+    "Deducción personal (uso :u): no es gasto del negocio, cuenta en la declaración anual. Si sí va en la contabilidad, reactívalo y elige la cuenta.": "Personal deduction (use :u): not a business expense, it counts in the annual return. If it does go in the books, reactivate it and choose the account.",
+    "Falta en el catálogo la cuenta :a de la inversión (uso :u).": "The chart of accounts is missing account :a for the investment (use :u).",
+    "Reactivado: elige la cuenta.": "Reactivated: choose the account."
 }

@@ -458,7 +458,7 @@ class DespachoController extends Controller
     public function reactivar(int $contribuyente, int $cfdi)
     {
         $modelo = self::contribuyente($contribuyente)->cfdis()->where('estado', 'ignorado')->sinCancelar()->findOrFail($cfdi);
-        $modelo->update(['estado' => 'pendiente', 'motivo' => null]);
+        $modelo->update(['estado' => 'pendiente', 'motivo' => __('Reactivado: elige la cuenta.')]);
 
         return back()->with('status', __('El CFDI volvió a pendientes.'));
     }
