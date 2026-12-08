@@ -526,6 +526,11 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   y menú de usuario) con estilos propios en `public/css/shell.css` y
   `public/js/shell.js`, sin Tailwind ni compilación. Un módulo nuevo se agrega
   al arreglo `$nav` del layout, con su ícono en `partials/nav-icon`.
+- **Facturación** es una sección propia del menú (Emitir facturas `/cfdi`,
+  Facturas del SAT `/facturas`, Descarga SAT `/sat/descarga`) y esas pantallas
+  comparten pestañas (`partials.tabs-facturacion`, estilos `.subnav` en
+  `shell.css`). Contabilidad queda con Resumen, Declaraciones y Despacho. Una
+  pantalla nueva de facturas va en las dos listas.
 - **Tema** claro/oscuro/sistema (`App\Support\Theme`) e **idioma** es/en
   (`App\Support\Locale`), mismo esquema que CargoSuite: se guardan en
   `users.theme`/`users.locale` y en cookie, y los aplica `SetLocale` y

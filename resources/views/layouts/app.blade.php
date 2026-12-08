@@ -18,7 +18,12 @@
                 [__('Embudo'), 'crm.tablero', ['crm.tablero', 'crm.leads.*', 'crm.papelera'], 'embudo', true, 'crm'],
                 [__('Punto de venta'), 'pos.index', ['pos.*'], 'pos', true, 'pos'],
                 [__('Ventas'), 'sales.index', ['sales.*'], 'recibo', true, 'ventas'],
-                [__('Facturación'), 'cfdi.index', ['cfdi.*'], 'factura', true, 'cfdi'],
+            ],
+            // Todo lo de facturas junto: emitir, las del SAT y su descarga (pestañas en `partials.tabs-facturacion`)
+            __('Facturación') => [
+                [__('Emitir facturas'), 'cfdi.index', ['cfdi.*'], 'factura', true, 'cfdi'],
+                [__('Facturas del SAT'), 'facturas.index', ['facturas.index', 'facturas.show', 'facturas.create', 'facturas.edit'], 'carpeta', false, 'contabilidad'],
+                [__('Descarga SAT'), 'sat.index', ['sat.*'], 'descarga', ($u->isSuperadmin() || $u->organization?->allowsModule('finanzas')) ? false : 'plan', 'contabilidad'],
             ],
             __('Catálogo') => [
                 [__('Productos'), 'productos.index', ['productos.*'], 'paquete', false, 'productos'],
@@ -33,10 +38,8 @@
             ],
             __('Contabilidad') => [
                 [__('Resumen'), 'finanzas.index', ['finanzas.*'], 'grafica', false, 'contabilidad'],
-                [__('Facturas'), 'facturas.index', ['facturas.index', 'facturas.show', 'facturas.create', 'facturas.edit'], 'factura', false, 'contabilidad'],
                 [__('Declaraciones'), 'declaraciones.index', ['declaraciones.*', 'facturas.reporte-*'], 'calculadora', false, 'contabilidad'],
                 [__('Despacho contable'), 'despacho.index', ['despacho.*'], 'libro', ($u->isSuperadmin() || $u->organization?->allowsModule('despacho')) ? false : 'plan', 'contabilidad'],
-                [__('Descarga SAT'), 'sat.index', ['sat.*'], 'descarga', ($u->isSuperadmin() || $u->organization?->allowsModule('finanzas')) ? false : 'plan', 'contabilidad'],
             ],
             __('Cuenta') => [
                 [__('Equipo'), 'team.index', ['team.*'], 'equipo', false, 'equipo'],

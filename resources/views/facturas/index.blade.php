@@ -2,22 +2,18 @@
 
 @section('content')
 <div class="container" style="max-width:1300px;margin:2rem auto;padding:0 1rem;">
+    @include('partials.tabs-facturacion')
 
     {{-- Header --}}
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
+    <div style="display:flex;flex-wrap:wrap;gap:.75rem;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
         <div>
-            <h1 style="font-size:1.5rem;font-weight:700;color:#111827;">Contabilidad SAT</h1>
-            <p style="color:#6b7280;font-size:.875rem;">
-                Facturas emitidas y recibidas
-                &nbsp;·&nbsp;
-                <span style="color:#16a34a;font-size:.75rem;font-weight:600;">✓ Los UUIDs son únicos — no se permiten duplicados</span>
-            </p>
+            <h1 style="font-size:1.5rem;font-weight:700;color:var(--sh-ink);">{{ __('Facturas del SAT') }}</h1>
+            <p style="color:var(--sh-ink-muted);font-size:.875rem;">{{ __('Las que emitiste y las que recibiste, de la descarga del SAT o subidas a mano. Cada UUID entra una sola vez.') }}</p>
         </div>
-        <div style="display:flex;gap:.75rem;flex-wrap:wrap;justify-content:flex-end;">
-            <a href="{{ route('sat.index') }}" style="background:#f3f4f6;color:#374151;padding:.5rem 1rem;border-radius:.5rem;text-decoration:none;font-size:.875rem;border:1px solid #e5e7eb;">⬇ Descarga SAT</a>
-            <a href="{{ route('facturas.reporte-mensual') }}" style="background:#2563eb;color:#fff;padding:.5rem 1rem;border-radius:.5rem;text-decoration:none;font-size:.875rem;">Reporte Mensual</a>
-            <a href="{{ route('facturas.reporte-anual') }}" style="background:#7c3aed;color:#fff;padding:.5rem 1rem;border-radius:.5rem;text-decoration:none;font-size:.875rem;">Reporte Anual</a>
-            <a href="{{ route('facturas.create') }}" style="background:#16a34a;color:#fff;padding:.5rem 1rem;border-radius:.5rem;text-decoration:none;font-size:.875rem;">+ Cargar XML</a>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end;">
+            <a href="{{ route('facturas.reporte-mensual') }}" class="boton-sec">{{ __('Reporte mensual') }}</a>
+            <a href="{{ route('facturas.reporte-anual') }}" class="boton-sec">{{ __('Reporte anual') }}</a>
+            <a href="{{ route('facturas.create') }}" class="boton-pri">{{ __('Subir XML') }}</a>
         </div>
     </div>
 

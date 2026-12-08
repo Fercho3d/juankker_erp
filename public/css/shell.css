@@ -622,3 +622,15 @@ button.shell-guest-link { background: none; border: 0; padding: 0; font-family: 
     html.dark .despacho .overflow-x-auto > table:not(.tabla-tarjetas) tr > :first-child:not([colspan]) { background-color: var(--d-surface); box-shadow: 1px 0 0 var(--d-b2); }
     html.dark .despacho .overflow-x-auto > table:not(.tabla-tarjetas) thead tr > :first-child { background-color: var(--d-surface-2); }
 }
+
+/* Pestañas de un área (Facturación): mismas en páginas con o sin Tailwind */
+.subnav { display: flex; gap: .25rem; overflow-x: auto; border-bottom: 1px solid var(--sh-line); margin-bottom: 1.25rem; scrollbar-width: none; }
+.subnav::-webkit-scrollbar { display: none; }
+.subnav-item { padding: .6rem .9rem; font-size: .875rem; font-weight: 500; color: var(--sh-ink-muted); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.subnav-item:hover { color: var(--sh-ink); }
+.subnav-item.is-active { color: var(--sh-accent); border-bottom-color: var(--sh-accent); font-weight: 600; }
+.boton-pri, .boton-sec { display: inline-flex; align-items: center; padding: .5rem 1rem; border-radius: .6rem; font-size: .875rem; font-weight: 600; text-decoration: none; border: 1px solid transparent; }
+.boton-pri { background: var(--sh-accent); color: #fff; }
+.boton-pri:hover { background: var(--sh-accent-ink); }
+.boton-sec { background: var(--sh-panel); color: var(--sh-ink-soft); border-color: var(--sh-line); }
+.boton-sec:hover { border-color: var(--sh-ink-faint); }

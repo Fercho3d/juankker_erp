@@ -2,6 +2,7 @@
 
 @section('content')
 <div class="container" style="max-width:900px;margin:2rem auto;padding:0 1rem;">
+    @include('partials.tabs-facturacion')
 
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
         <div>

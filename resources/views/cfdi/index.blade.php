@@ -3,6 +3,7 @@
 
 @section('content')
 <div class="max-w-6xl mx-auto px-6 py-8">
+    @include('partials.tabs-facturacion')
     <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
         <h1 class="text-2xl font-bold text-gray-900">{{ __('Facturación') }}</h1>
         @unless($bloqueo)

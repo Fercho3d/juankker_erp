@@ -2387,5 +2387,10 @@
     "{1} 1 movimiento de esta cuenta no trae su importe en :m: captúralo abajo.|[2,*] :n movimientos de esta cuenta no traen su importe en :m: captúralos abajo.": "{1} 1 entry in this account has no amount in :m: enter it below.|[2,*] :n entries in this account have no amount in :m: enter them below.",
     "Efecto del tipo de cambio en bancos en divisas": "Exchange-rate effect on foreign-currency bank accounts",
     "Cambió la moneda de una cuenta de banco": "Changed the currency of a bank account",
-    "Capturó un importe en divisas": "Entered a foreign-currency amount"
+    "Capturó un importe en divisas": "Entered a foreign-currency amount",
+    "Emitir facturas": "Issue invoices",
+    "Facturas del SAT": "SAT invoices",
+    "Las que emitiste y las que recibiste, de la descarga del SAT o subidas a mano. Cada UUID entra una sola vez.": "The ones you issued and received, from the SAT download or uploaded by hand. Each UUID is stored only once.",
+    "Reporte anual": "Annual report",
+    "Reporte mensual": "Monthly report"
 }
