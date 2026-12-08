@@ -184,7 +184,7 @@
                         <td class="px-2 py-3 text-right tabular-nums text-red-700">{{ $dinero($meses_->sum('por_pagar')) }}</td>
                         <td colspan="2"></td>
                     </tr>
-                    <tr><td colspan="11" class="px-4 py-2 text-xs font-normal text-gray-500">Actualización estimada con el INPC de {{ \Illuminate\Support\Str::of(array_key_last(config('inpc'))) }}; el SAT la calcula al día en que presentas. No incluye recargos: en 2024 y anteriores se perdonan con el estímulo de regularización; en 2025 y 2026 sí se pagan.</td></tr>
+                    <tr><td colspan="11" class="px-4 py-2 text-xs font-normal text-gray-500">Actualización estimada con el INPC de {{ \Illuminate\Support\Str::of(\App\Support\Contable\Inpc::ultimo()) }}; el SAT la calcula al día en que presentas. No incluye recargos: en 2024 y anteriores se perdonan con el estímulo de regularización; en 2025 y 2026 sí se pagan.</td></tr>
                 </tfoot>
             @endif
         </table>

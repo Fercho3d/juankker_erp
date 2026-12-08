@@ -9,6 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @include('partials.theme-script')
+    @include('partials.pwa', ['colorBarra' => $oscuro ? '#0f172a' : '#1e3a8a'])
     <title>@yield('title', 'Panel') · Superadmin · Juancker ERP</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>tailwind.config={theme:{extend:{colors:{brand:'#2563eb',navy:'#1e3a8a'}}}}</script>
@@ -70,6 +71,7 @@
                     @endforeach
                 </div>
                 <span class="hidden md:inline text-slate-300">{{ auth()->user()->email }}</span>
+                <button type="button" data-instalar hidden class="text-blue-200 hover:text-white">Instalar la app</button>
                 <a href="{{ route('profile.edit') }}" class="text-blue-200 hover:text-white">Mi cuenta</a>
                 <form method="POST" action="{{ route('logout') }}">@csrf
                     <button class="text-slate-300 hover:text-white">Cerrar sesión</button>

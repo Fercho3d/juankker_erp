@@ -152,7 +152,7 @@ class DeclaracionController extends Controller
         $hojas = DeclaracionSat::hojas($totales->all(), $declarado, $primerAño, $hasta->year, $hasta->month);
         // Estimado de lo que el SAT sumará por inflación a lo que falta presentar; se trunca como en el portal
         foreach ($hojas as $clave => &$h) {
-            $factor = isset($declarado[$clave]) ? 1.0 : DeclaracionSat::factorActualizacion($h['año'], $h['mes'], config('inpc'));
+            $factor = isset($declarado[$clave]) ? 1.0 : DeclaracionSat::factorActualizacion($h['año'], $h['mes'], \App\Support\Contable\Inpc::todos());
             $h['actualizacion'] = floor($h['isr_cargo'] * ($factor - 1)) + floor($h['iva_cargo'] * ($factor - 1));
         }
         unset($h);

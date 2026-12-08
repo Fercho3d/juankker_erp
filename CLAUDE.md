@@ -203,6 +203,23 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   de entrada de quien tiene algún módulo de `User::EN_EL_TABLERO`. Los cortes
   de "hoy"/"mes" van en hora de México (`DashboardController::ZONA`; la app
   guarda en UTC). Pruebas en `tests/Feature/DashboardTest.php`.
+- **INPC automático** (`App\Support\Contable\Inpc`, `inpc:traer`, diario
+  11:00): los históricos siguen en `config/inpc.php`; los nuevos se bajan del
+  DOF (notas del día en `sidof…/dof/sidof/notas/{dd-mm-aaaa}`, la de título
+  exacto "Índice nacional de precios al consumidor.", texto en
+  `…/notas/nota/{id}`) a la tabla `inpc`. Se revisa que el índice del mes
+  anterior que trae la nota coincida con el nuestro. Usa siempre
+  `Inpc::todos()`/`Inpc::ultimo()`, nunca `config('inpc')`. Si al día 20 no
+  apareció, deja aviso en el log. Pruebas en `tests/Feature/InpcTraerTest.php`.
+- **App instalable (PWA)**: `public/manifest.json`, íconos en `public/pwa/`
+  (no `public/app/`: chocaría con la ruta `/app`), `public/sw.js` y
+  `public/offline.html`; `partials.pwa` en el `<head>` de `layouts.app` y
+  `layouts.superadmin`. Arranca en `/app` (cada quien a su `inicio()`, sin
+  sesión al login). El service worker sólo guarda estáticos (`/css`, `/js`,
+  `/pwa`) y el aviso sin conexión; las pantallas nunca. Si cambias estáticos
+  de forma que deba invalidarse lo guardado, sube `VERSION` en `sw.js`.
+  Botones `[data-instalar]` (menú del usuario, barra de visitantes, panel de
+  superadmin). Pruebas en `tests/Feature/AppInstalableTest.php`.
 - **La e.firma** (`EfirmaProtegida`, alias `efirma`, en todas las rutas `sat.*`):
   exige dos pasos activos y confirmación (código + Turnstile estricto) de hace
   menos de 15 min; nunca "entrando como" el cliente. Guardarla exige el permiso

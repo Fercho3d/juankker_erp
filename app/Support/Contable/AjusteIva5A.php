@@ -99,7 +99,7 @@ class AjusteIva5A
      */
     public static function actualizacion(int $aE, int $aM, int $e, int $m): array
     {
-        $inpc = config('inpc', []);
+        $inpc = Inpc::todos();
         $de = sprintf('%04d-%02d', $aE, $aM);
         $a = sprintf('%04d-%02d', $e, $m);
         if (empty($inpc[$de]) || empty($inpc[$a])) {

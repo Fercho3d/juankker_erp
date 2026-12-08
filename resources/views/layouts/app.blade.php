@@ -80,6 +80,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $titulo ? $titulo.' · ' : '' }}{{ config('app.name', 'Juancker ERP') }}</title>
     @include('partials.theme-script')
+    @include('partials.pwa', ['colorBarra' => $temaResuelto === \App\Support\Theme::Dark ? '#0b0f17' : '#ffffff'])
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -184,6 +185,9 @@
                             @include('partials.nav-icon', ['icon' => 'tarjeta']) {{ __('Mi plan') }}
                         </a>
                     @endif
+                    <button type="button" class="shell-menu-item" role="menuitem" data-instalar hidden>
+                        @include('partials.nav-icon', ['icon' => 'descarga']) {{ __('Instalar la app') }}
+                    </button>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="shell-menu-item is-danger" role="menuitem">
@@ -212,6 +216,7 @@
                 @include('partials.locale-toggle')
                 @include('partials.theme-toggle')
             </div>
+            <button type="button" class="shell-guest-link" data-instalar hidden>{{ __('Instalar la app') }}</button>
             <a href="{{ route('pricing') }}" class="shell-guest-link">{{ __('Planes') }}</a>
             <a href="{{ route('login') }}" class="shell-guest-link">{{ __('Iniciar sesión') }}</a>
             <a href="{{ route('register') }}" class="shell-guest-cta">{{ __('Prueba gratis') }}</a>

@@ -94,8 +94,8 @@
         </div>
         @if($h['actualizacion'])
             <div class="col-span-2 text-sm text-gray-600 -mt-1">
-                + <strong>${{ number_format($h['actualizacion']) }}</strong> de actualización estimada (ISR ${{ number_format(floor($h['isr_cargo'] * (\App\Services\DeclaracionSat::factorActualizacion($h['año'], $h['mes'], config('inpc')) - 1))) }},
-                IVA ${{ number_format(floor($h['iva_cargo'] * (\App\Services\DeclaracionSat::factorActualizacion($h['año'], $h['mes'], config('inpc')) - 1))) }})
+                + <strong>${{ number_format($h['actualizacion']) }}</strong> de actualización estimada (ISR ${{ number_format(floor($h['isr_cargo'] * (\App\Services\DeclaracionSat::factorActualizacion($h['año'], $h['mes'], \App\Support\Contable\Inpc::todos()) - 1))) }},
+                IVA ${{ number_format(floor($h['iva_cargo'] * (\App\Services\DeclaracionSat::factorActualizacion($h['año'], $h['mes'], \App\Support\Contable\Inpc::todos()) - 1))) }})
                 = <strong>${{ number_format($h['isr_cargo'] + $h['iva_cargo'] + $h['actualizacion']) }}</strong> en el portal, sin recargos.
             </div>
         @endif

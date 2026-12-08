@@ -37,6 +37,8 @@ use App\Http\Controllers\WelcomeController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [WelcomeController::class, 'index']);
+// Arranque de la app instalada: cada quien a su inicio; sin sesión, a entrar
+Route::get('/app', fn () => auth()->check() ? redirect(auth()->user()->inicio()) : redirect()->route('login'))->name('app.inicio');
 
 // Tema e idioma: abiertos también a visitantes, que los guardan en cookie.
 Route::put('/preferencias/tema', [PreferenceController::class, 'theme'])->name('preferences.theme');
