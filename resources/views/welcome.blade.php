@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=7">@endpush
+@push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=8">@endpush
 @section('seo_titulo', __('Juancker ERP: punto de venta, facturación CFDI 4.0 y contabilidad en la nube'))
 @section('seo_descripcion', __('ERP en la nube para México: punto de venta, inventario, CRM y facturación CFDI 4.0, y contabilidad para despachos con descarga del SAT, DIOT y contabilidad electrónica.'))
 
@@ -118,7 +118,8 @@
         [__('¿Es seguro guardar la e.firma?'), __('Se guarda cifrada con una llave aparte de la base de datos, usarla exige verificación en dos pasos y te avisamos por correo cada vez que se da de alta o se quita. Sólo se usa para descargar las facturas del SAT.')],
         [__('¿Cómo funciona con Claude?'), __('Agregas el conector en Claude (web, escritorio o celular), autorizas tu cuenta y le preguntas por escrito. Con el CRM consulta prospectos y pendientes; con el despacho, lo que falta por contabilizar, balanzas e impuestos. Puedes desconectarlo cuando quieras.')],
         [__('¿Puedo cambiar de plan o cancelar?'), __('Sí, cuando quieras. Si subes de plan pagas sólo la diferencia por los días que faltan; si cancelas, conservas lo que ya pagaste hasta el final del periodo.')],
-        [__('¿Mis datos están seguros?'), __('Cada empresa ve sólo su información, las contraseñas y llaves van cifradas y el sistema corre en servidores de Amazon Web Services.')],
+        [__('¿Mis datos están seguros?'), __('Cada empresa ve sólo su información, las contraseñas y llaves van cifradas, se respalda todos los días y el sistema corre en servidores de Amazon Web Services. Si hubiera un incidente de seguridad, los términos dicen qué hacemos y en cuánto tiempo te avisamos.')],
+        [__('¿Pueden instalarlo en un servidor sólo para nosotros?'), __('Sí. Para empresas grandes lo instalamos en un servidor dedicado, con su propia base de datos, su llave de cifrado, su dominio y acceso restringido a su red. Se cotiza según el tamaño: escríbenos a :correo.', ['correo' => $correo])],
     ];
 @endphp
 
@@ -474,6 +475,26 @@
                     @endforeach
                 </div>
                 @endforeach
+
+                {{-- Instalación aparte para empresas grandes: se cotiza, no se contrata en línea. --}}
+                <article class="lp-dedicado" id="servidor-dedicado">
+                    <div>
+                        <span class="lp-dedicado-icono">{!! $svg('servidor', 26) !!}</span>
+                        <h3>{{ __('Servidor dedicado') }}</h3>
+                        <p>{{ __('Para empresas grandes o con muchos usuarios que necesitan su propia instalación y controles de seguridad adicionales.') }}</p>
+                        <a href="mailto:{{ $correo }}?subject={{ rawurlencode(__('Cotización de servidor dedicado')) }}" class="lp-btn lp-btn-sec">{{ __('Solicitar cotización') }}</a>
+                    </div>
+                    <ul>
+                        @foreach([
+                            __('Servidor y base de datos sólo para su empresa'),
+                            __('Llave de cifrado propia para la e.firma y los certificados'),
+                            __('Su propio dominio, por ejemplo erp.suempresa.com'),
+                            __('Acceso restringido a la red de su empresa o a su VPN'),
+                            __('Usuarios y RFC según lo que necesite'),
+                            __('Respaldos, mantenimiento y nivel de servicio por contrato'),
+                        ] as $f)<li>{!! $svg('check', 16) !!} {{ $f }}</li>@endforeach
+                    </ul>
+                </article>
 
             </div>
         </section>

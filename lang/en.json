@@ -2746,5 +2746,18 @@
     "Contabilidad completa de tu empresa (1 RFC)": "Full accounting for your company (1 RFC)",
     "Contabilidad de hasta 10 RFC": "Accounting for up to 10 RFCs",
     "La contabilidad de hasta 15 RFC": "Accounting for up to 15 RFCs",
-    "Despacho Inicial": "Firm Starter"
+    "Despacho Inicial": "Firm Starter",
+    "Acceso restringido a la red de su empresa o a su VPN": "Access restricted to your company network or VPN",
+    "Cada empresa ve sólo su información, las contraseñas y llaves van cifradas, se respalda todos los días y el sistema corre en servidores de Amazon Web Services. Si hubiera un incidente de seguridad, los términos dicen qué hacemos y en cuánto tiempo te avisamos.": "Each company sees only its own data, passwords and keys are encrypted, everything is backed up daily and the system runs on Amazon Web Services servers. If there were a security incident, the terms explain what we do and how soon we notify you.",
+    "Cotización de servidor dedicado": "Dedicated server quote",
+    "Llave de cifrado propia para la e.firma y los certificados": "Your own encryption key for the e.firma and certificates",
+    "Para empresas grandes o con muchos usuarios que necesitan su propia instalación y controles de seguridad adicionales.": "For large companies or many users that need their own installation and additional security controls.",
+    "Respaldos, mantenimiento y nivel de servicio por contrato": "Backups, maintenance and service level by contract",
+    "Servidor dedicado": "Dedicated server",
+    "Servidor y base de datos sólo para su empresa": "Server and database just for your company",
+    "Solicitar cotización": "Request a quote",
+    "Su propio dominio, por ejemplo erp.suempresa.com": "Your own domain, e.g. erp.yourcompany.com",
+    "Sí. Para empresas grandes lo instalamos en un servidor dedicado, con su propia base de datos, su llave de cifrado, su dominio y acceso restringido a su red. Se cotiza según el tamaño: escríbenos a :correo.": "Yes. For large companies we install it on a dedicated server, with its own database, encryption key, domain and access restricted to your network. It is quoted by size: write to us at :correo.",
+    "Usuarios y RFC según lo que necesite": "Users and RFCs as you need",
+    "¿Pueden instalarlo en un servidor sólo para nosotros?": "Can you install it on a server just for us?"
 }

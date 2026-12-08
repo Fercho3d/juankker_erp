@@ -45,7 +45,8 @@
 <p>Usamos cookies necesarias para mantener la sesión, recordar el idioma y el tema, y proteger los formularios. No usamos cookies de publicidad. Puede borrarlas desde su navegador, aunque sin ellas no podrá iniciar sesión.</p>
 
 <h2>7. Seguridad</h2>
-<p>Protegemos los datos con conexiones cifradas, contraseñas cifradas, control de accesos por empresa y por usuario, verificación en dos pasos opcional (obligatoria para usar la e.firma) y respaldos periódicos. La e.firma y los certificados de sello digital se cifran con una llave independiente que se guarda fuera de la base de datos.</p>
+<p>Protegemos los datos con conexiones cifradas, contraseñas cifradas, control de accesos por empresa y por usuario, verificación en dos pasos opcional (obligatoria para usar la e.firma) y respaldos diarios. La e.firma y los certificados de sello digital se cifran con una llave independiente que se guarda fuera de la base de datos.</p>
+<p>Si ocurre una vulneración de seguridad que afecte de forma significativa sus derechos patrimoniales o morales, se lo informaremos de inmediato por correo, con lo ocurrido, los datos comprometidos, las medidas que tomamos y lo que le recomendamos hacer para protegerse. El procedimiento completo está en la sección 10 de los <a href="{{ route('legal.terminos') }}">términos y condiciones</a>.</p>
 
 <h2>8. Cambios a este aviso</h2>
 <p>Cualquier cambio a este aviso se publicará en esta página con su fecha de actualización.</p>

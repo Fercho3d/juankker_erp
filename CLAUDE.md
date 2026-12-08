@@ -624,7 +624,12 @@ negocio, del ticket a la declaración, todo en uno (ERP + CRM +
 contabilidad), despacho contable (con migración desde CONTPAQi; "Contratar el
 despacho" lleva al plan `despacho` y, si no existe, a pedirlo por correo),
 comparativa con CONTPAQi y Aspel, Claude/MCP, seguridad, pasos, planes con precio desde `plans`
-(respeta `show_plans`/`show_prices` de superadmin) y preguntas. No se anuncian
+(respeta `show_plans`/`show_prices` de superadmin), servidor dedicado (`#servidor-dedicado`,
+también en `/precios`: se cotiza por correo, no es un registro de `plans`) y preguntas.
+**Seguridad en los términos** (secciones 9 y 10 de `legal/terminos`, y la 7 del aviso de
+privacidad): enumera las medidas que existen (respaldo diario de 14 días, bóveda, dos
+pasos…) y el procedimiento ante un incidente, con aviso al cliente en 72 horas. Si cambia
+una medida o el procedimiento, cámbialo ahí y la fecha de `config/legal.php`. No se anuncian
 el WhatsApp con IA (apagado), la exportación TXT a CONTPAQi (sin probar con un
 despacho real) ni compras, nómina o producción del ERP (no tienen pantallas).
 **Comparativa:** sólo datos verificables (licencias separadas, usuarios

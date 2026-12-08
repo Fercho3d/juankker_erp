@@ -75,6 +75,23 @@
         @endforeach
     </div>
     @endforeach
+
+    {{-- Instalación aparte para empresas grandes: se cotiza (igual que en la portada). --}}
+    <div id="servidor-dedicado" class="mt-14 grid md:grid-cols-2 gap-6 items-center bg-white rounded-2xl border border-dashed border-gray-300 p-6">
+        <div>
+            <h2 class="text-xl font-bold text-gray-900">{{ __('Servidor dedicado') }}</h2>
+            <p class="text-sm text-gray-500 mt-2 mb-4">{{ __('Para empresas grandes o con muchos usuarios que necesitan su propia instalación y controles de seguridad adicionales.') }}</p>
+            <a href="mailto:{{ config('legal.correo') }}?subject={{ rawurlencode(__('Cotización de servidor dedicado')) }}" class="inline-block px-5 py-2.5 rounded-xl bg-gray-900 text-white hover:bg-gray-800 font-semibold text-sm">{{ __('Solicitar cotización') }}</a>
+        </div>
+        <ul class="space-y-2 text-sm text-gray-600">
+            <li>✓ {{ __('Servidor y base de datos sólo para su empresa') }}</li>
+            <li>✓ {{ __('Llave de cifrado propia para la e.firma y los certificados') }}</li>
+            <li>✓ {{ __('Su propio dominio, por ejemplo erp.suempresa.com') }}</li>
+            <li>✓ {{ __('Acceso restringido a la red de su empresa o a su VPN') }}</li>
+            <li>✓ {{ __('Usuarios y RFC según lo que necesite') }}</li>
+            <li>✓ {{ __('Respaldos, mantenimiento y nivel de servicio por contrato') }}</li>
+        </ul>
+    </div>
 </div>
 <p class="text-center text-xs text-gray-500 py-8">
     <a href="{{ route('legal.terminos') }}" class="hover:underline">{{ __('Términos y condiciones') }}</a> ·
