@@ -18,7 +18,7 @@ use Stripe\StripeObject;
 /**
  * Cobro de los planes del ERP con Stripe.
  *
- * El precio sale de la tabla `plans` (más IVA) y viaja como `price_data`, así
+ * El precio sale de la tabla `plans` (ya con IVA) y viaja como `price_data`, así
  * que no hay que dar de alta precios en Stripe. El estado de la organización
  * lo escribe `sincronizar()`, que llaman el webhook y el regreso del Checkout:
  * es idempotente, se puede llamar las veces que sea.
@@ -43,13 +43,11 @@ class CobroStripe
         return $this->cliente ??= new StripeClient((string) config('services.stripe.secret'));
     }
 
-    /** Lo que paga el cliente por el periodo, sin y con IVA. */
+    /** Lo que paga el cliente por el periodo, sin y con IVA: el precio de `plans` ya trae el IVA. */
     public static function montos(Plan $plan, string $ciclo, ?Organization $org = null): array
     {
         // Durante la oferta de lanzamiento, el precio de lanzamiento; después, el regular.
-        $subtotal = $ciclo === 'anual' ? $plan->precioAnual($org) : $plan->precioMensual($org);
-
-        return ['subtotal' => $subtotal, 'total' => round($subtotal * (1 + config('services.stripe.iva')), 2)];
+        return self::desglose($ciclo === 'anual' ? $plan->precioAnual($org) : $plan->precioMensual($org));
     }
 
     private function precio(Plan $plan, string $ciclo, ?Organization $org = null): array
@@ -110,10 +108,17 @@ class CobroStripe
     /** El paquete de facturación (adicional de cualquier plan), sin y con IVA. */
     public static function montoPaquete(): array
     {
-        $subtotal = (float) config('services.pac.paquete.precio');
+        return self::desglose((float) config('services.pac.paquete.precio'))
+            + ['timbres' => (int) config('services.pac.paquete.timbres')];
+    }
 
-        return ['subtotal' => $subtotal, 'total' => round($subtotal * (1 + config('services.stripe.iva')), 2),
-            'timbres' => (int) config('services.pac.paquete.timbres')];
+    /**
+     * Los precios se publican y se guardan con IVA incluido (en México el
+     * precio al público es el total); el subtotal sale de quitárselo.
+     */
+    public static function desglose(float $total): array
+    {
+        return ['subtotal' => round($total / (1 + config('services.stripe.iva')), 2), 'total' => round($total, 2)];
     }
 
     /** Checkout de pago único del paquete de facturación de una solicitud. */

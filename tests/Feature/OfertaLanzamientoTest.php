@@ -39,11 +39,11 @@ class OfertaLanzamientoTest extends TestCase
 
         $this->assertTrue($plan->enOferta());
         $this->assertSame(35, $plan->descuento());
-        $this->assertSame(1299.0, CobroStripe::montos($plan, 'mensual')['subtotal']);
-        $this->assertSame(12990.0, CobroStripe::montos($plan, 'anual')['subtotal']);
+        $this->assertSame((float) $plan->price, CobroStripe::montos($plan, 'mensual')['total']);
+        $this->assertSame((float) $plan->precio_anual, CobroStripe::montos($plan, 'anual')['total']);
 
         $this->get('/')->assertOk()->assertSee('Oferta de lanzamiento')->assertSee('31 de diciembre de 2026')
-            ->assertSeeInOrder(['$1,999', '$1,299']);
+            ->assertSeeInOrder(['$'.number_format($plan->precio_regular), '$'.number_format($plan->price)]);
     }
 
     public function test_al_terminar_la_oferta_se_cobra_el_regular_y_ya_no_se_anuncia(): void
@@ -53,8 +53,8 @@ class OfertaLanzamientoTest extends TestCase
 
         $this->assertFalse($plan->enOferta());
         $this->assertSame(0, $plan->descuento());
-        $this->assertSame(1999.0, CobroStripe::montos($plan, 'mensual')['subtotal']);
-        $this->assertSame(19990.0, CobroStripe::montos($plan, 'anual')['subtotal']);
+        $this->assertSame((float) $plan->precio_regular, CobroStripe::montos($plan, 'mensual')['total']);
+        $this->assertSame((float) $plan->precio_anual_regular, CobroStripe::montos($plan, 'anual')['total']);
 
         $this->get('/')->assertOk()->assertDontSee('Oferta de lanzamiento')->assertDontSee('$1,299');
     }
@@ -65,7 +65,7 @@ class OfertaLanzamientoTest extends TestCase
         foreach (['2026-12-15 12:00', '2027-02-01 12:00'] as $fecha) {
             $this->en($fecha);
             $this->assertFalse($facturacion->enOferta());
-            $this->assertSame((float) $facturacion->precio_anual, CobroStripe::montos($facturacion, 'anual')['subtotal']);
+            $this->assertSame((float) $facturacion->precio_anual, CobroStripe::montos($facturacion, 'anual')['total']);
         }
     }
 
@@ -79,15 +79,15 @@ class OfertaLanzamientoTest extends TestCase
 
         $this->en('2027-01-05 12:00');
 
-        $this->assertSame(1299.0, CobroStripe::montos($plan, 'mensual', $diciembre)['subtotal']);
-        $this->assertSame(12990.0, CobroStripe::montos($plan, 'anual', $diciembre)['subtotal']);
-        $this->assertSame(1999.0, CobroStripe::montos($plan, 'mensual', $enero)['subtotal']);
+        $this->assertSame((float) $plan->price, CobroStripe::montos($plan, 'mensual', $diciembre)['total']);
+        $this->assertSame((float) $plan->precio_anual, CobroStripe::montos($plan, 'anual', $diciembre)['total']);
+        $this->assertSame((float) $plan->precio_regular, CobroStripe::montos($plan, 'mensual', $enero)['total']);
 
         // En su pantalla de suscripción lo ve con el regular tachado.
         $usuario = User::create(['name' => 'Dueña '.uniqid(), 'email' => uniqid().'@prueba.test', 'password' => bcrypt('Secreta123'),
             'organization_id' => $diciembre->id, 'activo' => true]);
         $diciembre->forceFill(['owner_id' => $usuario->id])->save();
         $this->actingAs($usuario)->get(route('subscription.index'))->assertOk()
-            ->assertSee('te respetamos el precio de lanzamiento')->assertSeeInOrder(['$1,999', '$1,299']);
+            ->assertSee('te respetamos el precio de lanzamiento')->assertSeeInOrder(['$'.number_format($plan->precio_regular), '$'.number_format($plan->price)]);
     }
 }

@@ -26,7 +26,7 @@
                             <span class="font-semibold text-gray-900">{{ $nombre }}</span>
                             @if($ciclo === 'anual' && ! $plan->solo_anual)<span class="ml-2 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">{{ __('2 meses gratis') }}</span>@endif
                             @if($plan->solo_anual)<span class="ml-2 text-xs font-semibold text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5">{{ __('Contrato anual') }}</span>@endif
-                            <span class="block text-xs text-gray-500">${{ number_format($m['subtotal'], 2) }} + IVA</span>
+                            <span class="block text-xs text-gray-500">{{ __('Incluye IVA de $:iva', ['iva' => number_format($m['total'] - $m['subtotal'], 2)]) }}</span>
                         </span>
                         <span class="text-right"><span class="block text-lg font-bold">${{ number_format($m['total'], 2) }}</span>
                             <span class="text-xs text-gray-500">{{ $ciclo === 'anual' ? __('al año') : __('al mes') }}</span></span>

@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=9">@endpush
+@push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=10">@endpush
 @section('seo_titulo', __('Juancker ERP: punto de venta, facturación CFDI 4.0 y contabilidad en la nube'))
 @section('seo_descripcion', __('ERP en la nube para México: punto de venta, inventario, CRM y facturación CFDI 4.0, y contabilidad para despachos con descarga del SAT, DIOT y contabilidad electrónica.'))
 
@@ -112,7 +112,7 @@
     $preguntas = [
         [__('¿Necesito tarjeta para la prueba?'), __('No. Te registras con tu correo y usas el plan Básico durante 14 días. Los demás planes se contratan desde el primer día.')],
         [__('¿Qué pasa cuando termina la prueba?'), __('Para seguir usándolo contratas el plan que te acomode. Si no contratas, tu cuenta queda en pausa y tu información se conserva para cuando regreses.')],
-        [__('¿Cuánto cuesta facturar?'), __('La facturación es un adicional de cualquier plan: un paquete de :n timbres por $:p + IVA al año, con el alta de tu RFC, configuración y soporte incluidos. La pides y la pagas desde el sistema y queda lista en aproximadamente :d días hábiles.', ['n' => number_format($paquete['timbres']), 'p' => number_format($paquete['subtotal'], 0), 'd' => config('services.pac.dias_activacion')])],
+        [__('¿Cuánto cuesta facturar?'), __('La facturación es un adicional de cualquier plan: un paquete de :n timbres por $:p al año con IVA incluido, con el alta de tu RFC, configuración y soporte incluidos. La pides y la pagas desde el sistema y queda lista en aproximadamente :d días hábiles.', ['n' => number_format($paquete['timbres']), 'p' => number_format($paquete['total'], 0), 'd' => config('services.pac.dias_activacion')])],
         [__('Soy contador, ¿cómo contrato el despacho?'), $planDespacho
             ? __('Con los planes para despachos: Despacho Inicial para el contador independiente (hasta 15 RFC) y Despacho para equipos (RFC ilimitados). Te registras, lo pagas y das de alta a tus clientes. Si quieres ayuda para migrar de CONTPAQi, escríbenos a :correo.', ['correo' => $correo])
             : __('El módulo de despacho contable se activa por solicitud: escríbenos a :correo, te lo dejamos listo y te ayudamos a dar de alta a tus clientes.', ['correo' => $correo])],
@@ -308,7 +308,7 @@
             </div>
             <p class="lp-despacho-nota">
                 @if($precioDespacho)
-                    {{ __('Planes para despachos desde $:p + IVA al mes, con CRM incluido. ¿Dudas? Escríbenos a :correo.', ['p' => $precioDespacho, 'correo' => $correo]) }}
+                    {{ __('Planes para despachos desde $:p al mes, con IVA y CRM incluidos. ¿Dudas? Escríbenos a :correo.', ['p' => $precioDespacho, 'correo' => $correo]) }}
                 @elseif($planDespacho)
                     {{ __('Contrata el plan Despacho desde el registro. ¿Dudas? Escríbenos a :correo.', ['correo' => $correo]) }}
                 @else
@@ -328,9 +328,9 @@
             [__('ERP: ventas, inventario y punto de venta'), __('Incluido'), __('CONTPAQi Comercial, licencia aparte'), __('Aspel SAE, licencia aparte')],
             [__('Contabilidad de varios RFC'), $planDespacho ? __('Hasta 10 en Enterprise; ilimitados en el plan Despacho') : __('Incluida en el módulo de despacho'), __('CONTPAQi Contabilidad, licencia aparte'), __('Aspel COI, licencia aparte')],
             [__('Dónde se usa'), __('En el navegador y el celular, sin instalar nada'), __('Programa para Windows; en la nube con Escritorio Virtual, que se paga aparte'), __('Programa para Windows')],
-            [__('Usuarios incluidos'), $usuariosErp ? __('Hasta :n en un plan', ['n' => $usuariosErp]) : '—', __('1 por licencia; cada usuario extra de Contabilidad cuesta $1,690 al año'), __('1 por licencia; cada usuario extra de COI cuesta $1,482 al año')],
+            [__('Usuarios incluidos'), $usuariosErp ? __('Hasta :n en un plan', ['n' => $usuariosErp]) : '—', __('1 por licencia; cada usuario extra de Contabilidad cuesta $1,960 al año'), __('1 por licencia; cada usuario extra de COI cuesta $1,719 al año')],
             [__('Precio de lista'), $desde ? __('Desde $:p al mes', ['p' => $desde]).($precioDespacho ? ' · '.__('despachos desde $:p', ['p' => $precioDespacho]) : '') : __('Ver planes'),
-                __('Comercial Pro desde $10,090 + Contabilidad $6,190 al año'), __('SAE $11,560 + COI $5,830 al año')],
+                __('Comercial Pro desde $11,704 + Contabilidad $7,180 al año'), __('SAE $13,410 + COI $6,763 al año')],
         ];
     @endphp
     <section class="lp-seccion" id="comparativa">
@@ -357,7 +357,7 @@
                     </tbody>
                 </table>
             </div>
-            <p class="lp-comparar-nota">{{ __('Precios de lista 2026 antes de IVA, publicados por CONTPAQi, Aspel y sus distribuidores, consultados en diciembre de 2026; pueden cambiar. CONTPAQi y Aspel son marcas de sus respectivos dueños.') }}</p>
+            <p class="lp-comparar-nota">{{ __('Precios de lista 2026 con IVA (calculado sobre el precio antes de IVA), publicados por CONTPAQi, Aspel y sus distribuidores, consultados en diciembre de 2026; pueden cambiar. CONTPAQi y Aspel son marcas de sus respectivos dueños.') }}</p>
         </div>
     </section>
 
@@ -428,7 +428,7 @@
             <div class="lp-wrap">
                 <div class="lp-cabeza">
                     <h2>{{ __('Planes y precios') }}</h2>
-                    <p>{{ __('Precios en pesos mexicanos más IVA. Pago anual: dos meses gratis. El plan Básico lo pruebas 14 días gratis.') }}</p>
+                    <p>{{ __('Precios en pesos mexicanos, IVA incluido. Pago anual: dos meses gratis. El plan Básico lo pruebas 14 días gratis.') }}</p>
                 </div>
                 @if($mostrarPrecios && ($descuento = $planes->max(fn ($p) => $p->descuento())))
                     <div class="lp-oferta">
@@ -462,13 +462,14 @@
                                     @if($plan->isFree())
                                         <b>$0</b><span>{{ __('para siempre') }}</span>
                                     @elseif($plan->solo_anual)
-                                        <b>${{ number_format((float) $plan->precio_anual, 0) }}</b><span>{{ __('/año + IVA') }}</span>
+                                        <b>${{ number_format((float) $plan->precio_anual, 0) }}</b><span>{{ __('/año') }}</span>
                                     @else
                                         @if($plan->enOferta())<s class="lp-precio-antes">${{ number_format($plan->precioMensualRegular(), 0) }}</s>@endif
-                                        <b>${{ number_format($plan->precioMensual(), 0) }}</b><span>{{ __('/mes + IVA') }}</span>
+                                        <b>${{ number_format($plan->precioMensual(), 0) }}</b><span>{{ __('/mes') }}</span>
                                     @endif
                                 </div>
-                                <p class="lp-plan-anual">@if(! $plan->isFree()){{ __('o $:monto al año', ['monto' => number_format($plan->precioAnual(), 0)]) }}@if($plan->enOferta()) <em class="lp-descuento">−{{ $plan->descuento() }}%</em>@endif @endif</p>
+                                <p class="lp-plan-iva">@unless($plan->isFree()){{ __('IVA incluido') }}@endunless</p>
+                                <p class="lp-plan-anual">@if(! $plan->isFree() && ! $plan->solo_anual){{ __('o $:monto al año', ['monto' => number_format($plan->precioAnual(), 0)]) }}@if($plan->enOferta()) <em class="lp-descuento">−{{ $plan->descuento() }}%</em>@endif @endif</p>
                             @endif
                             <ul>
                                 <li>{!! $svg('check', 16) !!} {{ trans_choice(':n usuario|:n usuarios', $plan->max_users, ['n' => number_format($plan->max_users)]) }}</li>
@@ -478,7 +479,7 @@
                                 @foreach(($plan->features ?? []) as $f)<li>{!! $svg('check', 16) !!} {{ __($f) }}</li>@endforeach
                             </ul>
                             @if($mostrarPrecios && ! $plan->isFree())
-                                <p class="lp-plan-adicional">{!! $svg('cfdi', 15) !!} <span>{{ __('Adicional: facturación electrónica, :n timbres por $:p + IVA al año', ['n' => number_format($paquete['timbres']), 'p' => number_format($paquete['subtotal'], 0)]) }}</span></p>
+                                <p class="lp-plan-adicional">{!! $svg('cfdi', 15) !!} <span>{{ __('Adicional: facturación electrónica, :n timbres por $:p al año, IVA incluido', ['n' => number_format($paquete['timbres']), 'p' => number_format($paquete['total'], 0)]) }}</span></p>
                             @endif
                             <a href="{{ $plan->urlRegistro() }}" class="lp-btn {{ $plan->destacado ? 'lp-btn-primario' : 'lp-btn-sec' }}">
                                 {{ $plan->isFree() ? __('Empezar gratis') : ($plan->conPrueba() ? __('Probar 14 días gratis') : __('Contratar')) }}

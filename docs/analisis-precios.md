@@ -71,6 +71,21 @@ que Contalink o Alegra. A $1,999 regular la diferencia crece.
 4. Los descuentos de lanzamiento (hasta 44%) hacen ver inflados los precios
    regulares, sobre todo Básico ($899 tachado).
 
+## Precios con IVA incluido (8/12/2026)
+
+En México el precio al público se publica con IVA (LFPC, art. 7 Bis). Los planes se redondearon con IVA incluido, casi iguales a lo que se cobraba (±2%):
+
+| Plan | Lanzamiento | Regular |
+|---|---|---|
+| Básico | $579 | $929 |
+| Emprendedor | $799 | $1,149 |
+| Profesional | $1,499 | $2,299 |
+| Enterprise | $3,499 | $4,599 |
+| Despacho Inicial | $899 | $1,149 |
+| Despacho | $1,699 | $2,299 |
+
+Anuales: 10 meses. Paquete de timbres: $5,899 con IVA. Los precios de abajo son los de la propuesta original, antes de IVA.
+
 ## Propuesta
 
 **Aplicada el 8/12/2026** (tope de RFC en `plans.max_rfc`). El mismo día se agregó **Emprendedor** ($699 de lanzamiento / $999 regular, 3 usuarios, 500 productos, 2 GB, 1 RFC, mismos módulos que Profesional): ERP + CRM + contabilidad por menos de $1,000 al mes, entre Básico y Profesional.

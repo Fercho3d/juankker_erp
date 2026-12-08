@@ -2769,5 +2769,22 @@
     "Emprendedor": "Entrepreneur",
     "ERP, CRM y contabilidad para negocios pequeños.": "ERP, CRM and accounting for small businesses.",
     "Contabilidad de tu empresa (1 RFC)": "Your company's accounting (1 RFC)",
-    "Tu contador se conecta desde su despacho": "Your accountant connects from their firm"
+    "Tu contador se conecta desde su despacho": "Your accountant connects from their firm",
+    "/año con IVA": "/year incl. VAT",
+    "/mes con IVA": "/month incl. VAT",
+    "Adicional: facturación electrónica, :n timbres por $:p al año, IVA incluido": "Add-on: electronic invoicing, :n stamps for $:p per year, VAT included",
+    "Comercial Pro desde $11,704 + Contabilidad $7,180 al año": "Comercial Pro from $11,704 + Contabilidad $7,180 per year",
+    "IVA incluido": "VAT included",
+    "Incluye IVA de $:iva": "Includes VAT of $:iva",
+    "": "Invoicing is an add-on to any plan: a package of :n stamps for $:p per year with VAT included, with your RFC registration, setup and support included. You request and pay for it from the system and it is ready in about :d business days.",
+    "Paquete de :n timbres por $:p al año, IVA incluido. Damos de alta tu RFC en aproximadamente :d días hábiles.": "Package of :n stamps for $:p per year, VAT included. We register your RFC in about :d business days.",
+    "Planes para despachos desde $:p al mes, con IVA y CRM incluidos. ¿Dudas? Escríbenos a :correo.": "Plans for accounting firms from $:p per month, VAT and CRM included. Questions? Write to us at :correo.",
+    "Precios de lista 2026 con IVA (calculado sobre el precio antes de IVA), publicados por CONTPAQi, Aspel y sus distribuidores, consultados en diciembre de 2026; pueden cambiar. CONTPAQi y Aspel son marcas de sus respectivos dueños.": "2026 list prices with VAT (calculated on the pre-VAT price), published by CONTPAQi, Aspel and their resellers, checked in December 2026; they may change. CONTPAQi and Aspel are trademarks of their respective owners.",
+    "Precios en pesos mexicanos, IVA incluido. Pago anual: dos meses gratis.": "Prices in Mexican pesos, VAT included. Annual payment: two months free.",
+    "Precios en pesos mexicanos, IVA incluido. Pago anual: dos meses gratis. El plan Básico lo pruebas 14 días gratis.": "Prices in Mexican pesos, VAT included. Annual payment: two months free. Try the Basic plan free for 14 days.",
+    "SAE $13,410 + COI $6,763 al año": "SAE $13,410 + COI $6,763 per year",
+    "al año, IVA incluido": "per year, VAT included",
+    "La facturación es un adicional de cualquier plan: un paquete de :n timbres por $:p al año con IVA incluido, con el alta de tu RFC, configuración y soporte incluidos. La pides y la pagas desde el sistema y queda lista en aproximadamente :d días hábiles.": "Invoicing is an add-on to any plan: a package of :n stamps for $:p per year with VAT included, with your RFC registration, setup and support included. You request and pay for it from the system and it is ready in about :d business days.",
+    "1 por licencia; cada usuario extra de COI cuesta $1,719 al año": "1 per license; each extra COI user costs $1,719 per year",
+    "1 por licencia; cada usuario extra de Contabilidad cuesta $1,960 al año": "1 per license; each extra Contabilidad user costs $1,960 per year"
 }

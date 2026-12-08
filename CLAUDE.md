@@ -118,8 +118,13 @@ organización, y las rutas se protegen con `premium:<modulo>`.
 
 ### Suscripciones con Stripe
 
+- **Precios con IVA incluido** (desde 8/12/2026; en México el precio al público es
+  el total): `plans.price`/`precio_*` y `services.pac.paquete.precio` ya traen el
+  IVA, se publican así ("IVA incluido", nunca "+ IVA") y Stripe cobra ese número;
+  `CobroStripe::desglose()` saca el subtotal. Precios de la competencia en la
+  portada, también con IVA.
 - `App\Support\Cobro\CobroStripe`: Checkout (modo suscripción) con `price_data`
-  sacado de `plans` más IVA (`services.stripe.iva`), así que no hay precios dados
+  sacado de `plans` (ya con IVA, `services.stripe.iva`), así que no hay precios dados
   de alta en Stripe; cambio de plan sobre la misma suscripción (sube con
   prorrateo inmediato, baja sin prorrateo) y portal de Stripe para tarjeta,
   facturas y cancelación. `sincronizar()` es lo único que escribe el estado
@@ -239,7 +244,7 @@ organización, y las rutas se protegen con `premium:<modulo>`.
 - **Es un adicional, no un plan** (desde 2/12/2026; el plan `facturacion` está
   inactivo): todos los planes traen el módulo para pedirla, y la activación
   (`CfdiActivacionController`) muestra el paquete (`services.pac.paquete`: 3,001
-  timbres, $5,090 + IVA al año) y lo cobra con un Checkout de pago único
+  timbres, $5,899 al año con IVA) y lo cobra con un Checkout de pago único
   (`CobroStripe::checkoutPaquete`). El pago lo registra
   `registrarPagoPaquete()` (webhook `checkout.session.completed` en modo
   `payment` o el regreso a `/cfdi/activar/pagado`), que marca `pagada_at` y
@@ -287,9 +292,9 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
 
 - Para despachos que llevan la contabilidad de varios RFC. Rutas `/despacho`
   (`premium:despacho` + `acceso:contabilidad`). Planes (desde 8/12/2026, ver
-  `docs/analisis-precios.md`): `despacho_inicial` ($799/$999, 2 usuarios, 15
-  RFC) y `despacho` ($1,499/$1,999, 10 usuarios, RFC ilimitados), sin prueba,
-  módulos `despacho`, `crm`, `clientes` y `cfdi`; Emprendedor ($699/$999, 3
+  `docs/analisis-precios.md`): `despacho_inicial` ($899/$1,149, 2 usuarios, 15
+  RFC) y `despacho` ($1,699/$2,299, 10 usuarios, RFC ilimitados), sin prueba,
+  módulos `despacho`, `crm`, `clientes` y `cfdi`; Emprendedor ($799/$1,149, 3
   usuarios, 500 productos) y Profesional (1 RFC, su propia empresa) y Enterprise
   (10 RFC) también traen `despacho`. La portada dice "todo en uno desde el plan
   …" con el primer plan del negocio que trae `crm`, `despacho` y `finanzas`

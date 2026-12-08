@@ -8,9 +8,9 @@ use App\Models\PacCuenta;
 use App\Models\PacSolicitud;
 use App\Models\User;
 use App\Support\Cobro\CobroStripe;
-use Stripe\StripeObject;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Mail;
+use Stripe\StripeObject;
 use Tests\TestCase;
 
 class SolicitudFacturacionTest extends TestCase
@@ -39,7 +39,7 @@ class SolicitudFacturacionTest extends TestCase
     {
         $this->actingAs($this->user)->get(route('cfdi.index'))->assertOk()->assertSee(route('cfdi.activar'))->assertSee(__('Activa tu facturación'));
         $this->actingAs($this->user)->get(route('cfdi.activar'))->assertOk()->assertSee(__('Nombre de la persona encargada'))
-            ->assertSee('$5,090')->assertSee(__('Continuar al pago · $:total', ['total' => number_format(5090 * 1.16, 2)]));
+            ->assertSee('$5,899')->assertSee(__('Continuar al pago · $:total', ['total' => number_format(5899, 2)]));
     }
 
     public function test_la_solicitud_guarda_los_datos_y_avisa_a_soporte(): void
@@ -88,7 +88,7 @@ class SolicitudFacturacionTest extends TestCase
 
     private function sesionPagada(PacSolicitud $s, array $extra = []): StripeObject
     {
-        return StripeObject::constructFrom($extra + ['id' => 'cs_paquete', 'mode' => 'payment', 'payment_status' => 'paid', 'amount_total' => 590440,
+        return StripeObject::constructFrom($extra + ['id' => 'cs_paquete', 'mode' => 'payment', 'payment_status' => 'paid', 'amount_total' => 589900,
             'client_reference_id' => (string) $s->organization_id,
             'metadata' => ['tipo' => 'paquete_timbres', 'organization_id' => (string) $s->organization_id, 'solicitud_id' => (string) $s->id]]);
     }
@@ -118,7 +118,7 @@ class SolicitudFacturacionTest extends TestCase
 
         $s->refresh();
         $this->assertTrue($s->pagada());
-        $this->assertSame(5904.40, (float) $s->monto);
+        $this->assertSame(5899.0, (float) $s->monto);
         Mail::assertSent(SolicitudFacturacionMail::class, 1);
         $this->actingAs($this->user)->get(route('cfdi.index'))->assertSee('Pagaste tu facturación');
     }

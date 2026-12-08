@@ -87,13 +87,13 @@ class SuperadminController extends Controller
         })->all();
     }
 
-    /** Ingreso mensual recurrente estimado según planes activos. */
+    /** Ingreso mensual recurrente estimado según planes activos, sin IVA (los precios lo traen). */
     private function mrr(): float
     {
         $precios = Plan::pluck('price', 'key');
 
         return Organization::where('subscription_status', 'active')->get()
-            ->sum(fn ($o) => (float) ($precios[$o->plan] ?? 0));
+            ->sum(fn ($o) => \App\Support\Cobro\CobroStripe::desglose((float) ($precios[$o->plan] ?? 0))['subtotal']);
     }
 
     /** Ventas de una org sin el global scope de tenant. */

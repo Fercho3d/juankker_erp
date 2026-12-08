@@ -11,7 +11,7 @@
     <div class="mb-5 p-5 rounded-xl border border-blue-200 bg-blue-50">
         <div class="text-xs font-semibold uppercase tracking-wide text-blue-700">{{ __('Adicional a tu plan') }}</div>
         <div class="mt-1 text-lg font-bold text-gray-900">{{ __('Facturación electrónica: :n timbres por un año', ['n' => number_format($paquete['timbres'])]) }}</div>
-        <div class="mt-1 text-2xl font-extrabold text-gray-900">${{ number_format($paquete['subtotal'], 0) }} <span class="text-sm font-medium text-gray-500">{{ __('+ IVA al año · total $:total', ['total' => number_format($paquete['total'], 2)]) }}</span></div>
+        <div class="mt-1 text-2xl font-extrabold text-gray-900">${{ number_format($paquete['total'], 0) }} <span class="text-sm font-medium text-gray-500">{{ __('al año, IVA incluido') }}</span></div>
         <ul class="mt-3 mb-0 pl-5 text-sm text-gray-700 list-disc">
             <li>{{ __('Un timbre por cada factura o cancelación; unas :n facturas al mes.', ['n' => number_format(intdiv($paquete['timbres'], 12))]) }}</li>
             <li>{{ __('Incluye el alta de tu RFC, la configuración y soporte durante 12 meses.') }}</li>

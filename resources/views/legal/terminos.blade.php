@@ -17,8 +17,8 @@
 
 <h2>3. Planes, precios y pago</h2>
 <ul>
-    <li>Los precios están en pesos mexicanos y no incluyen IVA, que se agrega al cobrar.</li>
-    <li><b>Facturación electrónica:</b> es un adicional de cualquier plan. Se contrata como paquete anual de {{ number_format(config('services.pac.paquete.timbres')) }} timbres por ${{ number_format(config('services.pac.paquete.precio'), 0) }} más IVA, que se paga por adelantado al pedir la activación e incluye el alta del RFC, la configuración y soporte durante 12 meses. Cada factura o cancelación usa un timbre; el paquete vence al año de su activación y los timbres no usados no se acumulan.</li>
+    <li>Los precios están en pesos mexicanos e incluyen el IVA.</li>
+    <li><b>Facturación electrónica:</b> es un adicional de cualquier plan. Se contrata como paquete anual de {{ number_format(config('services.pac.paquete.timbres')) }} timbres por ${{ number_format(config('services.pac.paquete.precio'), 0) }}, IVA incluido, que se paga por adelantado al pedir la activación e incluye el alta del RFC, la configuración y soporte durante 12 meses. Cada factura o cancelación usa un timbre; el paquete vence al año de su activación y los timbres no usados no se acumulan.</li>
     <li>Los planes de pago se cobran por adelantado, cada mes o cada año, con tarjeta de crédito o débito a través de Stripe. {{ $n }} no recibe ni guarda los datos completos de la tarjeta.</li>
     <li>La suscripción se renueva automáticamente al final de cada periodo, al precio vigente del plan, hasta que el Cliente la cancele.</li>
     @if(\App\Models\Plan::ofertaHasta())

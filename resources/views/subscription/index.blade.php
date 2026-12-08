@@ -73,7 +73,7 @@
     </div>
 
     <h2 class="text-lg font-semibold text-gray-900 mb-1">{{ __('Planes') }}</h2>
-    <p class="text-sm text-gray-500 mb-4">{{ __('Precios en pesos mexicanos más IVA. Pago anual: dos meses gratis.') }}</p>
+    <p class="text-sm text-gray-500 mb-4">{{ __('Precios en pesos mexicanos, IVA incluido. Pago anual: dos meses gratis.') }}</p>
     @if($descuento = $plans->max(fn ($p) => $p->descuento($org)))
         <p class="-mt-2 mb-4 text-sm font-semibold text-red-600">{{ __('Oferta de lanzamiento: hasta :p% de descuento', ['p' => $descuento]) }} · {{ \App\Models\Plan::ofertaVigente() ? __('Válida hasta el :fecha', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) : __('Te registraste antes del :fecha: te respetamos el precio de lanzamiento.', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) }}</p>
     @endif
@@ -89,7 +89,7 @@
                         @if($plan->enOferta($org))<div class="text-xs text-gray-500 line-through">${{ number_format($plan->precioMensualRegular(), 0) }}</div>@endif
                         <span class="text-2xl font-bold">${{ number_format($plan->precioMensual($org), 0) }}</span><span class="text-sm text-gray-500">{{ __('/mes') }}</span>
                     @endif
-                    @unless($plan->isFree())<div class="text-xs text-gray-500">{{ __('+ IVA') }}</div>@endunless
+                    @unless($plan->isFree())<div class="text-xs text-gray-500">{{ __('IVA incluido') }}</div>@endunless
                 </div>
                 <ul class="text-xs text-gray-500 space-y-1 mb-4">
                     <li>{{ __(':n usuarios', ['n' => $plan->max_users]) }}</li>
@@ -97,7 +97,7 @@
                     <li>{{ __(':n productos', ['n' => $plan->max_products]) }} · {{ $plan->max_storage_gb }} GB</li>
                     @endif
                 </ul>
-                @unless($plan->isFree())<p class="text-xs text-gray-500 mb-3">+ {{ __('Adicional: facturación electrónica, :n timbres por $:p + IVA al año', ['n' => number_format(config('services.pac.paquete.timbres')), 'p' => number_format(config('services.pac.paquete.precio'), 0)]) }}</p>@endunless
+                @unless($plan->isFree())<p class="text-xs text-gray-500 mb-3">+ {{ __('Adicional: facturación electrónica, :n timbres por $:p al año, IVA incluido', ['n' => number_format(config('services.pac.paquete.timbres')), 'p' => number_format(config('services.pac.paquete.precio'), 0)]) }}</p>@endunless
                 <div class="mt-auto">
                     @if($actual)
                         <span class="block text-center text-sm font-semibold text-blue-600 py-2">{{ __('Plan actual') }}</span>

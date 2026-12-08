@@ -13,7 +13,7 @@ class PreciosPublicosTest extends TestCase
     public function test_la_facturacion_es_un_adicional_de_cada_plan_y_no_un_plan(): void
     {
         $this->get(route('pricing'))->assertOk()
-            ->assertSee('Adicional: facturación electrónica, 3,001 timbres por $5,090 + IVA al año')
+            ->assertSee('Adicional: facturación electrónica, 3,001 timbres por $5,899 al año, IVA incluido')
             ->assertDontSee('3,001 facturas electrónicas al año');
 
         // En la portada va debajo de cada plan; sin bloque aparte y sin mencionar al PAC.

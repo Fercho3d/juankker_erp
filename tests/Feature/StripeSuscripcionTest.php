@@ -96,7 +96,9 @@ class StripeSuscripcionTest extends TestCase
     {
         $plan = \App\Models\Plan::where('key', 'basico')->first();
 
-        $this->assertSame(round((float) $plan->price * 1.16, 2), CobroStripe::montos($plan, 'mensual')['total']);
+        // El precio publicado ya trae el IVA: eso se cobra, y el subtotal sale de quitárselo
+        $this->assertSame(round((float) $plan->price, 2), CobroStripe::montos($plan, 'mensual')['total']);
+        $this->assertSame(round($plan->price / 1.16, 2), CobroStripe::montos($plan, 'mensual')['subtotal']);
     }
 
     public function test_el_webhook_rechaza_una_firma_invalida(): void
@@ -220,9 +222,9 @@ class StripeSuscripcionTest extends TestCase
 
     public function test_las_pantallas_muestran_precios_con_iva_y_ciclos(): void
     {
-        $this->actingAs($this->user)->get(route('subscription.index'))->assertOk()->assertSee('+ IVA')->assertSee(__('Contratar'));
+        $this->actingAs($this->user)->get(route('subscription.index'))->assertOk()->assertSee(__('IVA incluido'))->assertSee(__('Contratar'));
         $this->actingAs($this->user)->get(route('subscription.upgrade', 'basico'))->assertOk()
-            ->assertSee(__('Pagar con tarjeta'))->assertSee(__('2 meses gratis'))->assertSee(number_format(499 * 1.16, 2));
+            ->assertSee(__('Pagar con tarjeta'))->assertSee(__('2 meses gratis'))->assertSee(number_format((float) Plan::where('key', 'basico')->value('price'), 2));
     }
 
     public function test_el_correo_de_bienvenida_sale_una_vez_aunque_lleguen_webhook_y_regreso(): void
@@ -315,7 +317,7 @@ class StripeSuscripcionTest extends TestCase
         $this->planSoloAnualActivo();
         $this->actingAs($this->user)->get(route('subscription.upgrade', 'facturacion'))->assertOk()
             ->assertSee('value="anual"', false)->assertDontSee('value="mensual"', false)
-            ->assertSee(number_format(5090 * 1.16, 2))->assertSee(__('Contrato anual'));
+            ->assertSee(number_format(5090, 2))->assertSee(__('Contrato anual'));
     }
 
     public function test_el_plan_de_facturacion_rechaza_el_ciclo_mensual(): void
@@ -349,7 +351,7 @@ class StripeSuscripcionTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
 
         $metodo = new \ReflectionMethod(CobroStripe::class, 'precio');
-        $metodo->invoke(new CobroStripe(), \App\Models\Plan::where('key', 'facturacion')->first(), 'mensual');
+        $metodo->invoke(new CobroStripe, \App\Models\Plan::where('key', 'facturacion')->first(), 'mensual');
     }
 
     public function test_precios_muestra_el_anual_del_plan_de_facturacion(): void

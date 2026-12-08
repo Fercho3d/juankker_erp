@@ -16,7 +16,7 @@
     @php($paquete = \App\Support\Cobro\CobroStripe::montoPaquete())
     <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 mb-5 rounded-xl border border-gray-200 bg-white">
         <div><b class="text-gray-900">{{ __('Activa tu facturación') }}</b>
-            <p class="text-sm text-gray-500 m-0">{{ __('Paquete de :n timbres por $:p + IVA al año. Damos de alta tu RFC en aproximadamente :d días hábiles.', ['n' => number_format($paquete['timbres']), 'p' => number_format($paquete['subtotal'], 0), 'd' => config('services.pac.dias_activacion')]) }}</p></div>
+            <p class="text-sm text-gray-500 m-0">{{ __('Paquete de :n timbres por $:p al año, IVA incluido. Damos de alta tu RFC en aproximadamente :d días hábiles.', ['n' => number_format($paquete['timbres']), 'p' => number_format($paquete['total'], 0), 'd' => config('services.pac.dias_activacion')]) }}</p></div>
         <a href="{{ route('cfdi.activar') }}" class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 no-underline">{{ ($solicitud ?? null) ? __('Completar pago') : __('Activar facturación') }}</a>
     </div>
 @endif

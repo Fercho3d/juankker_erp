@@ -53,7 +53,7 @@
                             <span class="text-gray-500 text-sm">{{ __('/mes') }}</span>
                             @if($plan->enOferta($orgPrecio))<span class="ml-1 px-2 py-0.5 rounded-full bg-red-600 text-white text-xs font-semibold">−{{ $plan->descuento($orgPrecio) }}%</span>@endif
                         @endif
-                        @unless($plan->isFree())<div class="text-xs text-gray-500">{{ __('+ IVA') }}</div>@endunless
+                        @unless($plan->isFree())<div class="text-xs text-gray-500">{{ __('IVA incluido') }}</div>@endunless
                     </div>
                 @endif
                 <ul class="space-y-2 text-sm text-gray-600 mb-6 flex-1">
@@ -64,7 +64,7 @@
                     <li>☁️ {{ __(':n GB de almacenamiento', ['n' => $plan->max_storage_gb]) }}</li>
                     @foreach(($plan->features ?? []) as $f)<li>✓ {{ __($f) }}</li>@endforeach
                 </ul>
-                @unless($plan->isFree())<p class="-mt-3 mb-5 text-xs text-gray-500">+ {{ __('Adicional: facturación electrónica, :n timbres por $:p + IVA al año', ['n' => number_format(config('services.pac.paquete.timbres')), 'p' => number_format(config('services.pac.paquete.precio'), 0)]) }}</p>@endunless
+                @unless($plan->isFree())<p class="-mt-3 mb-5 text-xs text-gray-500">+ {{ __('Adicional: facturación electrónica, :n timbres por $:p al año, IVA incluido', ['n' => number_format(config('services.pac.paquete.timbres')), 'p' => number_format(config('services.pac.paquete.precio'), 0)]) }}</p>@endunless
                 @auth
                     @if($plan->isFree())
                         <form method="POST" action="{{ route('subscription.confirm', $plan->key) }}">

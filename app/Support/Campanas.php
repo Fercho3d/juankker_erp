@@ -52,7 +52,7 @@ class Campanas
         ];
     }
 
-    /** "Desde $799 + IVA al mes…", con la fecha de la oferta sólo mientras sigue. */
+    /** "Desde $899 al mes con IVA incluido…", con la fecha de la oferta sólo mientras sigue. */
     private static function precio(string $clave): string
     {
         $plan = Plan::where('key', $clave)->where('activo', true)->first();
@@ -60,7 +60,7 @@ class Campanas
             return '';
         }
 
-        $texto = 'Desde $'.number_format($plan->precioMensual(), 0).' + IVA al mes'
+        $texto = 'Desde $'.number_format($plan->precioMensual(), 0).' al mes con IVA incluido'
             .($plan->max_rfc ? ", hasta {$plan->max_rfc} RFC" : '')
             .', sin instalar nada: funciona en el navegador y en el celular.';
         if ($plan->enOferta() && Plan::ofertaVigente()) {
