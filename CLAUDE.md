@@ -280,9 +280,17 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
 ### Despacho contable (módulo de plan `despacho`)
 
 - Para despachos que llevan la contabilidad de varios RFC. Rutas `/despacho`
-  (`premium:despacho` + `acceso:contabilidad`). Plan `despacho` (desde
-  8/12/2026): $1,499 de lanzamiento / $1,999 regular, sin prueba, 10 usuarios,
-  módulos `despacho`, `crm`, `clientes` y `cfdi`; se edita en `/superadmin/planes`.
+  (`premium:despacho` + `acceso:contabilidad`). Planes (desde 8/12/2026, ver
+  `docs/analisis-precios.md`): `despacho_inicial` ($799/$999, 2 usuarios, 15
+  RFC) y `despacho` ($1,499/$1,999, 10 usuarios, RFC ilimitados), sin prueba,
+  módulos `despacho`, `crm`, `clientes` y `cfdi`; Profesional (1 RFC, su propia
+  empresa) y Enterprise (10 RFC) también traen `despacho`. El tope es
+  `plans.max_rfc` (null = sin tope), se lee vivo del plan
+  (`Organization::topeRfc()`) y lo revisa `DespachoController::store`; al
+  llegar, el alta se cambia por la liga a cambiar de plan. La portada y
+  `/precios` separan los planes cuya clave empieza con `despacho`
+  (`#planes-despacho`). Se editan en `/superadmin/planes`. Prueba en
+  `DespachoTopeRfcTest.php`.
 - Cada RFC es un `Contribuyente` con su catálogo (`CuentaContable`, plantilla en
   `App\Support\Contable\Catalogo::PLANTILLA` con el código agrupador oficial de
   `resources/data/codigo_agrupador_sat.json`), sus `CfdiContable`, `Poliza` y

@@ -17,6 +17,7 @@
     <label class="text-sm">{{ __('Máx. usuarios') }} <input name="max_users" type="number" required value="{{ $v('max_users', 5) }}" class="{{ $input }}"></label>
     <label class="text-sm">{{ __('Máx. sucursales') }} <input name="max_branches" type="number" required value="{{ $v('max_branches', 1) }}" class="{{ $input }}"></label>
     <label class="text-sm">{{ __('Máx. productos') }} <input name="max_products" type="number" required value="{{ $v('max_products', 500) }}" class="{{ $input }}"></label>
+    <label class="text-sm">{{ __('Máx. RFC en el despacho (vacío = sin tope)') }} <input name="max_rfc" type="number" min="1" value="{{ $v('max_rfc', '') }}" class="{{ $input }}"></label>
     <label class="text-sm">{{ __('Almacenamiento (GB)') }} <input name="max_storage_gb" type="number" required value="{{ $v('max_storage_gb', 5) }}" class="{{ $input }}"></label>
     <label class="text-sm md:col-span-2">{{ __('Módulos (uno por línea)') }} <textarea name="modules" rows="3" class="{{ $input }}" placeholder="finanzas&#10;cfdi&#10;inventario">{{ old('modules', implode("\n", $plan?->modules ?? [])) }}</textarea></label>
     <label class="text-sm md:col-span-2">{{ __('Features / bullets (uno por línea)') }} <textarea name="features" rows="3" class="{{ $input }}">{{ old('features', implode("\n", $plan?->features ?? [])) }}</textarea></label>

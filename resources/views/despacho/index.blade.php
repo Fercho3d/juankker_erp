@@ -125,9 +125,17 @@
                     <button class="w-full py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">{{ __('Ligar con mi ERP') }}</button>
                 </form>
             @endif
+            @if($topeRfc !== null && $rfcOcupados >= $topeRfc)
+                <div class="bg-white border border-gray-200 rounded-xl p-5 space-y-2" id="alta-cliente">
+                    <h2 class="font-semibold text-gray-900">{{ __('Agregar cliente') }}</h2>
+                    <p class="text-sm text-gray-600">{{ trans_choice('{1} Tu plan incluye la contabilidad de 1 RFC y ya lo tienes.|[2,*] Tu plan incluye :n RFC y ya están ocupados.', $topeRfc, ['n' => $topeRfc]) }}</p>
+                    @if(auth()->user()->puede('plan'))<a href="{{ route('subscription.index') }}" class="inline-block text-sm font-semibold text-indigo-600 hover:underline">{{ __('Cambiar de plan para llevar más RFC') }}</a>@endif
+                </div>
+            @else
             <form method="POST" action="{{ route('despacho.store') }}" class="bg-white border border-gray-200 rounded-xl p-5 space-y-3" id="alta-cliente">
                 @csrf
                 <h2 class="font-semibold text-gray-900">{{ __('Agregar cliente') }}</h2>
+                @if($topeRfc !== null)<p class="text-xs text-gray-500">{{ __('Tu plan: :o de :n RFC.', ['o' => $rfcOcupados, 'n' => $topeRfc]) }}</p>@endif
                 @if($negocio && ! $negocio['existente'])
                     <label class="flex items-start gap-2 rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-sm text-gray-700">
                         <input type="checkbox" name="operacion_erp" value="1" class="mt-0.5" @checked(old('operacion_erp'))
@@ -157,6 +165,7 @@
                 <p class="text-xs text-gray-500">{{ __('Arranca con un catálogo de cuentas con el código agrupador del SAT, con las cuentas propias del giro. Lo puedes cambiar o importar el tuyo.') }}</p>
                 <button class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700">{{ __('Agregar') }}</button>
             </form>
+            @endif
 
             <form method="POST" action="{{ route('despacho.resumen-correo') }}" class="bg-white border border-gray-200 rounded-xl p-5 space-y-2">
                 @csrf

@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=6">@endpush
+@push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=7">@endpush
 @section('seo_titulo', __('Juancker ERP: punto de venta, facturación CFDI 4.0 y contabilidad en la nube'))
 @section('seo_descripcion', __('ERP en la nube para México: punto de venta, inventario, CRM y facturación CFDI 4.0, y contabilidad para despachos con descarga del SAT, DIOT y contabilidad electrónica.'))
 
@@ -47,10 +47,13 @@
     $correo = config('legal.correo');
     $solicitarDespacho = 'mailto:'.$correo.'?subject='.rawurlencode(__('Quiero el módulo de despacho contable'));
     // Con el plan Despacho activo se contrata desde el registro; sin él, por correo
-    $planDespacho = $planes->firstWhere('key', 'despacho');
-    $urlDespacho = $planDespacho ? $planDespacho->urlRegistro() : $solicitarDespacho;
-    $textoDespacho = $planDespacho ? __('Contratar el despacho') : __('Solicitar el despacho');
-    $precioDespacho = $planDespacho && $mostrarPrecios ? number_format($planDespacho->precioMensual(), 0) : null;
+    // Planes para despachos (clave despacho*) aparte de los del negocio
+    $planesDespacho = $planes->filter(fn ($p) => str_starts_with($p->key, 'despacho') && ! $p->solo_anual);
+    $planesNegocio = $planes->reject(fn ($p) => str_starts_with($p->key, 'despacho'));
+    $planDespacho = $planesDespacho->first();
+    $urlDespacho = $planDespacho ? '#planes-despacho' : $solicitarDespacho;
+    $textoDespacho = $planDespacho ? __('Ver planes para despachos') : __('Solicitar el despacho');
+    $precioDespacho = $planDespacho && $mostrarPrecios ? number_format($planesDespacho->min(fn ($p) => $p->precioMensual()), 0) : null;
 
     $sellos = [
         ['cfdi', __('CFDI 4.0')],
@@ -109,7 +112,7 @@
         [__('¿Qué pasa cuando termina la prueba?'), __('Para seguir usándolo contratas el plan que te acomode. Si no contratas, tu cuenta queda en pausa y tu información se conserva para cuando regreses.')],
         [__('¿Cuánto cuesta facturar?'), __('La facturación es un adicional de cualquier plan: un paquete de :n timbres por $:p + IVA al año, con el alta de tu RFC, configuración y soporte incluidos. La pides y la pagas desde el sistema y queda lista en aproximadamente :d días hábiles.', ['n' => number_format($paquete['timbres']), 'p' => number_format($paquete['subtotal'], 0), 'd' => config('services.pac.dias_activacion')])],
         [__('Soy contador, ¿cómo contrato el despacho?'), $planDespacho
-            ? __('Con el plan Despacho: te registras, lo pagas y empiezas a dar de alta a tus clientes. Si quieres ayuda para migrar de CONTPAQi o con el alta de tus RFC, escríbenos a :correo.', ['correo' => $correo])
+            ? __('Con los planes para despachos: Despacho Inicial para el contador independiente (hasta 15 RFC) y Despacho para equipos (RFC ilimitados). Te registras, lo pagas y das de alta a tus clientes. Si quieres ayuda para migrar de CONTPAQi, escríbenos a :correo.', ['correo' => $correo])
             : __('El módulo de despacho contable se activa por solicitud: escríbenos a :correo, te lo dejamos listo y te ayudamos a dar de alta a tus clientes.', ['correo' => $correo])],
         [__('¿Puedo traer mi contabilidad de CONTPAQi?'), __('Sí. Sube los XML de contabilidad electrónica (catálogo, balanza y pólizas) y queda tu historial con sus saldos. Si prefieres, nos mandas el respaldo .bak desde el sistema y nosotros hacemos la migración.')],
         [__('¿Es seguro guardar la e.firma?'), __('Se guarda cifrada con una llave aparte de la base de datos, usarla exige verificación en dos pasos y te avisamos por correo cada vez que se da de alta o se quita. Sólo se usa para descargar las facturas del SAT.')],
@@ -173,7 +176,7 @@
             <div class="lp-cabeza">
                 <span class="lp-kicker">{{ __('Todo en uno') }}</span>
                 <h2>{{ __('ERP, CRM y contabilidad en un solo sistema') }}</h2>
-                <p>{{ __('Lo que normalmente son tres programas, con tres licencias y la misma información capturada tres veces, aquí es una sola cuenta.') }}</p>
+                <p>{{ __('Lo que normalmente son tres programas, con tres licencias y la misma información capturada tres veces, aquí es una sola cuenta desde el plan Profesional.') }}</p>
             </div>
             <div class="lp-pilares">
                 <article style="--c: #2563eb">
@@ -302,7 +305,7 @@
             </div>
             <p class="lp-despacho-nota">
                 @if($precioDespacho)
-                    {{ __('Plan Despacho: $:p + IVA al mes, todos tus RFC y CRM incluidos. ¿Dudas? Escríbenos a :correo.', ['p' => $precioDespacho, 'correo' => $correo]) }}
+                    {{ __('Planes para despachos desde $:p + IVA al mes, con CRM incluido. ¿Dudas? Escríbenos a :correo.', ['p' => $precioDespacho, 'correo' => $correo]) }}
                 @elseif($planDespacho)
                     {{ __('Contrata el plan Despacho desde el registro. ¿Dudas? Escríbenos a :correo.', ['correo' => $correo]) }}
                 @else
@@ -314,16 +317,16 @@
 
     {{-- Comparativa --}}
     @php
-        $deVenta = $planes->reject(fn ($p) => $p->solo_anual || $p->isFree() || $p->key === 'despacho');
+        $deVenta = $planesNegocio->reject(fn ($p) => $p->solo_anual || $p->isFree());
         $desde = $mostrarPrecios && $deVenta->isNotEmpty() ? number_format($deVenta->min(fn ($p) => $p->precioMensual()), 0) : null;
         $usuariosErp = $deVenta->max('max_users');
         $filas = [
-            [__('ERP, CRM y contabilidad'), __('En una sola cuenta, con la misma información'), __('Un programa por área (Comercial, Contabilidad, Nóminas…), cada uno con su licencia'), __('Un programa por área (SAE, COI, NOI…), cada uno con su licencia')],
+            [__('ERP, CRM y contabilidad'), __('En una sola cuenta desde el plan Profesional'), __('Un programa por área (Comercial, Contabilidad, Nóminas…), cada uno con su licencia'), __('Un programa por área (SAE, COI, NOI…), cada uno con su licencia')],
             [__('ERP: ventas, inventario y punto de venta'), __('Incluido'), __('CONTPAQi Comercial, licencia aparte'), __('Aspel SAE, licencia aparte')],
-            [__('Contabilidad de varios RFC'), $planDespacho ? __('Incluida en el plan Despacho') : __('Incluida en el módulo de despacho'), __('CONTPAQi Contabilidad, licencia aparte'), __('Aspel COI, licencia aparte')],
+            [__('Contabilidad de varios RFC'), $planDespacho ? __('Hasta 10 en Enterprise; ilimitados en el plan Despacho') : __('Incluida en el módulo de despacho'), __('CONTPAQi Contabilidad, licencia aparte'), __('Aspel COI, licencia aparte')],
             [__('Dónde se usa'), __('En el navegador y el celular, sin instalar nada'), __('Programa para Windows; en la nube con Escritorio Virtual, que se paga aparte'), __('Programa para Windows')],
             [__('Usuarios incluidos'), $usuariosErp ? __('Hasta :n en un plan', ['n' => $usuariosErp]) : '—', __('1 por licencia; cada usuario extra de Contabilidad cuesta $1,690 al año'), __('1 por licencia; cada usuario extra de COI cuesta $1,482 al año')],
-            [__('Precio de lista'), $desde ? __('Desde $:p al mes', ['p' => $desde]).($precioDespacho ? ' · '.__('Despacho $:p al mes', ['p' => $precioDespacho]) : '') : __('Ver planes'),
+            [__('Precio de lista'), $desde ? __('Desde $:p al mes', ['p' => $desde]).($precioDespacho ? ' · '.__('despachos desde $:p', ['p' => $precioDespacho]) : '') : __('Ver planes'),
                 __('Comercial Pro desde $10,090 + Contabilidad $6,190 al año'), __('SAE $11,560 + COI $5,830 al año')],
         ];
     @endphp
@@ -430,9 +433,12 @@
                         <span>{{ __('Regístrate antes del :fecha y conserva el precio de lanzamiento mientras mantengas tu suscripción, aunque contrates al terminar tu prueba.', ['fecha' => \App\Models\Plan::ofertaHastaTexto()]) }}</span>
                     </div>
                 @endif
+                @php $hayOferta = $planes->contains(fn ($p) => $p->enOferta()); @endphp
+                @foreach([[null, $planesNegocio->reject->solo_anual], [__('Para despachos contables'), $planesDespacho]] as [$grupo, $lista])
+                @continue($lista->isEmpty())
+                @if($grupo)<h3 class="lp-planes-grupo" id="planes-despacho">{!! $svg('edificio', 20) !!} {{ $grupo }}</h3>@endif
                 <div class="lp-planes">
-                    @php $hayOferta = $planes->contains(fn ($p) => $p->enOferta()); @endphp
-                    @foreach($planes->reject->solo_anual as $plan)
+                    @foreach($lista as $plan)
                         <article class="lp-plan {{ $plan->destacado ? 'destacado' : '' }}">
                             @if($plan->destacado)<span class="lp-plan-etiqueta">{{ __('El más elegido') }}</span>@endif
                             <h3>{{ __($plan->name) }}</h3>
@@ -467,6 +473,7 @@
                         </article>
                     @endforeach
                 </div>
+                @endforeach
 
             </div>
         </section>

@@ -26,9 +26,12 @@
     @endif
     </div>
 
-    {{-- Centrados aunque haya menos planes que columnas. --}}
+    {{-- Planes de negocio y, aparte, los de despachos. Centrados aunque haya menos planes que columnas. --}}
+    @foreach([[null, $plans->reject(fn ($p) => str_starts_with($p->key, 'despacho'))], [__('Para despachos contables'), $plans->filter(fn ($p) => str_starts_with($p->key, 'despacho'))]] as [$grupo, $lista])
+    @continue($lista->isEmpty())
+    @if($grupo)<h2 id="planes-despacho" class="text-xl font-bold text-gray-900 text-center mt-14 mb-6">{{ $grupo }}</h2>@endif
     <div class="flex flex-wrap justify-center gap-6">
-        @foreach($plans as $plan)
+        @foreach($lista as $plan)
             <div class="w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)] bg-white rounded-2xl border {{ $plan->destacado ? 'border-blue-500 shadow-lg ring-1 ring-blue-500' : 'border-gray-200 shadow-sm' }} p-6 flex flex-col">
                 @if($plan->destacado)<span class="self-start px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-xs font-semibold mb-3">{{ __('Más popular') }}</span>@endif
                 <h3 class="text-lg font-bold text-gray-900">{{ __($plan->name) }}</h3>
@@ -71,6 +74,7 @@
             </div>
         @endforeach
     </div>
+    @endforeach
 </div>
 <p class="text-center text-xs text-gray-500 py-8">
     <a href="{{ route('legal.terminos') }}" class="hover:underline">{{ __('Términos y condiciones') }}</a> ·

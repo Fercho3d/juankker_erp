@@ -261,7 +261,7 @@ class DespachoContableTest extends TestCase
 
     public function test_sin_el_modulo_en_el_plan_no_entra(): void
     {
-        $org = Organization::create(['name' => 'Sin despacho '.uniqid(), 'plan' => 'profesional', 'subscription_status' => 'active']);
+        $org = Organization::create(['name' => 'Sin despacho '.uniqid(), 'plan' => 'basico', 'subscription_status' => 'active']);
         $u = User::create(['name' => 'X', 'email' => uniqid().'@x.test', 'password' => bcrypt('x'), 'organization_id' => $org->id, 'activo' => true]);
 
         $this->assertFalse($org->allowsModule('despacho'));

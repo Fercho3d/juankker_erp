@@ -73,6 +73,8 @@ que Contalink o Alegra. A $1,999 regular la diferencia crece.
 
 ## Propuesta
 
+**Aplicada el 8/12/2026** (tope de RFC en `plans.max_rfc`).
+
 | Plan | Para | Lanzamiento | Regular | Incluye |
 |---|---|---|---|---|
 | Básico | Negocio pequeño | $499 | $799 | POS, inventario, ventas, 5 usuarios |

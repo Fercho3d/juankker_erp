@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 class Plan extends Model
 {
@@ -12,7 +12,7 @@ class Plan extends Model
 
     protected $fillable = [
         'key', 'name', 'tagline', 'price', 'precio_anual', 'precio_regular', 'precio_anual_regular', 'solo_anual',
-        'max_users', 'max_branches', 'max_products', 'max_storage_gb',
+        'max_users', 'max_branches', 'max_products', 'max_rfc', 'max_storage_gb',
         'modules', 'features', 'orden', 'destacado', 'activo', 'visible',
     ];
 

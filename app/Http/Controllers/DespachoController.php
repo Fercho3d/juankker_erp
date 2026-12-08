@@ -55,6 +55,8 @@ class DespachoController extends Controller
         return view('despacho.index', [
             'contribuyentes' => $contribuyentes, 'estado' => $estado, 'ejercicio' => $ejercicio, 'periodo' => $periodo,
             'negocio' => self::negocioDelErp($contribuyentes),
+            'topeRfc' => Auth::user()->organization?->topeRfc(),
+            'rfcOcupados' => Contribuyente::where('organization_id', Auth::user()->organization_id)->count(),
             'vence' => DeclaracionDespacho::vence($ejercicio, $periodo), 'recibeResumen' => (bool) $request->user()->resumen_despacho,
             'resumen' => ['clientes' => $contribuyentes->count(), 'presentadas' => $estado->filter(fn ($e) => $e['declaracion'])->count(),
                 'alertas' => $estado->sum(fn ($e) => count($e['alertas'])),
@@ -84,6 +86,10 @@ class DespachoController extends Controller
             'operacion_erp' => 'nullable|boolean',
         ], ['rfc.regex' => __('El RFC no tiene el formato correcto.'), 'rfc.unique' => __('Ese RFC ya está en tu despacho.')]);
 
+        $tope = Auth::user()->organization?->topeRfc();
+        if ($tope !== null && Contribuyente::where('organization_id', $orgId)->count() >= $tope) {
+            return back()->withInput()->withErrors(['rfc' => trans_choice('{1} Tu plan incluye la contabilidad de 1 RFC. Para llevar más, cambia de plan.|[2,*] Tu plan incluye :n RFC y ya están ocupados. Para llevar más, cambia de plan.', $tope, ['n' => $tope])]);
+        }
         $esElNegocio = (bool) ($datos['operacion_erp'] ?? false);
         unset($datos['operacion_erp']);
         $c = DB::transaction(function () use ($datos, $orgId, $esElNegocio) {

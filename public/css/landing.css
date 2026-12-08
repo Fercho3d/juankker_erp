@@ -279,3 +279,5 @@
   .lp-pilares-mas { justify-self: center; line-height: 1; }
   .lp-comparar tbody th, .lp-comparar thead th:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; }
 }
+.lp-planes-grupo { display: flex; align-items: center; justify-content: center; gap: .5rem; margin: 3rem 0 1.4rem; font-size: 1.3rem; font-weight: 800; scroll-margin-top: 80px; }
+.lp-planes-grupo svg { color: #059669; }

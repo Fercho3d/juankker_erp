@@ -293,6 +293,7 @@ class SuperadminController extends Controller
             'max_users' => 'required|integer|min:1',
             'max_branches' => 'required|integer|min:1',
             'max_products' => 'required|integer|min:1',
+            'max_rfc' => 'nullable|integer|min:1',
             'max_storage_gb' => 'required|integer|min:1',
             'orden' => 'required|integer|min:0',
             'destacado' => 'boolean',

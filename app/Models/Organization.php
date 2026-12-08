@@ -11,6 +11,7 @@ class Organization extends Model
 
     // 14 días: lo justo para probarlo y decidir; al vencer, paga para seguir (o pasa al gratuito si se ofrece).
     const TRIAL_DAYS = 14;
+
     // La prueba de 14 días sólo es del plan más chico; los demás se pagan desde el inicio.
     const PLAN_PRUEBA = 'basico';
 
@@ -115,6 +116,12 @@ class Organization extends Model
         }
 
         return $this->inTrial();
+    }
+
+    /** Contribuyentes (RFC) que el plan deja llevar en el despacho; null = sin tope. */
+    public function topeRfc(): ?int
+    {
+        return $this->planModel?->max_rfc;
     }
 
     public function allowsModule(string $key): bool
