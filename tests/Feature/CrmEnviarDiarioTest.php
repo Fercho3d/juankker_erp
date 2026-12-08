@@ -6,7 +6,9 @@ use App\Models\CrmActivity;
 use App\Models\CrmBorrador;
 use App\Models\CrmStage;
 use App\Models\Lead;
+use App\Models\Plan;
 use App\Models\User;
+use App\Support\Campanas;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
@@ -35,6 +37,7 @@ class CrmEnviarDiarioTest extends TestCase
             'crm.campanas.pagina_web.por_dia' => 50,
             'crm.campanas.transporte_carga.por_dia' => 50,
             'crm.campanas.agentes_carga.por_dia' => 50,
+            'crm.campanas.despachos.por_dia' => 50,
             'services.crm_envio.por_dia' => 50,
         ]);
         RateLimiter::clear('crm-envio:'.$this->org);
@@ -192,5 +195,36 @@ class CrmEnviarDiarioTest extends TestCase
         $this->assertSame('software', $campana($camiones), 'Pasajeros sigue con la oferta genérica.');
         $this->assertStringContainsString('liquidación de cada operador', CrmBorrador::where('lead_id', $fletes->id)->value('cuerpo'));
         $this->assertStringContainsString('Embarques y contenedores', CrmBorrador::where('lead_id', $agente->id)->value('cuerpo'));
+    }
+
+    public function test_a_los_despachos_les_toca_su_oferta_con_el_precio_del_plan(): void
+    {
+        config(['planes.oferta_hasta' => now()->addMonth()->toDateString()]);
+        Plan::updateOrCreate(['key' => 'despacho_inicial'], ['name' => 'Despacho Inicial', 'price' => 799, 'precio_regular' => 999,
+            'max_users' => 2, 'max_products' => 100, 'max_rfc' => 15, 'modules' => ['despacho'], 'activo' => true]);
+        $base = ['organization_id' => $this->org, 'stage_id' => CrmStage::paraOrganizacion($this->org)->first()->id,
+            'personal_min' => 6, 'origen' => 'prospeccion', 'probabilidad' => 10, 'municipio' => 'Guadalajara'];
+        // En el DENUE los despachos no traen sector; uno con sector y sin página tampoco va a la de páginas web.
+        $sinSector = Lead::create($base + ['nombre' => 'Contadores', 'empresa' => 'CONTADORES PRUEBA', 'email' => 'contadoresprueba@gmail.com',
+            'giro' => 'Servicios de contabilidad y auditoría']);
+        $conSector = Lead::create($base + ['nombre' => 'Fiscal', 'empresa' => 'FISCAL PRUEBA', 'email' => 'fiscalprueba@hotmail.com',
+            'sector' => 'Comercio al por menor', 'giro' => 'Otros servicios relacionados con la contabilidad']);
+
+        $this->artisan('crm:enviar-diario')->assertSuccessful();
+
+        $primero = CrmBorrador::where('lead_id', $sinSector->id)->first();
+        $this->assertSame('despachos', $primero->campana);
+        $this->assertSame('despachos', CrmBorrador::where('lead_id', $conSector->id)->value('campana'));
+        $this->assertStringContainsString('llevan la contabilidad de todos sus clientes:', $primero->cuerpo);
+        $this->assertStringContainsString('Desde $799 + IVA al mes, hasta 15 RFC', $primero->cuerpo);
+        $this->assertStringContainsString('conserva ese precio', $primero->cuerpo);
+        $this->assertStringContainsString('empresas de Guadalajara en línea', $primero->cuerpo);
+        $this->assertStringContainsString('concentra la contabilidad de todos sus clientes', Campanas::seguimiento($primero, 2));
+
+        // Pasada la oferta, el correo dice el precio regular y no promete la fecha.
+        config(['planes.oferta_hasta' => now()->subDay()->toDateString()]);
+        $despues = Campanas::primerCorreo('despachos', $sinSector)['cuerpo'];
+        $this->assertStringContainsString('Desde $999 + IVA al mes', $despues);
+        $this->assertStringNotContainsString('conserva ese precio', $despues);
     }
 }

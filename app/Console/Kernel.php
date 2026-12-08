@@ -19,7 +19,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('cfdi:estatus-despacho')->dailyAt('03:00')->timezone('America/Mexico_City')->withoutOverlapping(120);
         $schedule->command('sat:lista-69b')->dailyAt('05:30')->timezone('America/Mexico_City')->withoutOverlapping();
         // De lunes a sábado: en Aguascalientes la mayoría de las empresas abre los sábados.
-        $schedule->command('crm:enviar-diario --campana=software --campana=whatsapp --campana=transporte_carga --campana=agentes_carga')
+        $schedule->command('crm:enviar-diario --campana=software --campana=whatsapp --campana=transporte_carga --campana=agentes_carga --campana=despachos')
             ->days([Schedule::MONDAY, Schedule::TUESDAY, Schedule::WEDNESDAY, Schedule::THURSDAY, Schedule::FRIDAY, Schedule::SATURDAY])
             ->at('09:30')->timezone('America/Mexico_City')->withoutOverlapping();
         // Páginas web a negocios sin página propia, después del seguimiento.

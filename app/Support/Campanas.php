@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\CrmBorrador;
 use App\Models\Lead;
+use App\Models\Plan;
 
 /**
  * Campañas de prospección por correo (`config/crm.php`): qué se le escribe a
@@ -40,7 +41,8 @@ class Campanas
     private static function marcas(array $campana, Lead $lead): array
     {
         return [
-            ':lista' => $campana['listas'][$lead->sector] ?? 'la administración',
+            ':lista' => $campana['listas'][$lead->sector ?? ''] ?? $campana['listas']['*'] ?? 'la administración',
+            ':precio' => isset($campana['plan']) ? self::precio($campana['plan']) : '',
             ':empresa' => $lead->nombreParaSaludo(),
             // Fuera de Aguascalientes no se promete atención "aquí mismo".
             ':cerca' => $lead->esLocal() ? 'aquí en Aguascalientes' : 'con base en Aguascalientes',
@@ -48,5 +50,23 @@ class Campanas
                 ? 'Al estar aquí mismo en Aguascalientes, la atención es directa y en persona.'
                 : "Trabajamos con empresas de {$lead->municipio} en línea y, cuando hace falta, vamos en persona.",
         ];
+    }
+
+    /** "Desde $799 + IVA al mes…", con la fecha de la oferta sólo mientras sigue. */
+    private static function precio(string $clave): string
+    {
+        $plan = Plan::where('key', $clave)->where('activo', true)->first();
+        if (! $plan) {
+            return '';
+        }
+
+        $texto = 'Desde $'.number_format($plan->precioMensual(), 0).' + IVA al mes'
+            .($plan->max_rfc ? ", hasta {$plan->max_rfc} RFC" : '')
+            .', sin instalar nada: funciona en el navegador y en el celular.';
+        if ($plan->enOferta() && Plan::ofertaVigente()) {
+            $texto .= ' Quien se registre a más tardar el '.Plan::ofertaHasta()->locale('es')->isoFormat('LL').' conserva ese precio mientras mantenga su suscripción.';
+        }
+
+        return $texto;
     }
 }

@@ -77,7 +77,10 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   seguimiento sigue saliendo. Público `todos` no filtra por web; `giros` /
   `excluir_giros` segmentan por el giro del DENUE: `transporte_carga` y
   `agentes_carga` (ofertas de CargoSuite) se llevan esos giros y las genéricas
-  ya no les escriben.
+  ya no les escriben. `despachos` (giro `contabilidad`, apagada con
+  `CRM_DESPACHOS_POR_DIA`=0 hasta que el dueño la encienda) vende los planes del despacho: en el DENUE
+  no traen sector, así que su lista es `'*'` (cualquier sector) y `:precio`
+  sale del plan de `plan` (precio de hoy y fecha de la oferta sólo si sigue).
 - **Lectura del buzón** (`crm:leer-respuestas`, cada 10 min): conexión con
   límite de 20 s y 3 intentos; si el buzón no contesta sólo avisa, y lo reporta
   como error si lleva más de 2 horas sin leer (cada vuelta revisa los últimos

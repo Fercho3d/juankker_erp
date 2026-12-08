@@ -17,6 +17,7 @@
 */
 $girosAutotransporte = ['autotransporte', 'mudanzas', 'grúa'];
 $girosAgentesDeCarga = ['intermediación para el transporte de carga', 'agencias aduanales'];
+$girosContables = ['contabilidad'];
 
 /** Firma del primer correo: se sustituye en `:firma`. */
 $firma = <<<'TXT'
@@ -41,7 +42,7 @@ return [
         'software' => [
             'por_dia' => (int) env('CRM_AUTOENVIO_POR_DIA', 5),
             'publico' => 'con_web',
-            'excluir_giros' => [...$girosAutotransporte, ...$girosAgentesDeCarga],
+            'excluir_giros' => [...$girosAutotransporte, ...$girosAgentesDeCarga, ...$girosContables],
             // Se ofrece atención en persona: primero Aguascalientes, y no a donde
             // queda demasiado lejos para ir.
             'locales_primero' => true,
@@ -97,6 +98,73 @@ return [
 
                     Fernando Salas
                     Juancker · Software a la medida
+                    TXT,
+            ],
+        ],
+
+        // Despachos contables: los planes Despacho Inicial y Despacho. En el DENUE
+        // no traen sector, así que la lista va con '*' (cualquier sector).
+        // `:precio` sale de `plan` y dice la fecha de la oferta sólo si sigue.
+        'despachos' => [
+            'por_dia' => (int) env('CRM_DESPACHOS_POR_DIA', 0),
+            'publico' => 'todos',
+            'giros' => $girosContables,
+            'plan' => 'despacho_inicial',
+            'locales_primero' => true,
+            'asunto' => 'Juancker · Contabilidad de sus clientes en la nube',
+            'cuerpo' => <<<'TXT'
+                Buen día, equipo :empresa:
+
+                Soy Fernando Salas, desarrollador de software; actualmente estoy liderando mi empresa Juancker.
+
+                Tenemos en producción un sistema contable en la nube hecho para despachos. En un solo lugar llevan :lista:
+
+                - Descarga masiva del SAT con la e.firma de cada RFC y pólizas automáticas desde los CFDI
+                - Contabilidad electrónica (catálogo, balanza y pólizas), DIOT y papel de trabajo de ISR e IVA
+                - Conciliación bancaria, estados financieros y un tablero con lo que falta declarar de cada cliente
+                - Un portal donde cada cliente consulta sus resultados e impuestos
+
+                Si hoy trabajan con CONTPAQi, el catálogo, los saldos y las pólizas se pasan desde los XML de contabilidad electrónica.
+
+                :precio
+
+                :atencion
+
+                ¿Les parece una demostración de 20 minutos en línea, con un RFC de ejemplo?
+
+                Quedo atento a sus comentarios.
+
+                :firma
+                TXT,
+            'listas' => [
+                '*' => 'la contabilidad de todos sus clientes',
+            ],
+            'seguimiento' => [
+                2 => <<<'TXT'
+                    Buen día, equipo :empresa:
+
+                    Les escribí hace unos días: soy Fernando Salas, de Juancker. Tenemos un sistema contable en la nube para despachos que concentra :lista, con la descarga del SAT y las pólizas automáticas.
+
+                    ¿Tendrían 20 minutos esta semana o la siguiente para enseñárselo en línea con un RFC de ejemplo?
+
+                    Quedo atento a sus comentarios.
+
+                    Saludos,
+                    Fernando Salas
+                    Juancker · Desarrollo de software
+                    Tel. 449 932 6936
+                    TXT,
+                3 => <<<'TXT'
+                    Buen día, equipo :empresa:
+
+                    Este es mi último correo, no quiero ser insistente.
+
+                    Si más adelante quieren llevar :lista en un solo sistema, pueden verlo en https://erp.juancker.com o responder este correo y con gusto se los enseño.
+
+                    Que tengan buena semana.
+
+                    Fernando Salas
+                    Juancker · Desarrollo de software
                     TXT,
             ],
         ],
@@ -283,13 +351,12 @@ return [
             ],
         ],
 
-
         // Negocios sin página propia y con correo gratuito. Sale en su propio
         // horario (ver Kernel), aparte del envío de las 09:30.
         'pagina_web' => [
             'por_dia' => (int) env('CRM_PAGINA_WEB_POR_DIA', 20),
             'publico' => 'sin_web',
-            'excluir_giros' => [...$girosAutotransporte, ...$girosAgentesDeCarga],
+            'excluir_giros' => [...$girosAutotransporte, ...$girosAgentesDeCarga, ...$girosContables],
             'asunto' => 'Una página web para :empresa',
             'cuerpo' => <<<'TXT'
                 Buen día, equipo :empresa:
