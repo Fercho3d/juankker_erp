@@ -172,6 +172,13 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   (`dos_pasos_paso`); 5 intentos cada 5 min. Activa, el login pide el código
   (`InicioDeSesion::pedirCodigo` → `/login/dos-pasos`). Perdió el celular:
   `php artisan dos-pasos:quitar <correo>` (borra también su e.firma).
+- **Entrar con un código al correo** (`LoginCodigoController`, `/login/codigo`):
+  6 dígitos (`CodigoAccesoMail`), 10 min, sólo en la sesión que lo pidió (hash
+  HMAC con APP_KEY), 5 intentos por código; 3 códigos por correo cada 15 min y
+  10 por IP cada hora, con Turnstile. Los fallos cuentan en `LoginThrottle`.
+  Pedirlo no revela si el correo existe. Con dos pasos activos pide también el
+  de la app (`InicioDeSesion`). Entrar así marca el correo como verificado.
+  Pruebas en `tests/Feature/LoginCodigoTest.php`.
 - **La e.firma** (`EfirmaProtegida`, alias `efirma`, en todas las rutas `sat.*`):
   exige dos pasos activos y confirmación (código + Turnstile estricto) de hace
   menos de 15 min; nunca "entrando como" el cliente. Guardarla exige el permiso

@@ -35,6 +35,9 @@
             <button class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 transition">{{ __('Entrar') }}</button>
         </form>
 
+        <div class="flex items-center gap-3 my-5 text-xs text-gray-400"><span class="flex-1 border-t border-gray-200"></span>{{ __('o') }}<span class="flex-1 border-t border-gray-200"></span></div>
+        <a href="{{ route('login.codigo') }}" class="block w-full py-2.5 rounded-xl border border-gray-300 text-center text-gray-700 font-semibold hover:border-gray-400 transition">{{ __('Entrar con un código al correo') }}</a>
+
         <p class="text-sm text-gray-500 mt-6 text-center">{{ __('¿No tienes cuenta?') }}
             <a href="{{ route('register') }}" class="text-blue-600 font-semibold hover:underline">{{ __('Prueba 14 días gratis') }}</a>
         </p>

@@ -63,6 +63,11 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
     Route::get('/login/dos-pasos', [App\Http\Controllers\DosPasosController::class, 'formLogin'])->name('login.dos-pasos');
     Route::post('/login/dos-pasos', [App\Http\Controllers\DosPasosController::class, 'verificarLogin']);
+    // Entrar sin contraseña, con un código al correo
+    Route::get('/login/codigo', [App\Http\Controllers\LoginCodigoController::class, 'form'])->name('login.codigo');
+    Route::post('/login/codigo', [App\Http\Controllers\LoginCodigoController::class, 'enviar']);
+    Route::get('/login/codigo/verificar', [App\Http\Controllers\LoginCodigoController::class, 'formVerificar'])->name('login.codigo.verificar');
+    Route::post('/login/codigo/verificar', [App\Http\Controllers\LoginCodigoController::class, 'verificar']);
 
     // Recuperación de contraseña.
     Route::get('/forgot-password', [PasswordResetController::class, 'showLinkRequest'])->name('password.request');
