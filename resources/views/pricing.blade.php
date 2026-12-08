@@ -49,7 +49,9 @@
                 @endif
                 <ul class="space-y-2 text-sm text-gray-600 mb-6 flex-1">
                     <li>👥 {{ __('Hasta :n usuarios', ['n' => $plan->max_users]) }}</li>
+                    @if(in_array('productos', $plan->modules ?? [], true))
                     <li>📦 {{ __(':n productos', ['n' => $plan->max_products]) }}</li>
+                    @endif
                     <li>☁️ {{ __(':n GB de almacenamiento', ['n' => $plan->max_storage_gb]) }}</li>
                     @foreach(($plan->features ?? []) as $f)<li>✓ {{ __($f) }}</li>@endforeach
                 </ul>

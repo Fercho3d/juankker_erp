@@ -19,7 +19,8 @@ class PreciosPublicosTest extends TestCase
         // En la portada va debajo de cada plan; sin bloque aparte y sin mencionar al PAC.
         $portada = $this->get('/')->assertOk()->assertDontSee('Contratar timbres')->assertSee('Integración de IA')
             ->assertDontSee('PAC')->assertDontSee('MCP');
-        $this->assertSame(3, substr_count($portada->getContent(), 'class="lp-plan-adicional"'));
+        $dePago = \App\Models\Plan::where('activo', true)->where('visible', true)->where('solo_anual', false)->get()->reject->isFree()->count();
+        $this->assertSame($dePago, substr_count($portada->getContent(), 'class="lp-plan-adicional"'));
     }
 
     public function test_la_portada_y_la_barra_de_visitante_enlazan_los_planes(): void

@@ -7,7 +7,9 @@
         <h1 class="text-2xl font-bold text-gray-900 mb-1 text-center">{{ __('Plan :plan', ['plan' => __($plan->name)]) }}</h1>
         <ul class="text-sm text-gray-600 space-y-1 mb-6 text-center">
             <li>{{ __(':n usuarios', ['n' => $plan->max_users]) }}</li>
+            @if(in_array('productos', $plan->modules ?? [], true))
             <li>{{ __(':n productos', ['n' => $plan->max_products]) }} · {{ $plan->max_storage_gb }} GB</li>
+            @endif
         </ul>
 
         @error('pago')

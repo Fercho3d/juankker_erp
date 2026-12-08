@@ -280,8 +280,9 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
 ### Despacho contable (módulo de plan `despacho`)
 
 - Para despachos que llevan la contabilidad de varios RFC. Rutas `/despacho`
-  (`premium:despacho` + `acceso:contabilidad`); ningún plan lo trae todavía:
-  se agrega `despacho` a `plans.modules` en `/superadmin/planes`.
+  (`premium:despacho` + `acceso:contabilidad`). Plan `despacho` (desde
+  8/12/2026): $1,499 de lanzamiento / $1,999 regular, sin prueba, 10 usuarios,
+  módulos `despacho`, `crm`, `clientes` y `cfdi`; se edita en `/superadmin/planes`.
 - Cada RFC es un `Contribuyente` con su catálogo (`CuentaContable`, plantilla en
   `App\Support\Contable\Catalogo::PLANTILLA` con el código agrupador oficial de
   `resources/data/codigo_agrupador_sat.json`), sus `CfdiContable`, `Poliza` y
@@ -608,12 +609,17 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
 `welcome.blade.php` (estilos en `public/css/landing.css`, con las variables de
 `app.css` para el modo oscuro; la franja del despacho es oscura en los dos
 temas): portada, sellos, los dos públicos (negocio y despacho), módulos del
-negocio, del ticket a la declaración, despacho contable (con migración desde
-CONTPAQi y "Solicitar el despacho" por correo a `legal.correo`, porque ningún
-plan lo trae), Claude/MCP, seguridad, pasos, planes con precio desde `plans`
+negocio, del ticket a la declaración, todo en uno (ERP + CRM +
+contabilidad), despacho contable (con migración desde CONTPAQi; "Contratar el
+despacho" lleva al plan `despacho` y, si no existe, a pedirlo por correo),
+comparativa con CONTPAQi y Aspel, Claude/MCP, seguridad, pasos, planes con precio desde `plans`
 (respeta `show_plans`/`show_prices` de superadmin) y preguntas. No se anuncian
 el WhatsApp con IA (apagado), la exportación TXT a CONTPAQi (sin probar con un
 despacho real) ni compras, nómina o producción del ERP (no tienen pantallas).
+**Comparativa:** sólo datos verificables (licencias separadas, usuarios
+incluidos, Windows, precios de lista con la fecha en que se consultaron); no
+afirmes que la competencia no tiene algo (Aspel SAE y CONTPAQi Comercial traen
+funciones de CRM). Revisa los precios al cambiar el año.
 **SEO:** `layouts.app` acepta `@section('seo_titulo')`, `@section('seo_descripcion')`
 y `@push('seo')` (canonical, Open Graph, JSON-LD), y pone `noindex` a todo lo
 que se ve con sesión. La portada trae Organization, WebSite, SoftwareApplication

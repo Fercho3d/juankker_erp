@@ -243,3 +243,39 @@
   .lp-despacho { padding: 3.5rem 0 3rem; }
   .lp-flota { display: none; }
 }
+
+/* Todo en uno */
+.lp-todo { background: linear-gradient(180deg, var(--surface), var(--background)); }
+.lp-pilares { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; gap: 1rem; }
+.lp-pilares article { text-align: center; padding: 1.8rem 1.4rem; border-radius: 18px; background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--c) 30%, var(--lp-borde)); box-shadow: 0 20px 44px -30px color-mix(in srgb, var(--c) 80%, transparent); }
+.lp-pilares article span { display: inline-grid; place-items: center; width: 62px; height: 62px; border-radius: 16px; color: #fff; background: var(--c); margin-bottom: .9rem;
+  box-shadow: 0 10px 24px -10px var(--c); }
+.lp-pilares h3 { font-size: 1.4rem; font-weight: 800; }
+.lp-pilares p { color: var(--text-muted); font-size: .93rem; line-height: 1.5; margin-top: .35rem !important; }
+.lp-pilares-mas { align-self: center; font-size: 2rem; font-weight: 800; color: var(--text-muted); }
+.lp-todo-beneficios { list-style: none; padding: 0; margin: 2rem auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem 1.8rem; font-size: .95rem; font-weight: 600; }
+.lp-todo-beneficios li { display: inline-flex; align-items: center; gap: .45rem; }
+.lp-todo-beneficios svg { color: #059669; flex: none; }
+
+/* Comparativa */
+.lp-comparar { overflow-x: auto; border-radius: 16px; border: 1px solid var(--lp-borde); background: var(--surface); }
+.lp-comparar table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: .9rem; }
+.lp-comparar th, .lp-comparar td { padding: .9rem 1rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--lp-borde); line-height: 1.45; }
+.lp-comparar tbody tr:last-child > * { border-bottom: 0; }
+.lp-comparar thead th { font-size: 1rem; font-weight: 800; background: var(--background); }
+.lp-comparar tbody th { font-weight: 600; width: 20%; }
+.lp-comparar th.es-juancker, .lp-comparar td.es-juancker { width: 28%; }
+.lp-comparar td { color: var(--text-muted); }
+.lp-comparar .es-juancker { color: var(--text-main); font-weight: 600; background: color-mix(in srgb, var(--primary-color) 7%, transparent); }
+.lp-comparar thead .es-juancker { color: var(--primary-color); }
+.lp-comparar td.es-juancker svg { color: #059669; vertical-align: -3px; margin-right: .2rem; }
+.lp-comparar-nota { margin-top: .9rem !important; font-size: .78rem; color: var(--text-muted); text-align: center; }
+@media (max-width: 760px) {
+  .lp-pilares { grid-template-columns: 1fr; gap: .4rem; }
+  .lp-pilares article { display: grid; grid-template-columns: auto 1fr; column-gap: 1rem; text-align: left; padding: 1.1rem; }
+  .lp-pilares article span { grid-row: span 2; width: 50px; height: 50px; margin: 0; }
+  .lp-pilares-mas { font-size: 1.4rem; }
+  .lp-pilares-mas { justify-self: center; line-height: 1; }
+  .lp-comparar tbody th, .lp-comparar thead th:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+}

@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=5">@endpush
+@push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=6">@endpush
 @section('seo_titulo', __('Juancker ERP: punto de venta, facturación CFDI 4.0 y contabilidad en la nube'))
 @section('seo_descripcion', __('ERP en la nube para México: punto de venta, inventario, CRM y facturación CFDI 4.0, y contabilidad para despachos con descarga del SAT, DIOT y contabilidad electrónica.'))
 
@@ -46,6 +46,11 @@
     $svg = fn ($k, $w = 22) => '<svg width="'.$w.'" height="'.$w.'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$i[$k].'</svg>';
     $correo = config('legal.correo');
     $solicitarDespacho = 'mailto:'.$correo.'?subject='.rawurlencode(__('Quiero el módulo de despacho contable'));
+    // Con el plan Despacho activo se contrata desde el registro; sin él, por correo
+    $planDespacho = $planes->firstWhere('key', 'despacho');
+    $urlDespacho = $planDespacho ? $planDespacho->urlRegistro() : $solicitarDespacho;
+    $textoDespacho = $planDespacho ? __('Contratar el despacho') : __('Solicitar el despacho');
+    $precioDespacho = $planDespacho && $mostrarPrecios ? number_format($planDespacho->precioMensual(), 0) : null;
 
     $sellos = [
         ['cfdi', __('CFDI 4.0')],
@@ -103,7 +108,9 @@
         [__('¿Necesito tarjeta para la prueba?'), __('No. Te registras con tu correo y usas el plan Básico durante 14 días. Profesional y Enterprise se contratan desde el primer día.')],
         [__('¿Qué pasa cuando termina la prueba?'), __('Para seguir usándolo contratas el plan que te acomode. Si no contratas, tu cuenta queda en pausa y tu información se conserva para cuando regreses.')],
         [__('¿Cuánto cuesta facturar?'), __('La facturación es un adicional de cualquier plan: un paquete de :n timbres por $:p + IVA al año, con el alta de tu RFC, configuración y soporte incluidos. La pides y la pagas desde el sistema y queda lista en aproximadamente :d días hábiles.', ['n' => number_format($paquete['timbres']), 'p' => number_format($paquete['subtotal'], 0), 'd' => config('services.pac.dias_activacion')])],
-        [__('Soy contador, ¿cómo contrato el despacho?'), __('El módulo de despacho contable se activa por solicitud: escríbenos a :correo, te lo dejamos listo y te ayudamos a dar de alta a tus clientes.', ['correo' => $correo])],
+        [__('Soy contador, ¿cómo contrato el despacho?'), $planDespacho
+            ? __('Con el plan Despacho: te registras, lo pagas y empiezas a dar de alta a tus clientes. Si quieres ayuda para migrar de CONTPAQi o con el alta de tus RFC, escríbenos a :correo.', ['correo' => $correo])
+            : __('El módulo de despacho contable se activa por solicitud: escríbenos a :correo, te lo dejamos listo y te ayudamos a dar de alta a tus clientes.', ['correo' => $correo])],
         [__('¿Puedo traer mi contabilidad de CONTPAQi?'), __('Sí. Sube los XML de contabilidad electrónica (catálogo, balanza y pólizas) y queda tu historial con sus saldos. Si prefieres, nos mandas el respaldo .bak desde el sistema y nosotros hacemos la migración.')],
         [__('¿Es seguro guardar la e.firma?'), __('Se guarda cifrada con una llave aparte de la base de datos, usarla exige verificación en dos pasos y te avisamos por correo cada vez que se da de alta o se quita. Sólo se usa para descargar las facturas del SAT.')],
         [__('¿Cómo funciona con Claude?'), __('Agregas el conector en Claude (web, escritorio o celular), autorizas tu cuenta y le preguntas por escrito. Con el CRM consulta prospectos y pendientes; con el despacho, lo que falta por contabilizar, balanzas e impuestos. Puedes desconectarlo cuando quieras.')],
@@ -117,7 +124,7 @@
     <section class="lp-hero">
         <div class="lp-wrap lp-hero-grid">
             <div>
-                <span class="lp-chip">{!! $svg('ia', 15) !!} {{ __('ERP y contabilidad en la nube para México') }}</span>
+                <span class="lp-chip">{!! $svg('ia', 15) !!} {{ __('ERP + CRM + Contabilidad, todo en uno') }}</span>
                 <h1>{{ __('Vende, factura y lleva la contabilidad') }} <span>{{ __('en un solo sistema.') }}</span></h1>
                 <p class="lp-lede">{{ __('Punto de venta, inventario, CRM y facturación CFDI 4.0 para tu negocio, y un módulo completo para despachos contables que llevan muchos RFC. Sin instalar nada.') }}</p>
                 <div class="lp-acciones">
@@ -159,6 +166,41 @@
             @foreach($sellos as [$icono, $texto])<span>{!! $svg($icono, 18) !!} {{ $texto }}</span>@endforeach
         </div>
     </div>
+
+    {{-- Todo en uno --}}
+    <section class="lp-seccion lp-todo" id="todo-en-uno">
+        <div class="lp-wrap">
+            <div class="lp-cabeza">
+                <span class="lp-kicker">{{ __('Todo en uno') }}</span>
+                <h2>{{ __('ERP, CRM y contabilidad en un solo sistema') }}</h2>
+                <p>{{ __('Lo que normalmente son tres programas, con tres licencias y la misma información capturada tres veces, aquí es una sola cuenta.') }}</p>
+            </div>
+            <div class="lp-pilares">
+                <article style="--c: #2563eb">
+                    <span>{!! $svg('pos', 30) !!}</span>
+                    <h3>{{ __('ERP') }}</h3>
+                    <p>{{ __('Punto de venta, inventario, ventas, clientes y facturación CFDI 4.0.') }}</p>
+                </article>
+                <b class="lp-pilares-mas" aria-hidden="true">+</b>
+                <article style="--c: #ea580c">
+                    <span>{!! $svg('crm', 30) !!}</span>
+                    <h3>{{ __('CRM') }}</h3>
+                    <p>{{ __('Embudo de prospectos, pendientes del día y seguimiento por correo.') }}</p>
+                </article>
+                <b class="lp-pilares-mas" aria-hidden="true">+</b>
+                <article style="--c: #059669">
+                    <span>{!! $svg('libro', 30) !!}</span>
+                    <h3>{{ __('Contabilidad') }}</h3>
+                    <p>{{ __('Facturas del SAT, pólizas automáticas, impuestos y reportes.') }}</p>
+                </article>
+            </div>
+            <ul class="lp-todo-beneficios">
+                <li>{!! $svg('check', 18) !!} {{ __('El prospecto que ganas en el CRM pasa a ser cliente de ventas.') }}</li>
+                <li>{!! $svg('check', 18) !!} {{ __('Lo que vendes y facturas entra solo a la contabilidad.') }}</li>
+                <li>{!! $svg('check', 18) !!} {{ __('Un solo acceso para tu equipo, con permisos por área.') }}</li>
+            </ul>
+        </div>
+    </section>
 
     {{-- Para quién --}}
     <section class="lp-seccion">
@@ -256,9 +298,60 @@
                     <h3>{{ __('¿Vienes de CONTPAQi?') }}</h3>
                     <p>{{ __('Sube los XML de contabilidad electrónica y quedan tu catálogo, saldos y pólizas. O mándanos el respaldo .bak desde el sistema y nosotros hacemos la migración.') }}</p>
                 </div>
-                <a href="{{ $solicitarDespacho }}" class="lp-btn lp-btn-blanco">{!! $svg('correo', 18) !!} {{ __('Solicitar el despacho') }}</a>
+                <a href="{{ $urlDespacho }}" class="lp-btn lp-btn-blanco">{!! $svg($planDespacho ? 'flecha' : 'correo', 18) !!} {{ $textoDespacho }}</a>
             </div>
-            <p class="lp-despacho-nota">{{ __('El módulo de despacho se activa por solicitud. Escríbenos a :correo y lo dejamos listo con tus clientes.', ['correo' => $correo]) }}</p>
+            <p class="lp-despacho-nota">
+                @if($precioDespacho)
+                    {{ __('Plan Despacho: $:p + IVA al mes, todos tus RFC y CRM incluidos. ¿Dudas? Escríbenos a :correo.', ['p' => $precioDespacho, 'correo' => $correo]) }}
+                @elseif($planDespacho)
+                    {{ __('Contrata el plan Despacho desde el registro. ¿Dudas? Escríbenos a :correo.', ['correo' => $correo]) }}
+                @else
+                    {{ __('El módulo de despacho se activa por solicitud. Escríbenos a :correo y lo dejamos listo con tus clientes.', ['correo' => $correo]) }}
+                @endif
+            </p>
+        </div>
+    </section>
+
+    {{-- Comparativa --}}
+    @php
+        $deVenta = $planes->reject(fn ($p) => $p->solo_anual || $p->isFree() || $p->key === 'despacho');
+        $desde = $mostrarPrecios && $deVenta->isNotEmpty() ? number_format($deVenta->min(fn ($p) => $p->precioMensual()), 0) : null;
+        $usuariosErp = $deVenta->max('max_users');
+        $filas = [
+            [__('ERP, CRM y contabilidad'), __('En una sola cuenta, con la misma información'), __('Un programa por área (Comercial, Contabilidad, Nóminas…), cada uno con su licencia'), __('Un programa por área (SAE, COI, NOI…), cada uno con su licencia')],
+            [__('ERP: ventas, inventario y punto de venta'), __('Incluido'), __('CONTPAQi Comercial, licencia aparte'), __('Aspel SAE, licencia aparte')],
+            [__('Contabilidad de varios RFC'), $planDespacho ? __('Incluida en el plan Despacho') : __('Incluida en el módulo de despacho'), __('CONTPAQi Contabilidad, licencia aparte'), __('Aspel COI, licencia aparte')],
+            [__('Dónde se usa'), __('En el navegador y el celular, sin instalar nada'), __('Programa para Windows; en la nube con Escritorio Virtual, que se paga aparte'), __('Programa para Windows')],
+            [__('Usuarios incluidos'), $usuariosErp ? __('Hasta :n en un plan', ['n' => $usuariosErp]) : '—', __('1 por licencia; cada usuario extra de Contabilidad cuesta $1,690 al año'), __('1 por licencia; cada usuario extra de COI cuesta $1,482 al año')],
+            [__('Precio de lista'), $desde ? __('Desde $:p al mes', ['p' => $desde]).($precioDespacho ? ' · '.__('Despacho $:p al mes', ['p' => $precioDespacho]) : '') : __('Ver planes'),
+                __('Comercial Pro desde $10,090 + Contabilidad $6,190 al año'), __('SAE $11,560 + COI $5,830 al año')],
+        ];
+    @endphp
+    <section class="lp-seccion" id="comparativa">
+        <div class="lp-wrap">
+            <div class="lp-cabeza">
+                <span class="lp-kicker">{{ __('Comparativa') }}</span>
+                <h2>{{ __('Un sistema en lugar de varios programas') }}</h2>
+                <p>{{ __('Así se compara con armarlo con los programas de escritorio más usados en México.') }}</p>
+            </div>
+            <div class="lp-comparar">
+                <table>
+                    <thead>
+                        <tr><th></th><th class="es-juancker">Juancker</th><th>CONTPAQi</th><th>Aspel</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach($filas as [$que, $nosotros, $contpaqi, $aspel])
+                            <tr>
+                                <th scope="row">{{ $que }}</th>
+                                <td class="es-juancker">{!! $svg('check', 16) !!} {{ $nosotros }}</td>
+                                <td>{{ $contpaqi }}</td>
+                                <td>{{ $aspel }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            <p class="lp-comparar-nota">{{ __('Precios de lista 2026 antes de IVA, publicados por CONTPAQi, Aspel y sus distribuidores, consultados en diciembre de 2026; pueden cambiar. CONTPAQi y Aspel son marcas de sus respectivos dueños.') }}</p>
         </div>
     </section>
 
@@ -360,7 +453,9 @@
                             @endif
                             <ul>
                                 <li>{!! $svg('check', 16) !!} {{ trans_choice(':n usuario|:n usuarios', $plan->max_users, ['n' => number_format($plan->max_users)]) }}</li>
+                                @if(in_array('productos', $plan->modules ?? [], true))
                                 <li>{!! $svg('check', 16) !!} {{ __(':n productos', ['n' => number_format($plan->max_products)]) }}</li>
+                                @endif
                                 @foreach(($plan->features ?? []) as $f)<li>{!! $svg('check', 16) !!} {{ __($f) }}</li>@endforeach
                             </ul>
                             @if($mostrarPrecios && ! $plan->isFree())
@@ -394,7 +489,7 @@
             <p>{{ __('14 días del plan Básico, sin tarjeta y sin compromiso.') }}</p>
             <div class="lp-cierre-acciones">
                 <a href="{{ route('register') }}" class="lp-btn lp-btn-blanco">{{ __('Crear mi cuenta gratis') }} {!! $svg('flecha', 18) !!}</a>
-                <a href="{{ $solicitarDespacho }}" class="lp-btn lp-btn-linea">{!! $svg('edificio', 18) !!} {{ __('Solicitar el despacho') }}</a>
+                <a href="{{ $urlDespacho }}" class="lp-btn lp-btn-linea">{!! $svg('edificio', 18) !!} {{ $textoDespacho }}</a>
             </div>
         </div>
     </section>
