@@ -101,6 +101,9 @@
                 <div class="text-xs text-gray-500">{{ __('Despacho contable') }}</div>
                 <div class="text-2xl font-bold text-gray-900">{{ $despacho['clientes'] }}</div>
                 <div class="text-xs {{ $despacho['pendientes'] ? 'text-amber-600' : 'text-gray-400' }} mt-0.5">{{ trans_choice(':n CFDI por clasificar|:n CFDI por clasificar', $despacho['pendientes'], ['n' => $despacho['pendientes']]) }}</div>
+                @if($despacho['clientes'])
+                    <div class="text-xs {{ $despacho['presentadas'] < $despacho['clientes'] ? 'text-amber-600' : 'text-emerald-600' }}">{{ __(':p de :n declaraciones de :mes', ['p' => $despacho['presentadas'], 'n' => $despacho['clientes'], 'mes' => $despacho['mes']]) }}</div>
+                @endif
             </a>
         @endif
     </div>

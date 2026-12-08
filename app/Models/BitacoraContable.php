@@ -32,6 +32,7 @@ class BitacoraContable extends Model
         'despacho.descarga.destroy' => 'Borró una descarga masiva', 'despacho.respaldo' => 'Descargó el respaldo',
         'despacho.cfdi.estatus' => 'Revisó el estatus de los CFDI en el SAT', 'despacho.cfdi.quitar' => 'Quitó un CFDI cancelado de la contabilidad',
         'despacho.cfdi.destino-iva' => 'Marcó a qué actos va el IVA de un gasto',
+        'despacho.declaracion.store' => 'Marcó una declaración como presentada', 'despacho.declaracion.destroy' => 'Regresó una declaración a pendiente',
         'despacho.ptu' => 'Cambió los datos de la PTU',
         'despacho.activos.store' => 'Dio de alta un activo fijo', 'despacho.activos.baja' => 'Dio de baja un activo fijo',
         'despacho.revaluacion.store' => 'Registró la revaluación cambiaria', 'despacho.revaluacion.destroy' => 'Borró la revaluación cambiaria',

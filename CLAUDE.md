@@ -409,6 +409,14 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   702/704 de las pólizas, sin las de factura emitida, apertura, cierre ni
   traspaso; 601 suma también la revaluación, 626 PM no. Prueba en
   `DespachoDestinoIvaTest.php`.
+- Tablero de pendientes (`/despacho`, `Pendientes`, `DeclaracionDespacho`): por
+  cliente, si la declaración del mes a declarar (el anterior; vence el 17 o el
+  lunes siguiente, `DeclaracionDespacho::vence`) ya se marcó presentada en la
+  pestaña Impuestos (`despacho.declaracion.store`/`.destroy`, guarda el ISR e IVA
+  del papel de trabajo) y sus alertas por nivel (alta, media, baja) con liga a la
+  pestaña. Una alerta nueva va en `Pendientes`. Resumen por correo los días 10 y
+  15 (`despacho:resumen-pendientes`) sólo a quien lo activó
+  (`users.resumen_despacho`). Prueba en `DespachoPendientesTest.php`.
 - RESICO de personas morales (626 con RFC de 12): `PapelTrabajo` tipo `626M`,
   art. 211 (ingresos cobrados − deducciones pagadas − inversiones − PTU pagada −
   pérdidas, acumulado, × 30%); depreciación con las tasas del art. 209

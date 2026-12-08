@@ -77,6 +77,7 @@ class User extends Authenticatable
         'activo' => 'boolean',
         'dos_pasos_secreto' => \App\Casts\EnBoveda::class,
         'dos_pasos_at' => 'datetime',
+        'resumen_despacho' => 'boolean',
     ];
 
     /* -------------------- Perfil y accesos -------------------- */

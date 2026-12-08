@@ -266,6 +266,7 @@ Route::middleware('auth')->group(function () {
             $r = App\Http\Controllers\DespachoReportesController::class;
             Route::get('/', [$d, 'index'])->name('index');
             Route::post('/', [$d, 'store'])->name('store');
+            Route::post('resumen-correo', [$d, 'resumenCorreo'])->name('resumen-correo');
             Route::get('{contribuyente}', [$d, 'show'])->whereNumber('contribuyente')->name('show');
             Route::post('{contribuyente}/importar', [$d, 'importar'])->whereNumber('contribuyente')->name('importar');
             Route::post('{contribuyente}/traer-sat', [$d, 'traerSat'])->whereNumber('contribuyente')->name('traer-sat');
@@ -319,6 +320,8 @@ Route::middleware('auth')->group(function () {
             Route::post('{contribuyente}/activos/baja', [App\Http\Controllers\DespachoActivosController::class, 'baja'])->whereNumber('contribuyente')->name('activos.baja');
             Route::delete('{contribuyente}/activos', [App\Http\Controllers\DespachoActivosController::class, 'destroy'])->whereNumber('contribuyente')->name('activos.destroy');
             Route::post('{contribuyente}/activos/polizas', [App\Http\Controllers\DespachoActivosController::class, 'polizas'])->whereNumber('contribuyente')->name('activos.polizas');
+            Route::post('{contribuyente}/declaracion', [$i, 'declarar'])->whereNumber('contribuyente')->name('declaracion.store');
+            Route::delete('{contribuyente}/declaracion', [$i, 'quitarDeclaracion'])->whereNumber('contribuyente')->name('declaracion.destroy');
             Route::post('{contribuyente}/ptu', [$i, 'ptu'])->whereNumber('contribuyente')->name('ptu');
             Route::get('{contribuyente}/impuestos/exportar', [$i, 'csv'])->whereNumber('contribuyente')->name('impuestos.exportar');
             $s = App\Http\Controllers\DespachoSatController::class;

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Contribuyente;
+use App\Models\DeclaracionDespacho;
 use App\Support\Contable\PapelTrabajo;
 use App\Support\Contable\PolizaCuotas;
 use App\Support\Contable\Ptu;
@@ -17,7 +18,8 @@ class DespachoImpuestosController extends Controller
         $hojas = $papel->hojas($ejercicio, min($periodo, 12));
 
         return ['papel' => $papel, 'hojas' => $hojas, 'hoja' => end($hojas), 'regimenIsr' => $papel->regimen(),
-            'parametros' => $papel->parametros($ejercicio), 'avisosImpuestos' => $papel->avisos]
+            'parametros' => $papel->parametros($ejercicio), 'avisosImpuestos' => $papel->avisos,
+            'declaracion' => DeclaracionDespacho::where('contribuyente_id', $c->id)->where('ejercicio', $ejercicio)->where('periodo', min($periodo, 12))->with('user:id,name')->first()]
             + self::datosCuotas($c, $ejercicio, min($periodo, 12));
     }
 
@@ -26,6 +28,38 @@ class DespachoImpuestosController extends Controller
         $cuotas = new PolizaCuotas($c);
 
         return ['cuota' => $cuotas->del($ejercicio, $periodo)?->load('poliza:id,tipo,numero', 'polizaPago:id,tipo,numero'), 'sugerenciaCuotas' => $cuotas->sugerencia($ejercicio, $periodo)];
+    }
+
+    /**
+     * Marca la declaración del mes como presentada, con el ISR y el IVA a cargo
+     * del papel de trabajo de ese momento (para el tablero de pendientes).
+     */
+    public function declarar(Request $request, int $contribuyente)
+    {
+        $c = DespachoController::contribuyente($contribuyente);
+        $datos = $request->validate([
+            'mes' => ['required', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
+            'presentada_el' => ['required', 'date', 'before_or_equal:'.now('America/Mexico_City')->toDateString()],
+            'operacion' => ['nullable', 'string', 'max:40'],
+        ]);
+        [$a, $m] = array_map('intval', explode('-', $datos['mes']));
+        $hoja = (new PapelTrabajo($c))->hojas($a, $m)[$m];
+        DeclaracionDespacho::updateOrCreate(['contribuyente_id' => $c->id, 'ejercicio' => $a, 'periodo' => $m], [
+            'organization_id' => $c->organization_id, 'presentada_el' => $datos['presentada_el'], 'operacion' => $datos['operacion'] ?? null,
+            'isr' => $hoja['isr']['a_cargo'], 'iva' => $hoja['iva']['a_cargo'], 'user_id' => $request->user()->id,
+        ]);
+
+        return back()->with('status', __('Declaración de :mes marcada como presentada el :f.', ['mes' => sprintf('%02d/%04d', $m, $a), 'f' => \Illuminate\Support\Carbon::parse($datos['presentada_el'])->format('d/m/Y')]));
+    }
+
+    public function quitarDeclaracion(Request $request, int $contribuyente)
+    {
+        $c = DespachoController::contribuyente($contribuyente);
+        $request->validate(['mes' => ['required', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/']]);
+        [$a, $m] = array_map('intval', explode('-', $request->input('mes')));
+        DeclaracionDespacho::where('contribuyente_id', $c->id)->where('ejercicio', $a)->where('periodo', $m)->firstOrFail()->delete();
+
+        return back()->with('status', __('La declaración de :mes volvió a pendiente.', ['mes' => sprintf('%02d/%04d', $m, $a)]));
     }
 
     /** Cuotas patronales e impuesto sobre nóminas del mes: guarda y rehace sus pólizas. */

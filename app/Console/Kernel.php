@@ -32,6 +32,9 @@ class Kernel extends ConsoleKernel
         // Aviso de líneas de captura por vencer de declaraciones presentadas sin pagar
         $schedule->command('declaraciones:avisar-vencimientos')->dailyAt('08:00')->timezone('America/Mexico_City');
         // INPC del mes anterior: el INEGI lo publica en el DOF por el día 10 (sin publicación pendiente no consulta nada)
+        // Resumen de pendientes del despacho a quien lo pidió, antes de que venzan las declaraciones (día 17)
+        $schedule->command('despacho:resumen-pendientes')->monthlyOn(10, '08:00')->timezone('America/Mexico_City');
+        $schedule->command('despacho:resumen-pendientes')->monthlyOn(15, '08:00')->timezone('America/Mexico_City');
         $schedule->command('inpc:traer')->dailyAt('11:00')->timezone('America/Mexico_City')->withoutOverlapping();
     }
 

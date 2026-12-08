@@ -18,6 +18,36 @@
     </div>
 </div>
 
+{{-- Declaración del mes: presentada o no (tablero de pendientes del despacho) --}}
+@php
+    $venceImp = \App\Models\DeclaracionDespacho::vence($ejercicio, $mesImp);
+@endphp
+<div class="mb-4 flex flex-wrap items-center gap-3 px-4 py-3 rounded-xl border print:hidden {{ $declaracion ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-gray-200' }}">
+    @if($declaracion)
+        <div class="text-sm text-emerald-900">
+            <strong>{{ __('Declaración presentada el :f', ['f' => $declaracion->presentada_el->format('d/m/Y')]) }}</strong>
+            @if($declaracion->operacion)· {{ __('Operación :n', ['n' => $declaracion->operacion]) }}@endif
+            <span class="text-emerald-800/80">· {{ __('ISR') }} {{ $pesos($declaracion->isr) }} · {{ __('IVA') }} {{ $pesos($declaracion->iva) }}@if($declaracion->user) · {{ $declaracion->user->name }}@endif</span>
+        </div>
+        <form method="POST" action="{{ route('despacho.declaracion.destroy', $c->id) }}" class="ml-auto" onsubmit="return confirm({{ Js::from(__('¿Regresar la declaración de este mes a pendiente?')) }})">
+            @csrf @method('DELETE')<input type="hidden" name="mes" value="{{ sprintf('%04d-%02d', $ejercicio, $mesImp) }}">
+            <button class="text-xs text-gray-600 hover:underline">{{ __('Regresar a pendiente') }}</button>
+        </form>
+    @else
+        <div class="text-sm text-gray-700">
+            <strong>{{ __('Declaración de :mes', ['mes' => $tituloImp]) }}</strong>
+            <span class="text-gray-500">· {{ __('vence el :f', ['f' => $venceImp->format('d/m/Y')]) }}</span>
+        </div>
+        <form method="POST" action="{{ route('despacho.declaracion.store', $c->id) }}" class="ml-auto flex flex-wrap items-center gap-2">
+            @csrf <input type="hidden" name="mes" value="{{ sprintf('%04d-%02d', $ejercicio, $mesImp) }}">
+            <input type="date" name="presentada_el" value="{{ now('America/Mexico_City')->toDateString() }}" max="{{ now('America/Mexico_City')->toDateString() }}" required class="{{ $input }} !w-auto !py-1 text-xs" aria-label="{{ __('Fecha de presentación') }}">
+            <input name="operacion" maxlength="40" placeholder="{{ __('Núm. de operación (opcional)') }}" class="{{ $input }} !w-48 !py-1 text-xs">
+            <button class="{{ $boton }} bg-emerald-600 text-white hover:bg-emerald-700">{{ __('Marcar como presentada') }}</button>
+        </form>
+    @endif
+</div>
+@error('presentada_el')<p class="-mt-2 mb-3 text-xs text-red-600">{{ $message }}</p>@enderror
+
 @foreach($avisosImpuestos as $aviso)
     <div class="mb-2 px-3 py-2 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg">{{ $aviso }}</div>
 @endforeach

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\CfdiContable;
 use App\Models\Contribuyente;
+use App\Models\DeclaracionDespacho;
 use App\Support\Contable\Balanza;
 use App\Support\Contable\Catalogo;
 use App\Support\Contable\Cierre;
@@ -15,6 +16,7 @@ use App\Support\Contable\Diot;
 use App\Support\Contable\Estados;
 use App\Support\Contable\EstatusCfdi;
 use App\Support\Contable\ImportadorCfdi;
+use App\Support\Contable\Pendientes;
 use App\Support\Contable\SaldosIniciales;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -34,22 +36,38 @@ class DespachoController extends Controller
         return Contribuyente::deOrganizacion(Auth::user()->organization_id)->findOrFail($id);
     }
 
-    public function index()
+    /**
+     * Tablero del despacho: por cliente, si ya se presentó la declaración del mes
+     * (por omisión el anterior, el que vence el 17) y lo que falta para cerrarlo.
+     */
+    public function index(Request $request)
     {
+        [$ejercicio, $periodo] = Pendientes::mesPorDeclarar();
+        if (preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', (string) $request->input('mes'), $m)) {
+            [$ejercicio, $periodo] = [(int) $m[1], (int) $m[2]];
+        }
         $contribuyentes = Contribuyente::deOrganizacion(Auth::user()->organization_id)
-            ->withCount([
-                'cfdis as pendientes_count' => fn ($q) => $q->where('estado', 'pendiente'),
-                'cfdis as cfdis_count',
-                'polizas as polizas_mes_count' => fn ($q) => $q->where('ejercicio', now()->year)->where('periodo', now()->month),
-            ])
-            ->orderBy('razon_social')->get();
-        // Proveedores del año en la lista 69-B (presuntos o definitivos), por contribuyente
-        $efos = \Illuminate\Support\Facades\DB::table('cfdis_contables as x')->join('sat_lista_69b as l', 'l.rfc', '=', 'x.rfc_emisor')
-            ->whereIn('x.contribuyente_id', $contribuyentes->pluck('id'))->where('x.direccion', 'recibida')->where('x.tipo_comprobante', 'I')
-            ->whereYear('x.fecha', now()->year)->whereIn('l.situacion', \App\Support\Contable\Lista69B::RIESGO)
-            ->groupBy('x.contribuyente_id')->selectRaw('x.contribuyente_id, COUNT(DISTINCT l.rfc) n')->pluck('n', 'contribuyente_id');
+            ->withCount(['cfdis as cfdis_count', 'cfdis as cfdis_mes_count' => fn ($q) => $q->whereYear('fecha', $ejercicio)->whereMonth('fecha', $periodo)])
+            ->with('efirma:id,contribuyente_id,vigencia')->orderBy('razon_social')->get();
+        $estado = Pendientes::de($contribuyentes, $ejercicio, $periodo);
 
-        return view('despacho.index', compact('contribuyentes', 'efos'));
+        return view('despacho.index', [
+            'contribuyentes' => $contribuyentes, 'estado' => $estado, 'ejercicio' => $ejercicio, 'periodo' => $periodo,
+            'vence' => DeclaracionDespacho::vence($ejercicio, $periodo), 'recibeResumen' => (bool) $request->user()->resumen_despacho,
+            'resumen' => ['clientes' => $contribuyentes->count(), 'presentadas' => $estado->filter(fn ($e) => $e['declaracion'])->count(),
+                'alertas' => $estado->sum(fn ($e) => count($e['alertas'])),
+                'altas' => $estado->sum(fn ($e) => collect($e['alertas'])->where('nivel', Pendientes::ALTA)->count())],
+        ]);
+    }
+
+    /** Resumen de pendientes por correo (`despacho:resumen-pendientes`), para quien lo pida. */
+    public function resumenCorreo(Request $request)
+    {
+        $request->user()->forceFill(['resumen_despacho' => $request->boolean('activo')])->save();
+
+        return back()->with('status', $request->boolean('activo')
+            ? __('Te llegará el resumen de pendientes por correo los días 10 y 15 de cada mes.')
+            : __('Ya no te llegará el resumen de pendientes por correo.'));
     }
 
     public function store(Request $request)

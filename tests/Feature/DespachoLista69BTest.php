@@ -85,7 +85,7 @@ class DespachoLista69BTest extends TestCase
         $this->get("/despacho/{$c->id}?mes=".now()->year.'-11')->assertOk()
             ->assertSee('2 proveedores de '.now()->year.' están en la lista 69-B del SAT')->assertSee('69-B · Definitivo')->assertSee('69-B · Presunto')
             ->assertSee('Lista del SAT actualizada al 31 de octubre de 2026.');
-        $this->get('/despacho')->assertSee('2 proveedores en la 69-B');
+        $this->get('/despacho')->assertSee('2 proveedores del año en la lista 69-B');
 
         // El papel de trabajo avisa lo que no tiene efectos fiscales
         $papel = new PapelTrabajo($c->fresh());

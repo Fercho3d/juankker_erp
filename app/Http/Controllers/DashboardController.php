@@ -149,9 +149,13 @@ class DashboardController extends Controller
     {
         $ids = Contribuyente::where('organization_id', $org->id)->pluck('id');
 
+        [$ejercicio, $periodo] = \App\Support\Contable\Pendientes::mesPorDeclarar();
+
         return [
             'clientes' => $ids->count(),
             'pendientes' => $ids->isEmpty() ? 0 : CfdiContable::whereIn('contribuyente_id', $ids)->where('estado', 'pendiente')->count(),
+            'presentadas' => $ids->isEmpty() ? 0 : \App\Models\DeclaracionDespacho::whereIn('contribuyente_id', $ids)->where('ejercicio', $ejercicio)->where('periodo', $periodo)->count(),
+            'mes' => \Illuminate\Support\Carbon::create($ejercicio, $periodo, 1)->translatedFormat('F'),
         ];
     }
 
