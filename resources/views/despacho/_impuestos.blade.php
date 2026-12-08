@@ -77,11 +77,31 @@
                 <tr><td class="py-1 text-gray-500 pl-3">{{ __('× Proporción acreditable') }}</td><td class="py-1 pl-3 text-right text-gray-500">{{ number_format($v['factor'], 4) }}</td></tr>
             @endif
             <tr><td class="py-1 text-gray-700">{{ __('− IVA acreditable pagado') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['acreditable']) }}</td></tr>
+            @if($v['reintegro_5a'])<tr><td class="py-1 text-gray-700">{{ __('+ Reintegro por ajuste de inversiones (art. 5-A)') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['reintegro_5a']) }}</td></tr>@endif
+            @if($v['incremento_5a'])<tr><td class="py-1 text-gray-700">{{ __('− Acreditamiento adicional de inversiones (art. 5-A)') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['incremento_5a']) }}</td></tr>@endif
             <tr><td class="py-1 text-gray-700">{{ __('− Saldo a favor de meses anteriores') }} <span class="text-xs text-gray-400">({{ $pesos($v['saldo_anterior']) }})</span></td><td class="py-1 pl-3 text-right">{{ $pesos($v['acredita_saldo']) }}</td></tr>
             <tr class="border-t-2 border-gray-300 font-bold">
                 <td class="py-2">{{ $v['a_favor'] ? __('IVA a favor') : __('IVA a cargo') }}</td><td class="py-2 pl-3 text-right">{{ $pesos($v['a_favor'] ?: $v['a_cargo']) }}</td>
             </tr>
         </table>
+        @if($v['detalle_5a'])
+            <details class="mt-3 text-xs">
+                <summary class="cursor-pointer text-indigo-600">{{ __('Detalle del ajuste del art. 5-A') }}</summary>
+                <p class="text-gray-500 mt-1">{{ __('IVA de la inversión × tasa máxima ÷ 12 × (proporción del mes en que se acreditó − la de este mes) × actualización. Positivo se reintegra; negativo se puede acreditar.') }}</p>
+                <table class="w-full mt-2">
+                    <thead class="text-gray-500"><tr><th class="text-left py-1">{{ __('Inversión') }}</th><th class="text-right py-1">{{ __('IVA') }}</th><th class="text-right py-1">{{ __('Tasa') }}</th>
+                        <th class="text-right py-1">{{ __('Proporción') }}</th><th class="text-right py-1">{{ __('Actualización') }}</th><th class="text-right py-1">{{ __('Ajuste') }}</th></tr></thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @foreach($v['detalle_5a'] as $x)
+                            <tr><td class="py-1 pr-2">{{ $x['activo'] }} <span class="text-gray-400">({{ __('acreditado en :m', ['m' => $x['acreditado']]) }})</span></td>
+                                <td class="py-1 text-right">{{ $pesos($x['iva']) }}</td><td class="py-1 text-right">{{ $x['tasa'] + 0 }}%</td>
+                                <td class="py-1 text-right whitespace-nowrap">{{ number_format($x['proporcion_entonces'], 4) }} → {{ number_format($x['proporcion_mes'], 4) }}</td>
+                                <td class="py-1 text-right">{{ number_format($x['factor'], 4) }}</td><td class="py-1 text-right">{{ number_format($x['monto'], 2) }}</td></tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </details>
+        @endif
     </div>
 
     <div class="space-y-4">

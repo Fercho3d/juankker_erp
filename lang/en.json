@@ -2144,5 +2144,16 @@
     "Tu código para entrar: :c": "Your sign-in code: :c",
     "Ya pediste varios códigos. Intenta de nuevo en :min min.": "You already requested several codes. Try again in :min min.",
     "o": "or",
-    "¿No llegó?": "Didn't get it?"
+    "¿No llegó?": "Didn't get it?",
+    "+ Reintegro por ajuste de inversiones (art. 5-A)": "+ Repayment from investment adjustment (art. 5-A)",
+    "Actualización": "Inflation adjustment",
+    "Ajuste": "Adjustment",
+    "Detalle del ajuste del art. 5-A": "Art. 5-A adjustment detail",
+    "Falta el INPC de :m en config/inpc.php: el ajuste del art. 5-A de esos meses va sin actualizar.": "The CPI (INPC) for :m is missing in config/inpc.php: the art. 5-A adjustment for those months is not inflation-adjusted.",
+    "IVA de la inversión × tasa máxima ÷ 12 × (proporción del mes en que se acreditó − la de este mes) × actualización. Positivo se reintegra; negativo se puede acreditar.": "Investment VAT × maximum rate ÷ 12 × (proportion of the month it was credited − this month's) × inflation adjustment. Positive is repaid; negative may be credited.",
+    "Inversión": "Investment",
+    "La proporción de actos gravados cambió más de 3% contra la del mes en que se acreditó el IVA de inversiones: va el ajuste del art. 5-A (detalle abajo del IVA). El incremento es opcional; quítalo de la declaración si el contribuyente no lo aplica.": "The proportion of taxed activities changed by more than 3% from the month the investment VAT was credited: the art. 5-A adjustment applies (detail below the VAT). The increase is optional; remove it from the return if the taxpayer does not apply it.",
+    "Proporción": "Proportion",
+    "acreditado en :m": "credited in :m",
+    "− Acreditamiento adicional de inversiones (art. 5-A)": "− Additional investment VAT credit (art. 5-A)"
 }

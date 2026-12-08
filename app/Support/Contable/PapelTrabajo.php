@@ -32,7 +32,8 @@ use App\Services\DeclaracionSat;
  * Con actos exentos, el IVA pagado se acredita en la proporción de actos
  * gravados (16, 8 y 0%) entre el total del mes (art. 5 fr. V LIVA), o con la
  * proporción fija del ejercicio anterior si se captura (art. 5-B); lo que no se
- * acredita de los gastos se deduce para ISR.
+ * acredita de los gastos se deduce para ISR. El IVA de las inversiones se ajusta
+ * cada mes si la proporción cambia más de 3% (art. 5-A, `AjusteIva5A`).
  *
  * Inversiones: no se deducen al pagarse; 612 y 606 (sin deducción ciega)
  * deducen su depreciación (`Depreciacion`, pestaña Activos fijos).
@@ -265,6 +266,9 @@ class PapelTrabajo
         $totales[min(max($p['ptu_otra_mes'], 1), 12)]['ptu_pagada'] += $p['ptu_otra'];
         $acum = array_fill_keys(['ingresos_cobrados', 'ingresos_devengados', 'gastos_pagados', 'deduccion_inversiones', 'ptu_pagada', 'nomina_no_deducible', 'isr_retenido_clientes', 'pagos'], 0.0);
         $saldoIva = $p['saldo_iva'];
+        $ajuste5a = new AjusteIva5A($this->c);
+        $ajustes = $ajuste5a->delEjercicio($ejercicio, $totales);
+        array_push($this->avisos, ...$ajuste5a->avisos);
         $hojas = [];
 
         for ($mes = 1; $mes <= $hasta; $mes++) {
@@ -280,13 +284,15 @@ class PapelTrabajo
             $isr = $this->isr($regimen, $p, $t, $acum, $ejercicio, $mes);
             $acum['pagos'] += $isr['a_cargo'] ?? 0;
 
-            $neto = round($t['iva_cobrado']) - round($t['iva_retenido_clientes']) - $acreditable;
+            $aj = $ajustes[$mes];
+            $neto = round($t['iva_cobrado']) - round($t['iva_retenido_clientes']) - $acreditable + round($aj['reintegro']) - round($aj['incremento']);
             $acredita = $neto > 0 ? min($neto, round($saldoIva)) : 0;
             $iva = [
                 'actos16' => round($t['actos16']), 'actos8' => round($t['actos8']), 'actos0' => round($t['actos0']),
                 'actos_exentos' => round($t['actos_exentos']), 'actos_no_objeto' => round($t['actos_no_objeto']),
                 'cobrado' => round($t['iva_cobrado']), 'retenido' => round($t['iva_retenido_clientes']),
                 'pagado' => $pagado, 'factor' => $factor, 'no_acreditable' => $sinAcreditar, 'acreditable' => $acreditable,
+                'reintegro_5a' => round($aj['reintegro']), 'incremento_5a' => round($aj['incremento']), 'detalle_5a' => $aj['detalle'],
                 'neto' => $neto, 'saldo_anterior' => round($saldoIva), 'acredita_saldo' => $acredita,
                 'a_cargo' => max(0, $neto - $acredita), 'a_favor' => max(0, -$neto),
             ];
@@ -424,6 +430,9 @@ class PapelTrabajo
             $this->avisos[] = $p['factor_iva'] !== null
                 ? __('El IVA pagado se acreditó con la proporción fija de :f (art. 5-B LIVA).', ['f' => number_format($hoja['iva']['factor'], 4)])
                 : __('Hay actos exentos: se acreditó el IVA pagado en la proporción de actos gravados del mes (:f, art. 5 fr. V LIVA). El IVA de gastos que sólo sirven a actos gravados se acredita completo y el de gastos sólo para exentos no se acredita: ajústalo si es el caso.', ['f' => number_format($hoja['iva']['factor'], 4)]);
+        }
+        if ($hoja['iva']['reintegro_5a'] || $hoja['iva']['incremento_5a']) {
+            $this->avisos[] = __('La proporción de actos gravados cambió más de 3% contra la del mes en que se acreditó el IVA de inversiones: va el ajuste del art. 5-A (detalle abajo del IVA). El incremento es opcional; quítalo de la declaración si el contribuyente no lo aplica.');
         }
         if ($hoja['iva']['actos8'] > 0) {
             $this->avisos[] = __('Hay ventas al 8% (estímulo de la región fronteriza): revisa que el contribuyente esté inscrito al estímulo.');

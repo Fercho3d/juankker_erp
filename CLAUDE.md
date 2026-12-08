@@ -353,6 +353,11 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   el IVA pagado se acredita en la proporción de actos gravados (16, 8 y 0%) entre
   el total, o con `factor_iva` (art. 5-B) de los datos fiscales del ejercicio; lo
   no acreditable de gastos (no de inversiones) se suma a las deducciones.
+  `AjusteIva5A` (art. 5-A LIVA): activos fijos con factura; si la proporción del
+  mes difiere más de 0.03 de la del mes en que se acreditó, reintegro o
+  acreditamiento adicional (IVA × tasa máxima ÷ 12 × diferencia × INPC de
+  `config/inpc.php`, que se actualiza a mano cada mes). Prueba en
+  `DespachoAjusteIva5ATest.php`.
 - RESICO de personas morales (626 con RFC de 12): `PapelTrabajo` tipo `626M`,
   art. 211 (ingresos cobrados − deducciones pagadas − inversiones − PTU pagada −
   pérdidas, acumulado, × 30%); depreciación con las tasas del art. 209
