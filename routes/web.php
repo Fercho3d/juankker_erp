@@ -106,6 +106,14 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/inicio', [App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard');
 
+    // El despacho de un cliente recibe las facturas y ventas de su ERP sólo si el cliente lo acepta aquí.
+    Route::middleware('acceso:plan')->prefix('mi-contador')->name('mi-contador.')->controller(App\Http\Controllers\MiContadorController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('conectar/{token}', 'ver')->middleware('throttle:30,15')->name('ver');
+        Route::post('conectar/{token}', 'decidir')->middleware('throttle:10,15')->name('decidir');
+        Route::delete('{vinculo}', 'desconectar')->whereNumber('vinculo')->name('desconectar');
+    });
+
     // Suscripción del tenant.
     Route::middleware('acceso:plan')->group(function () {
         Route::get('/suscripcion', [SubscriptionController::class, 'index'])->name('subscription.index');
@@ -324,6 +332,8 @@ Route::middleware('auth')->group(function () {
             $e = App\Http\Controllers\DespachoErpController::class;
             Route::post('{contribuyente}/erp', [$e, 'marcar'])->whereNumber('contribuyente')->name('erp.marcar');
             Route::post('{contribuyente}/erp/sincronizar', [$e, 'sincronizar'])->whereNumber('contribuyente')->name('erp.sincronizar');
+            Route::post('{contribuyente}/erp/invitar', [$e, 'invitar'])->whereNumber('contribuyente')->name('erp.invitar');
+            Route::delete('{contribuyente}/erp/invitar', [$e, 'desligar'])->whereNumber('contribuyente')->name('erp.desligar');
             $i = App\Http\Controllers\DespachoImpuestosController::class;
             Route::post('{contribuyente}/impuestos', [$i, 'parametros'])->whereNumber('contribuyente')->name('impuestos.parametros');
             Route::post('{contribuyente}/cuotas', [$i, 'cuotas'])->whereNumber('contribuyente')->name('cuotas.store');

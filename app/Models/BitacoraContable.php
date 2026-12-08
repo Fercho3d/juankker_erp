@@ -29,6 +29,7 @@ class BitacoraContable extends Model
         'despacho.bancos.moneda' => 'Cambió la moneda de una cuenta de banco', 'despacho.bancos.divisas' => 'Capturó un importe en divisas',
         'despacho.bancos.desvincular' => 'Desligó un movimiento del banco', 'despacho.bancos.destroy' => 'Borró un movimiento del banco',
         'despacho.erp.marcar' => 'Cambió la operación del ERP', 'despacho.erp.sincronizar' => 'Trajo la operación del ERP',
+        'despacho.erp.invitar' => 'Invitó al cliente a conectar su ERP', 'despacho.erp.desligar' => 'Desconectó el ERP del cliente',
         'despacho.impuestos.parametros' => 'Cambió los datos fiscales', 'despacho.cuotas.store' => 'Capturó cuotas patronales',
         'despacho.cuotas.destroy' => 'Borró cuotas patronales', 'despacho.efirma.store' => 'Guardó la e.firma', 'despacho.efirma.destroy' => 'Borró la e.firma',
         'despacho.descarga.store' => 'Pidió una descarga masiva', 'despacho.descarga.verificar' => 'Revisó una descarga masiva',

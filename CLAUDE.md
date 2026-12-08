@@ -521,6 +521,18 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   ERP" (llena RFC y razón social de `pac_cuentas` o el nombre de la empresa y
   lo liga al crearlo, `operacion_erp`) o, si ese RFC ya está, "Ligar con mi
   ERP" (`DespachoController::negocioDelErp`).
+- ERP de un cliente (`VinculoErp`, tabla `vinculos_erp`): el despacho invita
+  desde la pestaña CFDI (`despacho.erp.invitar`; correo con enlace de 64
+  caracteres guardado como sha256, 7 días, 20 invitaciones al día) y el cliente
+  acepta en `/mi-contador/conectar/{token}` (`MiContadorController`: sólo con el
+  correo invitado, administrador, RFC de su `pac_cuentas` igual al del
+  contribuyente si lo tiene, y que su ERP no esté ya conectado). Activo,
+  `OperacionErp::origenDe()` trae facturas y ventas de la organización del
+  cliente; las pólizas son del despacho. Una organización alimenta a un solo
+  contribuyente (`yaConectada`: `sales.poliza_id` es uno). Cualquiera de los
+  dos lo termina (`despacho.erp.desligar`, "Mi contador" en el menú del
+  cliente) y se avisa por correo; aceptar y terminar van al `AuditLog` del
+  cliente. Prueba en `DespachoVinculoErpTest.php`.
 - IEPS e impuestos locales (`ImportadorCfdi::desglose`: `ieps`,
   `locales_trasladados`, `locales_retenidos` del complemento implocal; en
   pagos, el IEPS de cada `TrasladoP`). Emitidas: IEPS a 208.02 (PUE) o 209.02

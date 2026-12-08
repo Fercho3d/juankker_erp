@@ -7,6 +7,7 @@ use App\Models\Factura;
 use App\Models\PacCuenta;
 use App\Models\Poliza;
 use App\Models\Sale;
+use App\Models\VinculoErp;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,10 @@ use Illuminate\Validation\ValidationException;
  *   también el costo de lo vendido al precio de compra del producto.
  * - Si una venta ya está en la póliza del día y después se factura, su CFDI se
  *   liga a esa póliza en vez de registrarse otra vez (`Contabilizador`).
+ *
+ * También sirve a un contribuyente del despacho conectado con la cuenta del ERP
+ * de su cliente (`VinculoErp` aceptado por el cliente): entonces la operación
+ * sale de esa otra organización (`origen()`).
  */
 class OperacionErp
 {
@@ -44,12 +49,31 @@ class OperacionErp
         return PacCuenta::where('organization_id', $organizationId)->value('rfc');
     }
 
+    /** Organización cuyas facturas y ventas recibe el contribuyente: la propia o la del cliente conectado. */
+    public static function origenDe(Contribuyente $c): ?int
+    {
+        return $c->operacion_erp ? $c->organization_id : VinculoErp::clienteDe($c->id);
+    }
+
+    /** Las ventas de una organización alimentan un solo contribuyente (`sales.poliza_id`). */
+    public static function yaConectada(int $organizationId): bool
+    {
+        return VinculoErp::activos()->where('cliente_organization_id', $organizationId)->exists()
+            || Contribuyente::where('organization_id', $organizationId)->where('operacion_erp', true)->exists();
+    }
+
     /** Marca (o desmarca) este contribuyente como la empresa: sólo uno por organización. */
     public static function marcar(Contribuyente $c, bool $esLaEmpresa): void
     {
         $rfc = self::rfcDeLaEmpresa($c->organization_id);
         if ($esLaEmpresa && $rfc && strcasecmp($rfc, $c->rfc) !== 0) {
             throw ValidationException::withMessages(['erp' => __('Tu empresa factura con el RFC :rfc: marca ese contribuyente.', ['rfc' => $rfc])]);
+        }
+        if ($esLaEmpresa && VinculoErp::activos()->where('cliente_organization_id', $c->organization_id)->exists()) {
+            throw ValidationException::withMessages(['erp' => __('Tu ERP ya está conectado con un despacho: desconéctalo en Mi contador para llevarlo aquí.')]);
+        }
+        if ($esLaEmpresa && VinculoErp::clienteDe($c->id)) {
+            throw ValidationException::withMessages(['erp' => __('Este RFC ya recibe el ERP de tu cliente.')]);
         }
         DB::transaction(function () use ($c, $esLaEmpresa) {
             if ($esLaEmpresa) {
@@ -62,23 +86,24 @@ class OperacionErp
     /** @return array{cfdi: int, contabilizados: int, pendientes: int, ventas: int, polizas: int} */
     public function sincronizar(int $ejercicio, int $periodo): array
     {
-        if (! $this->c->operacion_erp) {
-            throw ValidationException::withMessages(['erp' => __('Primero marca este RFC como tu empresa.')]);
+        $origen = self::origenDe($this->c);
+        if (! $origen) {
+            throw ValidationException::withMessages(['erp' => __('Primero marca este RFC como tu empresa o conéctalo con el ERP de tu cliente.')]);
         }
         $this->avisos = [];
         $imp = new ImportadorCfdi($this->c);
-        $this->facturas($imp, $ejercicio, $periodo);
+        $this->facturas($imp, $origen, $ejercicio, $periodo);
         $r = (new Contabilizador($this->c))->pendientes();
-        [$ventas, $polizas] = $this->ventas($ejercicio, $periodo);
+        [$ventas, $polizas] = $this->ventas($origen, $ejercicio, $periodo);
         array_push($this->avisos, ...$imp->errores);
 
         return ['cfdi' => $imp->nuevos, 'ventas' => $ventas, 'polizas' => $polizas] + $r;
     }
 
     /** Las facturas timbradas desde el ERP en el mes; las canceladas sólo se avisan si ya tenían póliza. */
-    private function facturas(ImportadorCfdi $imp, int $ejercicio, int $periodo): void
+    private function facturas(ImportadorCfdi $imp, int $origen, int $ejercicio, int $periodo): void
     {
-        Factura::emitidasDe($this->c->organization_id)->whereYear('fecha_emision', $ejercicio)->whereMonth('fecha_emision', $periodo)
+        Factura::emitidasDe($origen)->whereYear('fecha_emision', $ejercicio)->whereMonth('fecha_emision', $periodo)
             ->whereNotNull('uuid')->whereNotNull('xml_path')->orderBy('id')
             ->chunk(200, function ($facturas) use ($imp) {
                 foreach ($facturas as $f) {
@@ -106,10 +131,10 @@ class OperacionErp
      *
      * @return array{0: int, 1: int} [ventas, pólizas]
      */
-    private function ventas(int $ejercicio, int $periodo): array
+    private function ventas(int $origen, int $ejercicio, int $periodo): array
     {
         $inicio = Carbon::create($ejercicio, $periodo, 1)->startOfDay();
-        $ventas = Sale::withoutGlobalScope('organization')->where('organization_id', $this->c->organization_id)
+        $ventas = Sale::withoutGlobalScope('organization')->where('organization_id', $origen)
             ->where('estatus', 'completada')->whereNull('poliza_id')->where('total', '>', 0)
             ->whereBetween('completada_at', [$inicio, $inicio->copy()->endOfMonth()])
             ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('facturas')->whereColumn('facturas.sale_id', 'sales.id')
@@ -208,12 +233,12 @@ class OperacionErp
      */
     public static function polizaDeLaVenta(\App\Models\CfdiContable $cfdi): ?int
     {
-        if ($cfdi->direccion !== 'emitida' || $cfdi->tipo_comprobante !== 'I') {
+        if ($cfdi->direccion !== 'emitida' || $cfdi->tipo_comprobante !== 'I' || ! ($origen = self::origenDe($cfdi->contribuyente))) {
             return null;
         }
-        $saleId = Factura::emitidasDe($cfdi->organization_id)->where('uuid', $cfdi->uuid)->value('sale_id');
+        $saleId = Factura::emitidasDe($origen)->where('uuid', $cfdi->uuid)->value('sale_id');
 
-        return $saleId ? Sale::withoutGlobalScope('organization')->where('organization_id', $cfdi->organization_id)->where('id', $saleId)
+        return $saleId ? Sale::withoutGlobalScope('organization')->where('organization_id', $origen)->where('id', $saleId)
             ->whereHas('poliza', fn ($q) => $q->where('contribuyente_id', $cfdi->contribuyente_id))->value('poliza_id') : null;
     }
 }

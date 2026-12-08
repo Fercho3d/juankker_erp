@@ -21,18 +21,43 @@
                 <button class="{{ $boton }} w-full bg-white border border-gray-200 text-gray-700 hover:border-gray-400">{{ __('Traer de mi Descarga SAT') }}</button>
             </form>
         @endif
-        @if($c->operacion_erp)
+        @php $conErpCliente = $vinculoErp?->estado === 'activo'; @endphp
+        @if($c->operacion_erp || $conErpCliente)
             <form method="POST" action="{{ route('despacho.erp.sincronizar', $c->id) }}">
                 @csrf
                 <input type="hidden" name="mes" value="{{ sprintf('%04d-%02d', $ejercicio, min($periodo, 12)) }}">
                 <button class="{{ $boton }} w-full bg-indigo-600 text-white hover:bg-indigo-700">{{ __('Traer facturas y ventas del ERP (:mes)', ['mes' => sprintf('%02d/%04d', min($periodo, 12), $ejercicio)]) }}</button>
             </form>
-        @elseif(! $rfcEmpresa || strcasecmp($rfcEmpresa, $c->rfc) === 0)
+        @elseif(! $vinculoErp && (! $rfcEmpresa || strcasecmp($rfcEmpresa, $c->rfc) === 0))
             <form method="POST" action="{{ route('despacho.erp.marcar', $c->id) }}">
                 @csrf
                 <input type="hidden" name="activo" value="1">
                 <button class="{{ $boton }} w-full bg-white border border-gray-200 text-gray-700 hover:border-gray-400" title="{{ __('Las facturas que timbras y las ventas del punto de venta se vuelven pólizas de este RFC.') }}">{{ __('Es mi empresa: traer la operación del ERP') }}</button>
             </form>
+        @endif
+        @if($conErpCliente)
+            <div class="text-xs text-gray-500">{{ __('Conectado con el ERP de :n (lo aceptó :u el :fecha).', ['n' => $vinculoErp->cliente?->name ?? '—', 'u' => $vinculoErp->aceptadoPor?->name ?? '—', 'fecha' => $vinculoErp->aceptado_at->format('d/m/Y')]) }}
+                <form method="POST" action="{{ route('despacho.erp.desligar', $c->id) }}" class="inline" onsubmit="return confirm({{ Js::from(__('Dejarás de recibir lo nuevo de su ERP; lo ya contabilizado se queda. ¿Desconectar?')) }})">@csrf @method('DELETE')<button class="underline hover:text-gray-700">{{ __('Desconectar') }}</button></form>
+            </div>
+        @elseif(! $c->operacion_erp)
+            <details class="text-sm" @if($vinculoErp || $errors->has('correo')) open @endif>
+                <summary class="cursor-pointer text-gray-700 font-medium">{{ __('¿Tu cliente usa Juancker ERP? Conecta su cuenta') }}</summary>
+                <p class="text-xs text-gray-500 mt-2">{{ __('Le llega un correo; cuando lo acepta, aquí traes sus facturas timbradas y sus ventas cobradas como pólizas. Tu cliente puede desconectarlo cuando quiera.') }}</p>
+                @if($vinculoErp)
+                    <div class="mt-2 text-xs {{ $vinculoErp->expira_at->isPast() ? 'text-red-700' : 'text-indigo-700' }}">
+                        {{ $vinculoErp->expira_at->isPast()
+                            ? __('La invitación a :correo venció: mándala otra vez.', ['correo' => $vinculoErp->correo])
+                            : __('Invitación mandada a :correo; vence el :fecha.', ['correo' => $vinculoErp->correo, 'fecha' => $vinculoErp->expira_at->format('d/m/Y')]) }}
+                        <form method="POST" action="{{ route('despacho.erp.desligar', $c->id) }}" class="inline">@csrf @method('DELETE')<button class="underline">{{ __('Cancelar') }}</button></form>
+                    </div>
+                @endif
+                <form method="POST" action="{{ route('despacho.erp.invitar', $c->id) }}" class="flex gap-2 mt-2">
+                    @csrf
+                    <input type="email" name="correo" required value="{{ old('correo', $vinculoErp?->correo) }}" placeholder="{{ __('Correo con el que entra a su ERP') }}" class="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-sm">
+                    <button class="{{ $boton }} bg-indigo-600 text-white hover:bg-indigo-700 whitespace-nowrap">{{ $vinculoErp ? __('Reenviar') : __('Invitar') }}</button>
+                </form>
+                @error('correo')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+            </details>
         @endif
         @if($nominaSinPoliza)
             <form method="POST" action="{{ route('despacho.nomina', $c->id) }}" onsubmit="return confirm({{ Js::from(__('Si ya registraste esa nómina a mano o desde tu sistema de nómina, se duplicaría. ¿Contabilizar los recibos?')) }})">
@@ -47,9 +72,11 @@
             </form>
         @endif
         <p class="text-xs text-gray-500">{{ __('Los pendientes son los que necesitan que elijas la cuenta. Si marcas "recordar", los siguientes salen solos.') }}</p>
-        @if($c->operacion_erp)
+        @if($c->operacion_erp || $conErpCliente)
             <div class="text-xs text-gray-500">{{ __('Ventas de mostrador: una póliza de ingresos por día (efectivo a caja; tarjeta y transferencia a bancos). Las facturadas entran por su CFDI.') }}
-                <form method="POST" action="{{ route('despacho.erp.marcar', $c->id) }}" class="inline">@csrf<input type="hidden" name="activo" value="0"><button class="underline hover:text-gray-700">{{ __('Dejar de traer la operación del ERP') }}</button></form>
+                @if($c->operacion_erp)
+                    <form method="POST" action="{{ route('despacho.erp.marcar', $c->id) }}" class="inline">@csrf<input type="hidden" name="activo" value="0"><button class="underline hover:text-gray-700">{{ __('Dejar de traer la operación del ERP') }}</button></form>
+                @endif
             </div>
         @endif
     </div>

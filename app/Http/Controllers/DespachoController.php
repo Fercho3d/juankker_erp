@@ -180,6 +180,7 @@ class DespachoController extends Controller
             'lista69b' => \App\Support\Contable\Lista69B::estado(),
             'centros' => DespachoCentrosController::activos($c),
             'afectables' => $c->cuentas()->where('afectable', true)->whereNull('rfc_tercero')->orderBy('codigo')->get(['id', 'codigo', 'nombre']),
+            'vinculoErp' => \App\Models\VinculoErp::where('contribuyente_id', $c->id)->whereIn('estado', ['pendiente', 'activo'])->with(['cliente', 'aceptadoPor'])->latest('id')->first(),
             'nominaSinPoliza' => $c->cfdis()->where('tipo_comprobante', 'N')->where('direccion', 'emitida')->where('estado', 'ignorado')->sinCancelar()->count(),
             'canceladosContabilizados' => \App\Support\Contable\EstatusCfdi::canceladosContabilizados($c)->count(),
             'sinRevisarSat' => $c->cfdis()->whereNotNull('uuid')->whereNull('estatus_sat')->whereYear('fecha', $ejercicio)->whereMonth('fecha', $periodo)->count(),
