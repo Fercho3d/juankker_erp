@@ -105,10 +105,10 @@ class DespachoImpuestosController extends Controller
         $hojas = (new PapelTrabajo($c))->hojas($a, $m);
 
         return DespachoReportesController::csv(sprintf('Impuestos_%s_%04d_%02d.csv', $c->rfc, $a, $m),
-            ['Mes', 'Ingresos para ISR', 'Deducciones', 'Deducción de inversiones', 'Base', 'ISR causado', 'ISR retenido', 'ISR a cargo',
+            ['Mes', 'Ingresos para ISR', 'Otros ingresos', 'Deducciones', 'Deducción de inversiones', 'Base', 'ISR causado', 'ISR retenido', 'ISR a cargo',
                 'Actos 16%', 'Actos 8%', 'Actos 0%', 'Exentos', 'IVA cobrado', 'IVA retenido', 'IVA pagado', 'Proporción', 'IVA acreditable', 'Reintegro art. 5-A', 'Acreditamiento adicional art. 5-A', 'IVA a cargo', 'IVA a favor',
                 'ISR retenido por sueldos', 'ISR retenido a terceros', 'IVA retenido a terceros'],
-            collect($hojas)->map(fn ($h) => [sprintf('%04d-%02d', $a, $h['mes']), $h['isr']['ingresos'] ?? '', $h['isr']['deducciones'] ?? '', $h['isr']['inversiones'] ?? '',
+            collect($hojas)->map(fn ($h) => [sprintf('%04d-%02d', $a, $h['mes']), $h['isr']['ingresos'] ?? '', $h['isr']['otros_ingresos'] ?? '', $h['isr']['deducciones'] ?? '', $h['isr']['inversiones'] ?? '',
                 $h['isr']['base'] ?? '', $h['isr']['causado'] ?? '', $h['isr']['retenido'] ?? '', $h['isr']['a_cargo'] ?? '',
                 $h['iva']['actos16'], $h['iva']['actos8'], $h['iva']['actos0'], $h['iva']['actos_exentos'], $h['iva']['cobrado'], $h['iva']['retenido'],
                 $h['iva']['pagado'], $h['iva']['factor'] ?? 1, $h['iva']['acreditable'], $h['iva']['reintegro_5a'], $h['iva']['incremento_5a'], $h['iva']['a_cargo'], $h['iva']['a_favor'], $h['retenciones']['isr_salarios'], $h['retenciones']['isr'], $h['retenciones']['iva']]));

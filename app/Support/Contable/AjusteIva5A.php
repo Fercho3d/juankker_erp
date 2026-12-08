@@ -153,6 +153,9 @@ class AjusteIva5A
         $lista = [];
         foreach ($activos as $a) {
             $f = $a->cfdi;
+            if (DestinoIva::propio($f, $this->c) !== null) {
+                continue; // sólo para gravados (completo) o sólo para exentos (nada): no hay proporción que ajustar
+            }
             $d = $f->impuestos ?? [];
             $tc = (float) $f->tipo_cambio ?: 1.0;
             $base = (($d['base16'] ?? 0) + ($d['base8'] ?? 0) + ($d['base0'] ?? 0) + ($d['exento'] ?? 0) + ($d['no_objeto'] ?? 0)) * $tc;

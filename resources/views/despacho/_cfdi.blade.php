@@ -162,6 +162,21 @@
                             @if($f->estado === 'contabilizado' && $f->poliza)
                                 <a href="{{ route('despacho.show', [$c->id, 'ver' => 'polizas', 'mes' => $f->poliza->fecha->format('Y-m')]) }}#poliza-{{ $f->poliza->id }}"
                                    class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">{{ __('Póliza') }} {{ $f->poliza->tipo }}-{{ $f->poliza->numero }}</a>
+                                @php
+                                    $ivaGasto = ($f->impuestos['iva16'] ?? 0) + ($f->impuestos['iva8'] ?? 0);
+                                    $destinoProv = ($c->destinos_iva ?? [])[strtoupper((string) $f->rfc_emisor)] ?? null;
+                                @endphp
+                                @if($f->direccion === 'recibida' && in_array($f->tipo_comprobante, ['I', 'E'], true) && $ivaGasto > 0 && ($marcarDestinoIva || $f->destino_iva || $destinoProv))
+                                    <form method="POST" action="{{ route('despacho.cfdi.destino-iva', [$c->id, $f->id]) }}" class="mt-1.5 flex flex-wrap items-center gap-1 text-xs">@csrf
+                                        <label class="text-gray-500" for="destino-{{ $f->id }}">{{ __('IVA para') }}</label>
+                                        <select id="destino-{{ $f->id }}" name="destino" class="{{ $input }} !py-0.5 text-xs" onchange="this.form.submit()">
+                                            @foreach(['indistinto' => __('Gravados y exentos (proporción)'), 'gravados' => __('Sólo actos gravados'), 'exentos' => __('Sólo actos exentos')] as $clave => $etiqueta)
+                                                <option value="{{ $clave }}" @selected(($f->destino_iva ?? $destinoProv ?? 'indistinto') === $clave)>{{ $etiqueta }}</option>
+                                            @endforeach
+                                        </select>
+                                        <label class="inline-flex items-center gap-1 text-gray-500"><input type="checkbox" name="proveedor" value="1" @checked(! $f->destino_iva && $destinoProv) onchange="this.form.submit()"> {{ __('y todo este proveedor') }}</label>
+                                    </form>
+                                @endif
                                 @if($f->estatus_sat === \App\Models\CfdiContable::CANCELADO)
                                     <form method="POST" action="{{ route('despacho.cfdi.quitar', [$c->id, $f->id]) }}" class="inline ml-2" onsubmit="return confirm({{ Js::from(__('¿Quitar este CFDI cancelado de la contabilidad? Se borra su póliza.')) }})">@csrf
                                         <button class="text-xs text-red-600 font-semibold hover:underline">{{ __('Quitar de la contabilidad') }}</button>

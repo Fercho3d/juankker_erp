@@ -2214,5 +2214,21 @@
     "Últimas ventas": "Latest sales",
     "Sin ventas en estos días.": "No sales in these days.",
     "Instalar la app": "Install the app",
-    "Para instalarla en tu iPhone o iPad: en Safari toca el botón Compartir y luego \"Agregar a la pantalla de inicio\".": "To install it on your iPhone or iPad: in Safari tap the Share button and then \"Add to Home Screen\"."
+    "Para instalarla en tu iPhone o iPad: en Safari toca el botón Compartir y luego \"Agregar a la pantalla de inicio\".": "To install it on your iPhone or iPad: in Safari tap the Share button and then \"Add to Home Screen\".",
+    "Marcó a qué actos va el IVA de un gasto": "Marked which activities an expense's VAT goes to",
+    "a actos gravados y exentos (proporción)": "to taxed and exempt activities (proportion)",
+    "sólo a actos gravados": "to taxed activities only",
+    "sólo a actos exentos": "to exempt activities only",
+    "El IVA de :rfc va :destino, en este CFDI y en los demás de ese proveedor.": "VAT from :rfc goes :destino, on this CFDI and the rest from that supplier.",
+    "El IVA del CFDI :u va :destino.": "VAT on CFDI :u goes :destino.",
+    "IVA para": "VAT for",
+    "Gravados y exentos (proporción)": "Taxed and exempt (proportion)",
+    "Sólo actos gravados": "Taxed activities only",
+    "Sólo actos exentos": "Exempt activities only",
+    "y todo este proveedor": "and this whole supplier",
+    "Incluye otros ingresos (productos financieros y otros productos)": "Includes other income (financial income and other income)",
+    "De gastos sólo para actos gravados (completo)": "From expenses for taxed activities only (in full)",
+    "De gastos sólo para actos exentos (no se acredita)": "From expenses for exempt activities only (not creditable)",
+    "× Proporción acreditable (al resto)": "× Creditable proportion (on the rest)",
+    "Hay actos exentos: el IVA pagado se acreditó en la proporción de actos gravados del mes (:f, art. 5 fr. V LIVA). Si un gasto sirve sólo a actos gravados (se acredita completo) o sólo a exentos (no se acredita), márcalo en la pestaña CFDI.": "There are exempt activities: VAT paid was credited in the month's proportion of taxed activities (:f, art. 5 sec. V VAT Law). If an expense serves only taxed activities (fully creditable) or only exempt ones (not creditable), mark it in the CFDI tab."
 }

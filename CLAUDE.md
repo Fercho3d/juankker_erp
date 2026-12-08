@@ -397,8 +397,18 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   `AjusteIva5A` (art. 5-A LIVA): activos fijos con factura; si la proporción del
   mes difiere más de 0.03 de la del mes en que se acreditó, reintegro o
   acreditamiento adicional (IVA × tasa máxima ÷ 12 × diferencia × INPC de
-  `config/inpc.php`, que se actualiza a mano cada mes). Prueba en
+  `config/inpc.php` + la tabla `inpc`: usa `Inpc::todos()`). Prueba en
   `DespachoAjusteIva5ATest.php`.
+- Destino del IVA (`DestinoIva`, art. 5 fr. V): `cfdis_contables.destino_iva`
+  (gravados/exentos/indistinto) o, de base, `contribuyentes.destinos_iva`
+  (RFC → destino); un complemento de pago toma el de sus facturas si todas
+  coinciden. Sólo gravados → completo; sólo exentos → nada (y se deduce si es
+  gasto); la proporción sólo a lo indistinto. Con la fija del 5-B no se usa.
+  Se marca en la pestaña CFDI (`despacho.cfdi.destino-iva`) si hubo actos
+  exentos en el año. Otros ingresos de PM (`PapelTrabajo::otrosIngresos`):
+  702/704 de las pólizas, sin las de factura emitida, apertura, cierre ni
+  traspaso; 601 suma también la revaluación, 626 PM no. Prueba en
+  `DespachoDestinoIvaTest.php`.
 - RESICO de personas morales (626 con RFC de 12): `PapelTrabajo` tipo `626M`,
   art. 211 (ingresos cobrados − deducciones pagadas − inversiones − PTU pagada −
   pérdidas, acumulado, × 30%); depreciación con las tasas del art. 209

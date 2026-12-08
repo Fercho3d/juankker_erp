@@ -275,6 +275,7 @@ Route::middleware('auth')->group(function () {
             Route::post('{contribuyente}/cfdi/{cfdi}/ignorar', [$d, 'ignorar'])->whereNumber(['contribuyente', 'cfdi'])->name('cfdi.ignorar');
             Route::post('{contribuyente}/cfdi/estatus', [$d, 'estatusSat'])->whereNumber('contribuyente')->name('cfdi.estatus');
             Route::post('{contribuyente}/cfdi/{cfdi}/quitar', [$d, 'quitarCancelado'])->whereNumber(['contribuyente', 'cfdi'])->name('cfdi.quitar');
+            Route::post('{contribuyente}/cfdi/{cfdi}/destino-iva', [$d, 'destinoIva'])->whereNumber(['contribuyente', 'cfdi'])->name('cfdi.destino-iva');
             Route::post('{contribuyente}/cfdi/{cfdi}/reactivar', [$d, 'reactivar'])->whereNumber(['contribuyente', 'cfdi'])->name('cfdi.reactivar');
             $cc = App\Http\Controllers\DespachoCentrosController::class;
             Route::post('{contribuyente}/centros', [$cc, 'store'])->whereNumber('contribuyente')->name('centros.store');

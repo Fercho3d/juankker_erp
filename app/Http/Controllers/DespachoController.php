@@ -10,6 +10,7 @@ use App\Support\Contable\Catalogo;
 use App\Support\Contable\Cierre;
 use App\Support\Contable\ContabilidadElectronica;
 use App\Support\Contable\Contabilizador;
+use App\Support\Contable\DestinoIva;
 use App\Support\Contable\Diot;
 use App\Support\Contable\Estados;
 use App\Support\Contable\EstatusCfdi;
@@ -133,6 +134,9 @@ class DespachoController extends Controller
             'nominaSinPoliza' => $c->cfdis()->where('tipo_comprobante', 'N')->where('direccion', 'emitida')->where('estado', 'ignorado')->sinCancelar()->count(),
             'canceladosContabilizados' => \App\Support\Contable\EstatusCfdi::canceladosContabilizados($c)->count(),
             'sinRevisarSat' => $c->cfdis()->whereNotNull('uuid')->whereNull('estatus_sat')->whereYear('fecha', $ejercicio)->whereMonth('fecha', $periodo)->count(),
+            // Con actos exentos en el año (y sin la proporción fija del 5-B) se marca a qué actos va el IVA de cada gasto
+            'marcarDestinoIva' => (new \App\Support\Contable\PapelTrabajo($c))->parametros($ejercicio)['factor_iva'] === null
+                && $c->cfdis()->where('direccion', 'emitida')->whereYear('fecha', $ejercicio)->where('impuestos->exento', '>', 0)->exists(),
         ];
     }
 
@@ -365,6 +369,34 @@ class DespachoController extends Controller
         return back()->with('status', $poliza
             ? __('CFDI cancelado :u quitado: se borró la póliza :t :n del :f.', ['u' => $modelo->uuid, 't' => $poliza->nombreTipo(), 'n' => $poliza->numero, 'f' => $poliza->fecha->format('d/m/Y')])
             : __('CFDI cancelado :u quitado de la contabilidad.', ['u' => $modelo->uuid]));
+    }
+
+    /**
+     * A qué actos se destina el IVA de un CFDI recibido (art. 5 fr. V LIVA); con
+     * `proveedor`, también los que vengan de ese RFC (los ya marcados uno por
+     * uno conservan lo suyo).
+     */
+    public function destinoIva(Request $request, int $contribuyente, int $cfdi)
+    {
+        $c = self::contribuyente($contribuyente);
+        $modelo = $c->cfdis()->where('direccion', 'recibida')->whereIn('tipo_comprobante', ['I', 'E'])->findOrFail($cfdi);
+        $datos = $request->validate(['destino' => ['required', Rule::in(DestinoIva::OPCIONES)], 'proveedor' => ['nullable', 'boolean']]);
+        $modelo->update(['destino_iva' => $datos['destino']]);
+        $texto = [DestinoIva::INDISTINTO => __('a actos gravados y exentos (proporción)'), DestinoIva::GRAVADOS => __('sólo a actos gravados'), DestinoIva::EXENTOS => __('sólo a actos exentos')][$datos['destino']];
+        if ($request->boolean('proveedor')) {
+            $mapa = $c->destinos_iva ?? [];
+            $rfc = strtoupper((string) $modelo->rfc_emisor);
+            if ($datos['destino'] === DestinoIva::INDISTINTO) {
+                unset($mapa[$rfc]);
+            } else {
+                $mapa[$rfc] = $datos['destino'];
+            }
+            $c->update(['destinos_iva' => $mapa ?: null]);
+
+            return back()->with('status', __('El IVA de :rfc va :destino, en este CFDI y en los demás de ese proveedor.', ['rfc' => $rfc, 'destino' => $texto]));
+        }
+
+        return back()->with('status', __('El IVA del CFDI :u va :destino.', ['u' => substr((string) $modelo->uuid, 0, 8), 'destino' => $texto]));
     }
 
     /** Vuelve a pendiente un CFDI ignorado. */

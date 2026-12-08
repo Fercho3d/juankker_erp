@@ -52,6 +52,9 @@
                     '606' => [[__('Ingresos cobrados del mes'), $i['ingresos']], [$i['ciega'] ? __('− Deducción ciega (35%)') : __('− Gastos pagados del mes'), $i['deducciones']],
                         [__('= Base'), $i['base']], [__('ISR según tarifa mensual'), $i['causado']], [__('− ISR retenido'), $i['retenido']]],
                 };
+                if (! empty($i['otros_ingresos'])) {
+                    array_splice($renglones, 1, 0, [[__('Incluye otros ingresos (productos financieros y otros productos)'), $i['otros_ingresos']]]);
+                }
             @endphp
             <table class="w-full text-sm">
                 @foreach($renglones as [$etiqueta, $valor])
@@ -72,9 +75,11 @@
             <tr><td class="py-1 text-gray-700">{{ __('Actos exentos') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['actos_exentos']) }}</td></tr>
             <tr class="border-t border-gray-100"><td class="py-1 text-gray-700">{{ __('IVA cobrado') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['cobrado']) }}</td></tr>
             <tr><td class="py-1 text-gray-700">{{ __('− IVA que le retuvieron') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['retenido']) }}</td></tr>
-            @if($v['factor'] !== null)
+            @if($v['factor'] !== null || $v['solo_gravados'] || $v['solo_exentos'])
                 <tr><td class="py-1 text-gray-500 pl-3">{{ __('IVA pagado en gastos e inversiones') }}</td><td class="py-1 pl-3 text-right text-gray-500">{{ $pesos($v['pagado']) }}</td></tr>
-                <tr><td class="py-1 text-gray-500 pl-3">{{ __('× Proporción acreditable') }}</td><td class="py-1 pl-3 text-right text-gray-500">{{ number_format($v['factor'], 4) }}</td></tr>
+                @if($v['solo_gravados'])<tr><td class="py-1 text-gray-500 pl-3">{{ __('De gastos sólo para actos gravados (completo)') }}</td><td class="py-1 pl-3 text-right text-gray-500">{{ $pesos($v['solo_gravados']) }}</td></tr>@endif
+                @if($v['solo_exentos'])<tr><td class="py-1 text-gray-500 pl-3">{{ __('De gastos sólo para actos exentos (no se acredita)') }}</td><td class="py-1 pl-3 text-right text-gray-500">{{ $pesos($v['solo_exentos']) }}</td></tr>@endif
+                @if($v['factor'] !== null)<tr><td class="py-1 text-gray-500 pl-3">{{ $v['solo_gravados'] || $v['solo_exentos'] ? __('× Proporción acreditable (al resto)') : __('× Proporción acreditable') }}</td><td class="py-1 pl-3 text-right text-gray-500">{{ number_format($v['factor'], 4) }}</td></tr>@endif
             @endif
             <tr><td class="py-1 text-gray-700">{{ __('− IVA acreditable pagado') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['acreditable']) }}</td></tr>
             @if($v['reintegro_5a'])<tr><td class="py-1 text-gray-700">{{ __('+ Reintegro por ajuste de inversiones (art. 5-A)') }}</td><td class="py-1 pl-3 text-right">{{ $pesos($v['reintegro_5a']) }}</td></tr>@endif

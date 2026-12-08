@@ -82,7 +82,7 @@ class DespachoImpuestosTest extends TestCase
 
         $this->get("/despacho/{$this->c->id}?ver=impuestos&mes=2026-11")->assertOk()->assertSee('$2,528')->assertSee('$6,880');
         $csv = $this->get("/despacho/{$this->c->id}/impuestos/exportar?mes=2026-11")->assertOk()->streamedContent();
-        $this->assertStringContainsString('2026-11,50000,4000,0,46000,2528', $csv);
+        $this->assertStringContainsString('2026-11,50000,,4000,0,46000,2528', $csv);
     }
 
     public function test_resico_tasa_sobre_lo_cobrado_del_mes(): void
