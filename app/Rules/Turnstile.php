@@ -27,7 +27,7 @@ class Turnstile implements ValidationRule
         }
 
         if (empty($value)) {
-            $fail('Completa la verificación de seguridad.');
+            $fail(__('Completa la verificación de seguridad.'));
 
             return;
         }
@@ -44,14 +44,14 @@ class Turnstile implements ValidationRule
         } catch (\Throwable $e) {
             // En el login no bloqueamos a un usuario legítimo si Cloudflare no responde.
             if ($this->estricto) {
-                $fail('No pudimos comprobar la verificación de seguridad. Intenta de nuevo.');
+                $fail(__('No pudimos comprobar la verificación de seguridad. Intenta de nuevo.'));
             }
 
             return;
         }
 
         if (! ($resp->json('success') === true)) {
-            $fail('La verificación de seguridad falló. Intenta de nuevo.');
+            $fail(__('La verificación de seguridad falló. Intenta de nuevo.'));
         }
     }
 }

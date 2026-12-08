@@ -2155,5 +2155,8 @@
     "La proporción de actos gravados cambió más de 3% contra la del mes en que se acreditó el IVA de inversiones: va el ajuste del art. 5-A (detalle abajo del IVA). El incremento es opcional; quítalo de la declaración si el contribuyente no lo aplica.": "The proportion of taxed activities changed by more than 3% from the month the investment VAT was credited: the art. 5-A adjustment applies (detail below the VAT). The increase is optional; remove it from the return if the taxpayer does not apply it.",
     "Proporción": "Proportion",
     "acreditado en :m": "credited in :m",
-    "− Acreditamiento adicional de inversiones (art. 5-A)": "− Additional investment VAT credit (art. 5-A)"
+    "− Acreditamiento adicional de inversiones (art. 5-A)": "− Additional investment VAT credit (art. 5-A)",
+    "Completa la verificación de seguridad.": "Complete the security check.",
+    "La verificación de seguridad falló. Intenta de nuevo.": "The security check failed. Try again.",
+    "No pudimos comprobar la verificación de seguridad. Intenta de nuevo.": "We could not verify the security check. Try again."
 }

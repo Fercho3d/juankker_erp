@@ -12,7 +12,6 @@
                    class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none tracking-widest text-lg text-center">
             @error('codigo')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
             @include('partials.turnstile')
-            @error('cf-turnstile-response')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
             <button class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 transition">{{ __('Confirmar') }}</button>
         </form>
     </div>
