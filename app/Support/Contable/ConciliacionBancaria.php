@@ -27,7 +27,7 @@ use ZipArchive;
 class ConciliacionBancaria
 {
     /** Pólizas que no son dinero que pasó por el banco. */
-    public const SIN_BANCO = ['apertura', 'cierre', 'traspaso'];
+    public const SIN_BANCO = ['apertura', 'cierre', 'traspaso', RevaluacionCambiaria::ORIGEN];
 
     /** Días de diferencia que acepta el emparejado automático. */
     public const DIAS = 10;
@@ -320,9 +320,11 @@ class ConciliacionBancaria
         if ($pendientes->isEmpty()) {
             return 0;
         }
+        // En una cuenta en divisas se compara el importe en divisas; sin él no se puede emparejar
         $libres = $this->libres($cuenta)
             ->whereBetween('p.fecha', [$pendientes->min('fecha')->copy()->subDays(self::DIAS), $pendientes->max('fecha')->copy()->addDays(self::DIAS)])
-            ->get()->groupBy(fn ($m) => self::centavos($m->cargo - $m->abono));
+            ->get()->filter(fn ($m) => BancosDivisas::importe($m, $cuenta) !== null)
+            ->groupBy(fn ($m) => self::centavos(BancosDivisas::importe($m, $cuenta)));
 
         $ligados = 0;
         DB::transaction(function () use ($pendientes, $libres, &$ligados) {
@@ -355,7 +357,10 @@ class ConciliacionBancaria
         if ($movs->isEmpty() || $movs->count() !== count(array_unique($ids))) {
             throw ValidationException::withMessages(['conciliacion' => __('Elige movimientos de póliza de esta cuenta que no estén ligados.')]);
         }
-        $suma = $movs->sum(fn ($m) => $m->cargo - $m->abono);
+        if ($movs->contains(fn ($m) => BancosDivisas::importe($m, $b->cuenta) === null)) {
+            throw ValidationException::withMessages(['conciliacion' => __('Algún movimiento elegido no trae su importe en :m: captúralo abajo, en "Movimientos sin importe en divisas".', ['m' => $b->cuenta->moneda])]);
+        }
+        $suma = $movs->sum(fn ($m) => BancosDivisas::importe($m, $b->cuenta));
         if (self::centavos($suma) !== self::centavos($b->importe())) {
             throw ValidationException::withMessages(['conciliacion' => __('Los movimientos elegidos suman :s y el banco dice :b.',
                 ['s' => number_format($suma, 2), 'b' => number_format($b->importe(), 2)])]);
@@ -379,7 +384,7 @@ class ConciliacionBancaria
      * de ingresos o egresos contra la cuenta elegida, opcionalmente con IVA 16%
      * incluido (acreditable en retiros, trasladado en depósitos).
      */
-    public function registrar(MovimientoBancario $b, CuentaContable $contra, bool $conIva, string $concepto): Poliza
+    public function registrar(MovimientoBancario $b, CuentaContable $contra, bool $conIva, string $concepto, ?float $tipoCambio = null): Poliza
     {
         if ($b->conciliacion) {
             throw ValidationException::withMessages(['conciliacion' => __('Ese movimiento ya está conciliado.')]);
@@ -389,18 +394,27 @@ class ConciliacionBancaria
         }
         $entra = $b->importe() > 0;
         $total = abs($b->importe());
+        // En una cuenta en divisas el renglón viene en divisas: la póliza va en pesos al tipo de cambio del día
+        $divisa = null;
+        if (BancosDivisas::enDivisas($b->cuenta)) {
+            if (! $tipoCambio || $tipoCambio <= 0) {
+                throw ValidationException::withMessages(['conciliacion' => __('Escribe el tipo de cambio de :m de ese día.', ['m' => $b->cuenta->moneda])]);
+            }
+            $divisa = [$b->cuenta->moneda, $total, $tipoCambio];
+            $total = round($total * $tipoCambio, 2);
+        }
         $base = $conIva ? round($total / 1.16, 2) : $total;
         $ivaCuenta = $conIva ? (new Catalogo($this->c))->rol($entra ? 'iva_trasladado_cobrado' : 'iva_acreditable_pagado') : null;
         if ($conIva && ! $ivaCuenta) {
             throw ValidationException::withMessages(['conciliacion' => __('Asigna en el catálogo la cuenta de IVA para el rol :r.', ['r' => __(Catalogo::ROLES[$entra ? 'iva_trasladado_cobrado' : 'iva_acreditable_pagado'])])]);
         }
         $concepto = mb_substr(trim($concepto) ?: $b->descripcion, 0, 300);
-        // [cuenta, cargo, abono, ligado al banco]
+        // [cuenta, cargo, abono, ligado al banco, divisas]
         $lineas = $entra
-            ? [[$b->cuenta, $total, 0, true], [$contra, 0, $base, false]]
-            : [[$contra, $base, 0, false], [$b->cuenta, 0, $total, true]];
+            ? [[$b->cuenta, $total, 0, true, $divisa], [$contra, 0, $base, false, null]]
+            : [[$contra, $base, 0, false, null], [$b->cuenta, 0, $total, true, $divisa]];
         if ($conIva) {
-            array_splice($lineas, 1, 0, [[$ivaCuenta, $entra ? 0 : round($total - $base, 2), $entra ? round($total - $base, 2) : 0, false]]);
+            array_splice($lineas, 1, 0, [[$ivaCuenta, $entra ? 0 : round($total - $base, 2), $entra ? round($total - $base, 2) : 0, false, null]]);
         }
 
         return DB::transaction(function () use ($b, $entra, $concepto, $lineas) {
@@ -411,9 +425,10 @@ class ConciliacionBancaria
                 ->lockForUpdate()->max('numero') + 1;
             $poliza = Poliza::create(['organization_id' => $this->c->organization_id, 'contribuyente_id' => $this->c->id, 'tipo' => $tipo,
                 'numero' => $numero, 'fecha' => $fecha, 'ejercicio' => $ejercicio, 'periodo' => $periodo, 'concepto' => $concepto, 'origen' => 'banco']);
-            foreach ($lineas as $i => [$cuenta, $cargo, $abono, $ligado]) {
+            foreach ($lineas as $i => [$cuenta, $cargo, $abono, $ligado, $divisa]) {
                 $poliza->movimientos()->create(['cuenta_contable_id' => $cuenta->id, 'orden' => $i + 1, 'concepto' => $concepto,
-                    'cargo' => $cargo, 'abono' => $abono, 'movimiento_bancario_id' => $ligado ? $b->id : null]);
+                    'cargo' => $cargo, 'abono' => $abono, 'movimiento_bancario_id' => $ligado ? $b->id : null,
+                    'moneda' => $divisa[0] ?? null, 'importe_me' => $divisa[1] ?? null, 'tipo_cambio' => $divisa[2] ?? null]);
             }
             $b->update(['conciliacion' => 'registrada']);
 
@@ -439,7 +454,10 @@ class ConciliacionBancaria
             ->orWhere(fn ($q) => $q->where($p.'ejercicio', $ejercicio)->where($p.'periodo', '<=', $periodo)));
 
         $fila = Balanza::del($this->c, $ejercicio, $periodo)->first(fn ($r) => $r->cuenta->id === $cuenta->id);
-        $libros = round(($fila->final ?? 0) * ($cuenta->naturaleza === 'A' ? -1 : 1), 2);
+        $librosPesos = round(($fila->final ?? 0) * ($cuenta->naturaleza === 'A' ? -1 : 1), 2);
+        // En divisas se concilia en la moneda de la cuenta (el estado de cuenta viene en esa moneda)
+        $divisas = BancosDivisas::enDivisas($cuenta) ? (new BancosDivisas($this->c))->saldos($cuenta, $ejercicio, $periodo) : null;
+        $libros = $divisas ? $divisas['divisas'] : $librosPesos;
         $banco = SaldoBancario::where('cuenta_contable_id', $cuenta->id)->where('ejercicio', $ejercicio)->where('periodo', $periodo)->value('saldo');
 
         // En libros y no en el banco (al cierre): sin ligar, o ligado a un renglón posterior
@@ -458,13 +476,14 @@ class ConciliacionBancaria
             ->where(fn ($q) => $q->whereNull('conciliacion')->orWhereDoesntHave('movimientos', fn ($m) => $m->whereHas('poliza', fn ($p) => $hastaPeriodo($p))))
             ->orderBy('fecha')->orderBy('id')->get();
 
-        $depositosTransito = round($enTransito->sum(fn ($m) => max($m->cargo - $m->abono, 0)), 2);
-        $retirosTransito = round($enTransito->sum(fn ($m) => max($m->abono - $m->cargo, 0)), 2);
+        $depositosTransito = round($enTransito->sum(fn ($m) => max(BancosDivisas::importe($m, $cuenta) ?? 0, 0)), 2);
+        $retirosTransito = round($enTransito->sum(fn ($m) => max(-(BancosDivisas::importe($m, $cuenta) ?? 0), 0)), 2);
         $depositosBanco = round($sinRegistrar->sum('deposito'), 2);
         $retirosBanco = round($sinRegistrar->sum('retiro'), 2);
         $calculado = round($libros - $depositosTransito + $retirosTransito + $depositosBanco - $retirosBanco, 2);
 
-        return compact('libros', 'banco', 'enTransito', 'sinRegistrar', 'depositosTransito', 'retirosTransito', 'depositosBanco', 'retirosBanco', 'calculado', 'inicio') + [
+        return compact('libros', 'librosPesos', 'banco', 'enTransito', 'sinRegistrar', 'depositosTransito', 'retirosTransito', 'depositosBanco', 'retirosBanco', 'calculado', 'inicio') + [
+            'moneda' => $divisas ? $cuenta->moneda : null, 'sinDivisas' => $divisas['sin_divisas'] ?? 0,
             'diferencia' => $banco === null ? null : round((float) $banco - $calculado, 2),
         ];
     }

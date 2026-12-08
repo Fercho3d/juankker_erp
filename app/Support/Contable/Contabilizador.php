@@ -118,10 +118,10 @@ class Contabilizador
             if (abs($otros) > 0.05) {
                 return __('Trae otros impuestos (IEPS o locales): elige cómo registrarla a mano.');
             }
-            $contra = $ppd ? $this->tercero($cfdi, 'clientes') : $this->catalogo->rol('bancos');
+            [$contra, $divisa] = $ppd ? [$this->tercero($cfdi, 'clientes'), null] : $this->banco($cfdi->moneda, $cfdi->total, $tc);
             $ivaCta = $this->catalogo->rol($ppd ? 'iva_trasladado_no_cobrado' : 'iva_trasladado_cobrado');
             $lineas = [
-                [$contra, $base + $iva - $ivaRet - $isrRet, 0],
+                [$contra, $base + $iva - $ivaRet - $isrRet, 0, null, $divisa],
                 [$this->catalogo->rol('isr_retenido_a_favor'), $isrRet, 0],
                 [$this->catalogo->rol('iva_retenido_a_favor'), $ivaRet, 0],
                 [$cuenta, 0, $base, $centro],
@@ -131,14 +131,14 @@ class Contabilizador
             $concepto = ($nota ? __('Nota de crédito a') : __('Factura a')).' '.$cfdi->nombreTercero();
         } else {
             // IEPS u otros impuestos que no se acreditan van al costo del gasto
-            $contra = $ppd ? $this->tercero($cfdi, 'proveedores') : $this->catalogo->rol('bancos');
+            [$contra, $divisa] = $ppd ? [$this->tercero($cfdi, 'proveedores'), null] : $this->banco($cfdi->moneda, $cfdi->total, $tc);
             $ivaCta = $this->catalogo->rol($ppd ? 'iva_acreditable_por_pagar' : 'iva_acreditable_pagado');
             $lineas = [
                 [$cuenta, $base + $otros, 0, $centro],
                 [$ivaCta, $iva, 0],
                 [$this->catalogo->rol('isr_retenido_por_pagar'), 0, $isrRet],
                 [$this->catalogo->rol('iva_retenido_por_pagar'), 0, $ivaRet],
-                [$contra, 0, $base + $otros + $iva - $ivaRet - $isrRet],
+                [$contra, 0, $base + $otros + $iva - $ivaRet - $isrRet, null, $divisa],
             ];
             $tipo = $ppd ? 'D' : ($nota ? 'I' : 'E');
             $concepto = ($nota ? __('Nota de crédito de') : __('Factura de')).' '.$cfdi->nombreTercero();
@@ -146,7 +146,7 @@ class Contabilizador
 
         // La nota de crédito es el mismo asiento al revés
         if ($nota) {
-            $lineas = array_map(fn ($l) => [$l[0], $l[2], $l[1], $l[3] ?? null], $lineas);
+            $lineas = array_map(fn ($l) => [$l[0], $l[2], $l[1], $l[3] ?? null, $l[4] ?? null], $lineas);
         }
 
         return [$tipo, $concepto, $lineas];
@@ -163,10 +163,12 @@ class Contabilizador
         // Lo que vale en libros (al tipo de cambio de la factura) menos lo que vale al del pago
         [$dif, $difIva] = $this->diferenciaCambiaria($cfdi);
         $cambiaria = round($dif - $difIva, 2);
+        // Cobrado o pagado en otra moneda: a la cuenta de bancos de esa moneda, si hay una
+        [$banco, $divisa] = $this->banco($p['moneda'] ?? null, (float) ($p['monto_me'] ?? 0), (float) ($p['tipo_cambio'] ?? 0));
 
         if ($cfdi->direccion === 'emitida') {
             return ['I', __('Cobro de').' '.$cfdi->nombreTercero(), [
-                [$this->catalogo->rol('bancos'), $monto, 0],
+                [$banco, $monto, 0, null, $divisa],
                 [$this->tercero($cfdi, 'clientes'), 0, $monto + $dif],
                 [$this->catalogo->rol('iva_trasladado_no_cobrado'), $iva + $difIva, 0],
                 [$this->catalogo->rol('iva_trasladado_cobrado'), 0, $iva],
@@ -176,7 +178,7 @@ class Contabilizador
 
         return ['E', __('Pago a').' '.$cfdi->nombreTercero(), [
             [$this->tercero($cfdi, 'proveedores'), $monto + $dif, 0],
-            [$this->catalogo->rol('bancos'), 0, $monto],
+            [$banco, 0, $monto, null, $divisa],
             [$this->catalogo->rol('iva_acreditable_pagado'), $iva, 0],
             [$this->catalogo->rol('iva_acreditable_por_pagar'), 0, $iva + $difIva],
             [$cambiaria ? $this->cambiaria($cambiaria < 0) : null, max(-$cambiaria, 0), max($cambiaria, 0)],
@@ -211,6 +213,20 @@ class Contabilizador
         }
 
         return [round($dif, 2), round($difIva, 2)];
+    }
+
+    /**
+     * Cuenta de bancos para un cobro o pago: la de esa moneda si el
+     * contribuyente tiene exactamente una (con el importe en divisas), si no
+     * la del rol `bancos` en pesos.
+     *
+     * @return array{0: ?CuentaContable, 1: ?array{0: string, 1: float, 2: float}}
+     */
+    private function banco(?string $moneda, float $importe, float $tc): array
+    {
+        $cuenta = $importe > 0 && $tc > 0 ? (new BancosDivisas($this->contribuyente))->cuentaDe($moneda) : null;
+
+        return $cuenta ? [$cuenta, [$moneda, round($importe, 2), $tc]] : [$this->catalogo->rol('bancos'), null];
     }
 
     private function cambiaria(bool $perdida): ?CuentaContable
@@ -300,9 +316,11 @@ class Contabilizador
             ]);
             foreach ($lineas as $i => $l) {
                 [$cuenta, $cargo, $abono] = $l;
+                $divisa = $l[4] ?? null;
                 $poliza->movimientos()->create([
                     'cuenta_contable_id' => $cuenta->id, 'centro_costo_id' => $l[3] ?? null, 'orden' => $i + 1, 'concepto' => mb_substr($concepto, 0, 300),
                     'cargo' => round($cargo, 2), 'abono' => round($abono, 2), 'uuid' => $cfdi->uuid, 'rfc' => $cfdi->rfcTercero(),
+                    'moneda' => $divisa[0] ?? null, 'importe_me' => $divisa[1] ?? null, 'tipo_cambio' => $divisa[2] ?? null,
                 ]);
             }
             $cfdi->update(['estado' => 'contabilizado', 'motivo' => null, 'poliza_id' => $poliza->id]);

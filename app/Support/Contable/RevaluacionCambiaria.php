@@ -15,7 +15,8 @@ use Illuminate\Validation\ValidationException;
  * pérdida cambiaria (701.01) en una póliza de diario del último día del mes,
  * y se revierte el día 1 del siguiente: así cada mes se calcula desde el tipo
  * de cambio de la factura y el pago (que salda al de la factura) no se cruza.
- * No revalúa bancos en otra moneda: el sistema no sabe su saldo en divisas.
+ * Los bancos en otra moneda (`BancosDivisas`) también: su saldo en divisas al
+ * tipo de cambio de cierre contra su saldo en pesos en libros.
  */
 class RevaluacionCambiaria
 {
@@ -79,12 +80,40 @@ class RevaluacionCambiaria
             }
             array_push($avisos, ...$cartera->avisos);
         }
+        $this->bancos($ejercicio, $periodo, $tipos, $renglones, $monedas, $sinTipo, $avisos);
         $renglones = array_values(array_map(fn ($r) => array_merge($r, ['saldo' => round($r['saldo'], 2), 'historico' => round($r['historico'], 2),
             'revaluado' => round($r['revaluado'], 2)]), $renglones));
         $difs = array_column($renglones, 'diferencia');
 
         return ['renglones' => $renglones, 'monedas' => array_keys($monedas), 'sin_tipo' => array_keys($sinTipo), 'avisos' => array_values(array_unique($avisos)),
             'utilidad' => round(array_sum(array_filter($difs, fn ($v) => $v > 0)), 2), 'perdida' => round(-array_sum(array_filter($difs, fn ($v) => $v < 0)), 2)];
+    }
+
+    /** Cuentas de banco en divisas: saldo en divisas al cierre contra su saldo en pesos (sin la revaluación que se va a rehacer). */
+    private function bancos(int $ejercicio, int $periodo, array $tipos, array &$renglones, array &$monedas, array &$sinTipo, array &$avisos): void
+    {
+        $bd = new BancosDivisas($this->c);
+        $previa = $this->guardada($ejercicio, $periodo)?->poliza_id;
+        foreach ($bd->cuentas() as $cuenta) {
+            $s = $bd->saldos($cuenta, $ejercicio, min($periodo, 12), $previa);
+            if ($s['sin_divisas']) {
+                $avisos[] = __('La cuenta :c tiene :n movimientos sin su importe en :m: captúralos en Bancos para que el saldo en divisas sea el real.', ['c' => $cuenta->codigo, 'n' => $s['sin_divisas'], 'm' => $cuenta->moneda]);
+            }
+            if ($s['divisas'] == 0 && $s['pesos'] == 0) {
+                continue;
+            }
+            $monedas[$cuenta->moneda] = true;
+            $tc = (float) ($tipos[$cuenta->moneda] ?? 0);
+            if ($tc <= 0) {
+                $sinTipo[$cuenta->moneda] = true;
+
+                continue;
+            }
+            $revaluado = round($s['divisas'] * $tc, 2);
+            $renglones['bancos|'.$cuenta->id] = ['lado' => 'bancos', 'cuenta_id' => $cuenta->id, 'rfc' => $cuenta->codigo, 'nombre' => $cuenta->nombre,
+                'moneda' => $cuenta->moneda, 'facturas' => 0, 'saldo' => $s['divisas'], 'historico' => $s['pesos'], 'revaluado' => $revaluado,
+                'diferencia' => round($revaluado - $s['pesos'], 2)];
+        }
     }
 
     /** Tipos de cambio para la pantalla: los que se usaron, o el del DOF al cierre. */
@@ -117,7 +146,7 @@ class RevaluacionCambiaria
                 if ($x['diferencia'] == 0) {
                     continue;
                 }
-                $cuenta = $this->catalogo->tercero($x['lado'], $x['rfc'], $x['nombre'])
+                $cuenta = $x['lado'] === 'bancos' ? $this->c->cuentas()->findOrFail($x['cuenta_id']) : $this->catalogo->tercero($x['lado'], $x['rfc'], $x['nombre'])
                     ?? throw ValidationException::withMessages(['tc' => __('Falta en el catálogo la cuenta de ":r".', ['r' => __(Catalogo::ROLES[$x['lado']])])]);
                 $porCuenta[$cuenta->id] = [$cuenta, ($porCuenta[$cuenta->id][1] ?? 0) + $x['diferencia']];
             }

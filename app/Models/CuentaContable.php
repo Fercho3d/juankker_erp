@@ -12,7 +12,7 @@ class CuentaContable extends Model
     protected $table = 'cuentas_contables';
 
     protected $fillable = ['organization_id', 'contribuyente_id', 'padre_id', 'codigo', 'nombre', 'codigo_agrupador',
-        'naturaleza', 'nivel', 'afectable', 'rol', 'rfc_tercero'];
+        'naturaleza', 'nivel', 'afectable', 'rol', 'rfc_tercero', 'moneda'];
 
     protected $casts = ['afectable' => 'boolean', 'nivel' => 'integer'];
 

@@ -24,6 +24,7 @@ class BitacoraContable extends Model
         'despacho.roles' => 'Cambió las cuentas de cada concepto', 'despacho.bancos.importar' => 'Subió un estado de cuenta',
         'despacho.bancos.emparejar' => 'Emparejó movimientos del banco', 'despacho.bancos.saldo' => 'Capturó el saldo del banco',
         'despacho.bancos.vincular' => 'Ligó un movimiento del banco', 'despacho.bancos.registrar' => 'Registró un movimiento del banco',
+        'despacho.bancos.moneda' => 'Cambió la moneda de una cuenta de banco', 'despacho.bancos.divisas' => 'Capturó un importe en divisas',
         'despacho.bancos.desvincular' => 'Desligó un movimiento del banco', 'despacho.bancos.destroy' => 'Borró un movimiento del banco',
         'despacho.erp.marcar' => 'Cambió la operación del ERP', 'despacho.erp.sincronizar' => 'Trajo la operación del ERP',
         'despacho.impuestos.parametros' => 'Cambió los datos fiscales', 'despacho.cuotas.store' => 'Capturó cuotas patronales',

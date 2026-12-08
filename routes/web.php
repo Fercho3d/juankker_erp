@@ -309,6 +309,8 @@ Route::middleware('auth')->group(function () {
             Route::post('{contribuyente}/bancos', [$b, 'importar'])->whereNumber('contribuyente')->name('bancos.importar');
             Route::post('{contribuyente}/bancos/emparejar', [$b, 'emparejar'])->whereNumber('contribuyente')->name('bancos.emparejar');
             Route::post('{contribuyente}/bancos/saldo', [$b, 'saldo'])->whereNumber('contribuyente')->name('bancos.saldo');
+            Route::post('{contribuyente}/bancos/moneda', [$b, 'moneda'])->whereNumber('contribuyente')->name('bancos.moneda');
+            Route::post('{contribuyente}/bancos/divisas/{movimiento}', [$b, 'divisas'])->whereNumber(['contribuyente', 'movimiento'])->name('bancos.divisas');
             Route::post('{contribuyente}/bancos/{bancario}/vincular', [$b, 'vincular'])->whereNumber(['contribuyente', 'bancario'])->name('bancos.vincular');
             Route::post('{contribuyente}/bancos/{bancario}/registrar', [$b, 'registrar'])->whereNumber(['contribuyente', 'bancario'])->name('bancos.registrar');
             Route::delete('{contribuyente}/bancos/{bancario}/liga', [$b, 'desvincular'])->whereNumber(['contribuyente', 'bancario'])->name('bancos.desvincular');

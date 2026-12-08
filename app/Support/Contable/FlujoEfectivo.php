@@ -24,6 +24,8 @@ class FlujoEfectivo
         'inversion' => ['Compra y venta de activos', 'inversion'],
         'financiamiento' => ['Préstamos, socios e intereses', 'financiamiento'],
         'otros' => ['Otros', 'operacion'],
+        // La revaluación de bancos en divisas cambia los pesos sin que se mueva dinero (NIF B-2)
+        'cambiario' => ['Efecto del tipo de cambio en bancos en divisas', 'cambiario'],
     ];
 
     /** Agrupador (prefijo) → rubro; gana el prefijo más largo. */
@@ -114,6 +116,7 @@ class FlujoEfectivo
             $rubro = match ($origen) {
                 PolizaNomina::ORIGEN => 'nomina',
                 PolizaCuotas::ORIGEN => 'impuestos',
+                RevaluacionCambiaria::ORIGEN => 'cambiario',
                 default => $this->rubro($agr),
             };
             $porRubro[$rubro] = ($porRubro[$rubro] ?? 0) - $neto;

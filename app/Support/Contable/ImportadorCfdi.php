@@ -157,11 +157,20 @@ class ImportadorCfdi
             $iva += (float) ($totales[$campo] ?? 0);
         }
 
+        // Moneda del pago (si todos los Pago son de la misma): para mandarlo a la cuenta de bancos de esa moneda
+        $monedas = array_unique(array_map(fn ($p) => (string) $p['MonedaP'], $pagos));
+        $moneda = count($monedas) === 1 ? $monedas[0] : null;
+        $enDivisas = $moneda && $moneda !== 'MXN';
+
         return [
             'fecha' => $fecha, 'con_totales' => true,
             'monto' => (float) $totales['MontoTotalPagos'],
             'iva' => round($iva, 2),
-        ];
+        ] + ($enDivisas ? [
+            'moneda' => $moneda,
+            'monto_me' => round(array_sum(array_map(fn ($p) => (float) $p['Monto'], $pagos)), 2),
+            'tipo_cambio' => (float) $pagos[0]['TipoCambioP'],
+        ] : []);
     }
 
     /**

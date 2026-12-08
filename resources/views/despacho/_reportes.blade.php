@@ -85,7 +85,7 @@
     @php
         $f = $flujo;
         $usados = collect(\App\Support\Contable\FlujoEfectivo::RUBROS)->filter(fn ($r, $k) => collect($f['meses'])->contains(fn ($m) => abs($m['rubros'][$k]) >= 0.005));
-        $secciones = ['operacion' => __('De la operación'), 'inversion' => __('De inversión'), 'financiamiento' => __('De financiamiento')];
+        $secciones = ['operacion' => __('De la operación'), 'inversion' => __('De inversión'), 'financiamiento' => __('De financiamiento'), 'cambiario' => __('Tipo de cambio')];
     @endphp
     <p class="text-sm text-gray-500 mb-3 print:hidden">{{ __('Acumulado de enero a :mes.', ['mes' => $tituloMes]) }} {{ __('Lo que entró y salió de caja y bancos según las pólizas, repartido por su contrapartida.') }}</p>
     <div class="viz-flujo bg-white border border-gray-200 rounded-xl p-4 mb-4 print:hidden"><div class="h-56"><canvas id="grafica-flujo"></canvas></div></div>

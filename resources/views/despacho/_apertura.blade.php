@@ -58,7 +58,7 @@
     <section class="mt-4 bg-white border border-gray-200 rounded-xl p-4 space-y-3" id="revaluacion">
         <div>
             <h2 class="font-semibold text-gray-900">{{ __('Revaluación de moneda extranjera al :f', ['f' => $revaluacion['corte']->format('d/m/Y')]) }}</h2>
-            <p class="text-xs text-gray-500 max-w-3xl">{{ __('Las facturas de clientes y proveedores en otra moneda con saldo al cierre del mes, al tipo de cambio de cierre contra el de la factura. La diferencia va a utilidad o pérdida cambiaria en una póliza de diario del último día del mes y se revierte el día 1 del siguiente. Al cobrar o pagar, la diferencia contra el tipo de cambio de la factura ya se registra sola. El dólar se sugiere con el publicado en el DOF ese día (el FIX del día hábil anterior); cámbialo si usas otro. No revalúa cuentas de banco en otra moneda.') }}</p>
+            <p class="text-xs text-gray-500 max-w-3xl">{{ __('Las facturas de clientes y proveedores en otra moneda con saldo al cierre del mes, al tipo de cambio de cierre contra el de la factura. La diferencia va a utilidad o pérdida cambiaria en una póliza de diario del último día del mes y se revierte el día 1 del siguiente. Al cobrar o pagar, la diferencia contra el tipo de cambio de la factura ya se registra sola. El dólar se sugiere con el publicado en el DOF ese día (el FIX del día hábil anterior); cámbialo si usas otro. También revalúa las cuentas de banco en otra moneda (su saldo en divisas contra su saldo en pesos).') }}</p>
         </div>
         @if($revaluacion['guardada'])
             <p class="text-sm text-gray-700">
@@ -90,15 +90,15 @@
             <div class="overflow-x-auto border border-gray-100 rounded-lg">
                 <table class="w-full text-sm">
                     <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
-                        <tr><th class="text-left px-3 py-1.5">{{ __('Cliente o proveedor') }}</th><th class="text-right px-3 py-1.5">{{ __('Saldo') }}</th>
-                            <th class="text-right px-3 py-1.5">{{ __('Al tipo de cambio de las facturas') }}</th><th class="text-right px-3 py-1.5">{{ __('Al cierre') }}</th>
+                        <tr><th class="text-left px-3 py-1.5">{{ __('Cliente, proveedor o banco') }}</th><th class="text-right px-3 py-1.5">{{ __('Saldo') }}</th>
+                            <th class="text-right px-3 py-1.5">{{ __('En libros') }}</th><th class="text-right px-3 py-1.5">{{ __('Al cierre') }}</th>
                             <th class="text-right px-3 py-1.5">{{ __('Utilidad (pérdida)') }}</th></tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
                         @foreach($rv['renglones'] as $x)
                             <tr>
-                                <td class="px-3 py-1.5"><span class="text-xs text-gray-500">{{ $x['lado'] === 'clientes' ? __('Cliente') : __('Proveedor') }}</span> {{ $x['nombre'] }}
-                                    <span class="text-xs text-gray-400">{{ $x['rfc'] }} · {{ trans_choice(':n factura|:n facturas', $x['facturas'], ['n' => $x['facturas']]) }}</span></td>
+                                <td class="px-3 py-1.5"><span class="text-xs text-gray-500">{{ ['clientes' => __('Cliente'), 'proveedores' => __('Proveedor'), 'bancos' => __('Banco')][$x['lado']] }}</span> {{ $x['nombre'] }}
+                                    <span class="text-xs text-gray-400">{{ $x['rfc'] }}@if($x['lado'] !== 'bancos') · {{ trans_choice(':n factura|:n facturas', $x['facturas'], ['n' => $x['facturas']]) }}@endif</span></td>
                                 <td class="px-3 py-1.5 text-right whitespace-nowrap">{{ $x['moneda'] }} {{ $dinero($x['saldo']) }}</td>
                                 <td class="px-3 py-1.5 text-right whitespace-nowrap">{{ $dinero($x['historico']) }}</td>
                                 <td class="px-3 py-1.5 text-right whitespace-nowrap">{{ $dinero($x['revaluado']) }}</td>

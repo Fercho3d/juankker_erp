@@ -446,6 +446,14 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   revalúa la cartera PPD al cierre del mes con reversa el día 1 (origen
   `revaluar`, tabla `revaluaciones`); `TipoCambio::dof()` trae el dólar del SIDOF
   (`sidof.segob.gob.mx`, sin llave) a `tipos_cambio`. En pruebas, `Http::fake`.
+  Bancos en divisas (`BancosDivisas`): `cuentas_contables.moneda` y, en cada
+  movimiento de esa cuenta, `importe_me` (positivo, del lado del cargo o abono),
+  `moneda` y `tipo_cambio`; la contabilidad sigue en pesos. El `Contabilizador`
+  manda el cobro/pago (`MonedaP`) o la PUE en esa moneda a la cuenta de esa
+  moneda si hay una sola. Conciliación y saldo del estado de cuenta en divisas
+  (`BancosDivisas::importe`); la revaluación incluye esas cuentas (sólo pesos,
+  sin `importe_me`; la conciliación ignora el origen `revaluar`) y el flujo la
+  pone en el rubro `cambiario`. Prueba en `DespachoBancosDivisasTest.php`.
 - Flujo de efectivo y márgenes (Reportes): `FlujoEfectivo` reparte el dinero de
   cada póliza con caja/bancos (agrupador 101/102; apertura, cierre y traspaso no
   cuentan) entre sus contrapartidas por agrupador (`POR_AGRUPADOR`, gana el

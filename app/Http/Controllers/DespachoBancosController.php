@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Contribuyente;
 use App\Models\MovimientoBancario;
+use App\Models\PolizaMovimiento;
+use App\Support\Contable\BancosDivisas;
 use App\Support\Contable\ConciliacionBancaria;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 /** Conciliación bancaria de cada contribuyente del despacho (pestaña Bancos). */
 class DespachoBancosController extends Controller
@@ -30,7 +33,20 @@ class DespachoBancosController extends Controller
             ->whereBetween('p.fecha', [$renglones->min('fecha')->copy()->subDays(ConciliacionBancaria::DIAS_SUGERENCIAS), $renglones->max('fecha')->copy()->addDays(ConciliacionBancaria::DIAS_SUGERENCIAS)])
             ->orderBy('p.fecha')->limit(500)->get();
 
+        // Cuenta en divisas: lo que falta de importe en divisas y el tipo de cambio guardado de cada día del mes (sin ir al DOF)
+        $divisas = BancosDivisas::enDivisas($cuenta);
+        $tiposDelDia = [];
+        if ($divisas && $renglones->isNotEmpty()) {
+            $tipos = DB::table('tipos_cambio')->where('moneda', $cuenta->moneda)
+                ->whereBetween('fecha', [$renglones->min('fecha')->copy()->subDays(10)->toDateString(), $renglones->max('fecha')->toDateString()])
+                ->orderBy('fecha')->pluck('valor', 'fecha');
+            foreach ($renglones as $r) {
+                $tiposDelDia[$r->fecha->toDateString()] = $tipos->filter(fn ($v, $f) => $f <= $r->fecha->toDateString())->last();
+            }
+        }
+
         return [
+            'sinDivisas' => $divisas ? (new BancosDivisas($c))->sinDivisas($cuenta)->limit(100)->get() : collect(), 'tiposDelDia' => $tiposDelDia,
             'cuentasBanco' => $cuentas, 'cuentaBanco' => $cuenta, 'renglones' => $renglones, 'libres' => $libres,
             'conciliacion' => $cb->reporte($cuenta, $ejercicio, $mes),
             'contras' => $c->cuentas()->where('afectable', true)->whereNull('rfc_tercero')->where('id', '!=', $cuenta->id)->orderBy('codigo')->get(['id', 'codigo', 'nombre']),
@@ -99,9 +115,10 @@ class DespachoBancosController extends Controller
     public function registrar(Request $request, int $contribuyente, int $bancario)
     {
         [$cb, $b] = $this->renglon($contribuyente, $bancario);
-        $datos = $request->validate(['contra' => 'required|integer', 'iva' => 'nullable|boolean', 'concepto' => 'nullable|string|max:300']);
+        $datos = $request->validate(['contra' => 'required|integer', 'iva' => 'nullable|boolean', 'concepto' => 'nullable|string|max:300',
+            'tipo_cambio' => 'nullable|numeric|min:0|max:100000']);
         $contra = DespachoController::contribuyente($contribuyente)->cuentas()->findOrFail($datos['contra']);
-        $poliza = $cb->registrar($b, $contra, $request->boolean('iva'), (string) ($datos['concepto'] ?? ''));
+        $poliza = $cb->registrar($b, $contra, $request->boolean('iva'), (string) ($datos['concepto'] ?? ''), isset($datos['tipo_cambio']) ? (float) $datos['tipo_cambio'] : null);
 
         return back()->with('status', __('Se registró la póliza :p y quedó conciliada.', ['p' => $poliza->nombreTipo().' '.$poliza->numero]));
     }
@@ -124,6 +141,31 @@ class DespachoBancosController extends Controller
         $cb->guardarSaldo($cb->cuenta((int) $datos['cuenta']), $a, $m, (float) $datos['saldo']);
 
         return back()->with('status', __('Saldo del estado de cuenta guardado.'));
+    }
+
+    /** Moneda de la cuenta de bancos (con el saldo inicial en divisas si tiene apertura). */
+    public function moneda(Request $request, int $contribuyente)
+    {
+        $c = DespachoController::contribuyente($contribuyente);
+        $datos = $request->validate(['cuenta' => 'required|integer', 'moneda' => 'required|in:MXN,'.implode(',', BancosDivisas::MONEDAS),
+            'saldo_inicial' => 'nullable|numeric|min:0|max:9999999999999']);
+        $cuenta = (new ConciliacionBancaria($c))->cuenta((int) $datos['cuenta']);
+        (new BancosDivisas($c))->marcar($cuenta, $datos['moneda'], isset($datos['saldo_inicial']) ? (float) $datos['saldo_inicial'] : null);
+
+        return back()->with('status', __('La cuenta :c queda en :m.', ['c' => $cuenta->codigo.' '.$cuenta->nombre, 'm' => $datos['moneda']]));
+    }
+
+    /** Importe en divisas de un movimiento de póliza de una cuenta en divisas. */
+    public function divisas(Request $request, int $contribuyente, int $movimiento)
+    {
+        $c = DespachoController::contribuyente($contribuyente);
+        $request->validate(['importe' => 'required|numeric|min:0.01|max:9999999999999']);
+        $m = PolizaMovimiento::whereHas('poliza', fn ($p) => $p->where('contribuyente_id', $c->id))->findOrFail($movimiento);
+        $cuenta = (new ConciliacionBancaria($c))->cuenta((int) $m->cuenta_contable_id);
+        abort_unless(BancosDivisas::enDivisas($cuenta), 404);
+        (new BancosDivisas($c))->capturar($cuenta, $m, (float) $request->input('importe'));
+
+        return back()->with('status', __('Importe en :m guardado: :i al tipo de cambio :t.', ['m' => $cuenta->moneda, 'i' => number_format((float) $m->importe_me, 2), 't' => $m->tipo_cambio]));
     }
 
     /** @return array{0: ConciliacionBancaria, 1: MovimientoBancario} */
