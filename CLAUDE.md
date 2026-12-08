@@ -179,6 +179,19 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   Pedirlo no revela si el correo existe. Con dos pasos activos pide también el
   de la app (`InicioDeSesion`). Entrar así marca el correo como verificado.
   Pruebas en `tests/Feature/LoginCodigoTest.php`.
+- **Panel de superadmin** (`layouts.superadmin`, `/superadmin`): el superadmin
+  entra directo a su panel (`User::inicio()`); fuera de él sólo usa su cuenta
+  (`TenantMiddleware::SUPERADMIN`: perfil, dos pasos, preferencias), lo demás
+  lo manda al panel. Para ver el ERP de una empresa usa "Entrar como" (no a
+  superadmins ni a inactivos); una franja (`partials.viendo-como`) lleva de
+  vuelta por `superadmin.stop-impersonating`, que está fuera del grupo
+  `superadmin` porque la llama el usuario que se está viendo.
+  `SuperadminCuentasController`: usuarios de todas las empresas (buscar,
+  editar nombre/correo —avisa al correo anterior—, activar/desactivar, enlace
+  de contraseña, quitar dos pasos —como `dos-pasos:quitar`, borra la e.firma y
+  avisa—), datos y acceso de la empresa (`is_active`) y titular. Nunca actúa
+  sobre otro superadmin; cada acción queda en el `AuditLog` de la empresa
+  afectada. Pruebas en `tests/Feature/SuperadminCuentasTest.php`.
 - **La e.firma** (`EfirmaProtegida`, alias `efirma`, en todas las rutas `sat.*`):
   exige dos pasos activos y confirmación (código + Turnstile estricto) de hace
   menos de 15 min; nunca "entrando como" el cliente. Guardarla exige el permiso

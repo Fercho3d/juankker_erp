@@ -148,9 +148,13 @@ class User extends Authenticatable
     /** A dónde mandarlo al entrar: la primera sección a la que tiene acceso. */
     public function inicio(): string
     {
+        if ($this->isSuperadmin()) {
+            return route('superadmin.dashboard');
+        }
+
         // Un despacho sin CRM en su plan empieza en sus clientes contables
         $org = $this->organization;
-        if (! $this->isSuperadmin() && $org?->allowsModule('despacho') && ! $org->allowsModule('crm') && $this->puede('contabilidad')) {
+        if ($org?->allowsModule('despacho') && ! $org->allowsModule('crm') && $this->puede('contabilidad')) {
             return route('despacho.index');
         }
 

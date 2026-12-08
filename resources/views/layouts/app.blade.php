@@ -37,12 +37,17 @@
             ],
             __('Cuenta') => [
                 [__('Equipo'), 'team.index', ['team.*'], 'equipo', false, 'equipo'],
-                $u->isSuperadmin()
-                    ? [__('Superadmin'), 'superadmin.dashboard', ['superadmin.*'], 'escudo', false, null]
-                    : [__('Mi plan'), 'subscription.index', ['subscription.*'], 'tarjeta', false, 'plan'],
+                [__('Mi plan'), 'subscription.index', ['subscription.*'], 'tarjeta', false, 'plan'],
                 [__('Mi perfil'), 'profile.edit', ['profile.*'], 'usuario', false, null],
             ],
         ];
+        // El superadmin sólo usa aquí su propia cuenta; lo demás está en su panel
+        if ($u->isSuperadmin()) {
+            $secciones = [__('Cuenta') => [
+                [__('Panel de superadmin'), 'superadmin.dashboard', ['superadmin.*'], 'escudo', false, null],
+                [__('Mi perfil'), 'profile.edit', ['profile.*'], 'usuario', false, null],
+            ]];
+        }
         foreach ($secciones as $seccion => $items) {
             $visibles = [];
             foreach ($items as [$etiqueta, $ruta, $patrones, $icono, $esPro, $modulo]) {
@@ -166,7 +171,7 @@
                     <a href="{{ route('profile.edit') }}" class="shell-menu-item" role="menuitem">
                         @include('partials.nav-icon', ['icon' => 'usuario']) {{ __('Mi perfil') }}
                     </a>
-                    @if (auth()->user()->puede('equipo'))
+                    @if (! auth()->user()->isSuperadmin() && auth()->user()->puede('equipo'))
                         <a href="{{ route('team.index') }}" class="shell-menu-item" role="menuitem">
                             @include('partials.nav-icon', ['icon' => 'equipo']) {{ __('Equipo') }}
                         </a>
@@ -187,6 +192,7 @@
         </header>
 
         @include('partials.trial-banner')
+        @include('partials.viendo-como')
 
         <main class="shell-content">
             @yield('content')

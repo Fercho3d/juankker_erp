@@ -60,7 +60,10 @@ class SuperadminController extends Controller
     {
         $orgs = Organization::query()
             ->withCount(['users', 'products'])
-            ->when($request->q, fn ($qq) => $qq->where('name', 'like', "%{$request->q}%"))
+            ->with('owner:id,name,email')
+            // Por nombre de la empresa o por el correo / nombre de cualquiera de sus usuarios
+            ->when($request->q, fn ($qq, $t) => $qq->where(fn ($w) => $w->where('name', 'like', "%{$t}%")
+                ->orWhereHas('users', fn ($u) => $u->where('email', 'like', "%{$t}%")->orWhere('name', 'like', "%{$t}%"))))
             ->when($request->status, fn ($qq) => $qq->where('subscription_status', $request->status))
             ->orderByDesc('created_at')
             ->paginate(20)
@@ -71,9 +74,8 @@ class SuperadminController extends Controller
 
     public function show(Organization $organization)
     {
-        $usuarios = $organization->users()
-            ->select('id', 'name', 'email', 'last_login_at', 'login_count')
-            ->orderByDesc('login_count')->get();
+        $usuarios = $organization->users()->with('role:id,nombre')
+            ->orderByDesc('activo')->orderByDesc('last_login_at')->get();
 
         $stats = [
             'usuarios' => $organization->userCount(),
@@ -132,34 +134,45 @@ class SuperadminController extends Controller
 
     public function activateTrial(Organization $organization)
     {
+        // Si sigue en prueba, se suman los días a lo que le queda
+        $desde = $organization->trial_ends_at?->isFuture() ? $organization->trial_ends_at : now();
         $organization->update([
             'subscription_status' => 'trial',
-            'trial_ends_at' => now()->addDays(Organization::TRIAL_DAYS),
+            'trial_ends_at' => $desde->copy()->addDays(Organization::TRIAL_DAYS),
             'is_active' => true,
         ]);
 
-        return back()->with('status', __('Prueba de 14 días activada.'));
+        return back()->with('status', __('Prueba activa hasta el :fecha.', ['fecha' => $organization->trial_ends_at->format('d/m/Y')]));
     }
 
     /* ==================== IMPERSONACIÓN ==================== */
 
     public function impersonate(Request $request, User $user)
     {
+        abort_if($user->isSuperadmin(), 403);
+        if (! $user->activo) {
+            return back()->withErrors(['usuario' => __('Activa primero a :nombre para entrar como su cuenta.', ['nombre' => $user->name])]);
+        }
+        AuditLog::create(['organization_id' => $user->organization_id, 'user_id' => Auth::id(), 'action' => 'superadmin_entro_como',
+            'subject_type' => $user->getMorphClass(), 'subject_id' => $user->id, 'ip' => $request->ip()]);
         $request->session()->put('impersonator_id', Auth::id());
         Auth::login($user);
 
-        return redirect('/')->with('status', __('Ahora ves el ERP como :nombre.', ['nombre' => $user->name]));
+        return redirect($user->inicio())->with('status', __('Ahora ves el ERP como :nombre.', ['nombre' => $user->name]));
     }
 
+    /** Fuera del grupo de superadmin: quien la llama es el usuario que se está viendo. */
     public function stopImpersonating(Request $request)
     {
         $id = $request->session()->pull('impersonator_id');
-
-        if ($id && ($admin = User::find($id))) {
-            Auth::login($admin);
+        $org = Auth::user()?->organization_id;
+        $admin = $id ? User::find($id) : null;
+        if (! $admin?->isSuperadmin()) {
+            return redirect('/');
         }
+        Auth::login($admin);
 
-        return redirect()->route('superadmin.index');
+        return $org ? redirect()->route('superadmin.show', $org) : redirect()->route('superadmin.index');
     }
 
     /* ==================== PLANES ==================== */

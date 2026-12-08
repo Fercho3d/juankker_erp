@@ -15,12 +15,22 @@ class TenantMiddleware
     /** Rutas que nunca se bloquean (para poder pagar / salir). */
     const EXEMPT = ['pricing.*', 'subscription.*', 'logout', 'profile.*', 'superadmin.*'];
 
+    /**
+     * Lo único que usa el superadmin fuera de su panel: su propia cuenta. Para ver
+     * el ERP de una empresa entra como uno de sus usuarios.
+     */
+    const SUPERADMIN = ['superadmin.*', 'profile.*', 'dos-pasos.*', 'preferences.*', 'logout'];
+
     public function handle(Request $request, Closure $next)
     {
         $user = Auth::user();
 
-        if (! $user || $user->isSuperadmin()) {
+        if (! $user) {
             return $next($request);
+        }
+
+        if ($user->isSuperadmin()) {
+            return $request->routeIs(...self::SUPERADMIN) ? $next($request) : redirect()->route('superadmin.dashboard');
         }
 
         if (! $user->activo) {

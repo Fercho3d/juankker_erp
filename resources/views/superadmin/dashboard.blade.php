@@ -1,5 +1,5 @@
 @extends('layouts.superadmin')
-@section('title', 'Dashboard')
+@section('title', 'Inicio')
 
 @section('content')
     @php $cards = [

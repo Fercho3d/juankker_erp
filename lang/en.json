@@ -2158,5 +2158,22 @@
     "− Acreditamiento adicional de inversiones (art. 5-A)": "− Additional investment VAT credit (art. 5-A)",
     "Completa la verificación de seguridad.": "Complete the security check.",
     "La verificación de seguridad falló. Intenta de nuevo.": "The security check failed. Try again.",
-    "No pudimos comprobar la verificación de seguridad. Intenta de nuevo.": "We could not verify the security check. Try again."
+    "No pudimos comprobar la verificación de seguridad. Intenta de nuevo.": "We could not verify the security check. Try again.",
+    ":nombre es ahora el titular de la cuenta.": ":nombre is now the account owner.",
+    ":nombre ya no puede entrar.": ":nombre can no longer sign in.",
+    ":nombre ya puede entrar.": ":nombre can sign in now.",
+    "Activa primero a :nombre para entrar como su cuenta.": "Activate :nombre first to sign in as their account.",
+    "Elige un usuario activo de esta empresa.": "Choose an active user from this company.",
+    "Empresa actualizada.": "Company updated.",
+    "Estás viendo el ERP como :nombre (:empresa).": "You are viewing the ERP as :nombre (:empresa).",
+    "Le mandamos a :email el enlace para cambiar su contraseña.": "We sent :email a link to change their password.",
+    "No se pudo mandar el enlace; intenta en unos minutos.": "The link could not be sent; try again in a few minutes.",
+    "Panel de superadmin": "Superadmin panel",
+    "Prueba activa hasta el :fecha.": "Trial active until :fecha.",
+    "Se quitó la verificación en dos pasos de :nombre.": "Two-step verification was removed for :nombre.",
+    "Usuario actualizado.": "User updated.",
+    "Volver al panel de superadmin": "Back to the superadmin panel",
+    "Soporte cambió el correo de tu cuenta a :correo": "Support changed your account email to :correo",
+    "Soporte quitó la verificación en dos pasos de tu cuenta": "Support removed two-step verification from your account",
+    "Soporte quitó la verificación en dos pasos de tu cuenta y borró tu e.firma guardada": "Support removed two-step verification from your account and deleted your saved e.firma"
 }

@@ -350,6 +350,8 @@ Route::middleware('auth')->group(function () {
 });
 
 /* ==================== SUPERADMIN ==================== */
+// Fuera del grupo: la usa el usuario que el superadmin está viendo para volver al panel
+Route::post('/superadmin/stop-impersonating', [SuperadminController::class, 'stopImpersonating'])->middleware('auth')->name('superadmin.stop-impersonating');
 Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
     Route::get('/', [SuperadminController::class, 'dashboard'])->name('dashboard');
     Route::get('/organizaciones', [SuperadminController::class, 'index'])->name('index');
@@ -362,7 +364,15 @@ Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmi
     Route::put('/organizaciones/{organization}/timbrado', [App\Http\Controllers\SuperadminPacController::class, 'update'])->name('timbrado.update');
     Route::post('/organizaciones/{organization}/timbrado/probar', [App\Http\Controllers\SuperadminPacController::class, 'probar'])->name('timbrado.probar');
     Route::post('/impersonate/{user}', [SuperadminController::class, 'impersonate'])->name('impersonate');
-    Route::post('/stop-impersonating', [SuperadminController::class, 'stopImpersonating'])->name('stop-impersonating');
+    Route::put('/org/{organization}', [App\Http\Controllers\SuperadminCuentasController::class, 'actualizarEmpresa'])->name('org.update');
+    Route::patch('/org/{organization}/titular', [App\Http\Controllers\SuperadminCuentasController::class, 'transferirTitular'])->name('org.titular');
+
+    // Usuarios de todas las empresas
+    Route::get('/usuarios', [App\Http\Controllers\SuperadminCuentasController::class, 'usuarios'])->name('usuarios');
+    Route::put('/usuarios/{user}', [App\Http\Controllers\SuperadminCuentasController::class, 'actualizarUsuario'])->name('usuarios.update');
+    Route::post('/usuarios/{user}/activo', [App\Http\Controllers\SuperadminCuentasController::class, 'alternarUsuario'])->name('usuarios.activo');
+    Route::post('/usuarios/{user}/contrasena', [App\Http\Controllers\SuperadminCuentasController::class, 'enviarContrasena'])->name('usuarios.contrasena');
+    Route::delete('/usuarios/{user}/dos-pasos', [App\Http\Controllers\SuperadminCuentasController::class, 'quitarDosPasos'])->name('usuarios.dos-pasos');
 
     // Planes
     Route::get('/planes', [SuperadminController::class, 'planes'])->name('planes');
