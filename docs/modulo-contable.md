@@ -67,9 +67,11 @@ Resumen, Declaraciones) y los CFDI que emite el ERP.
 | Pago emitido (P) | Ingresos | Bancos; IVA no cobrado | Cliente; IVA cobrado |
 | Pago recibido (P) | Egresos | Proveedor; IVA acreditable pagado | Bancos; IVA pendiente de pago |
 
-Quedan pendientes: ingresos sin IVA (¿tasa 0 o exento?), gastos con uso D*/I*
-distinto de I02/I04, emitidas con IEPS u otros impuestos, pagos 1.0 y monedas sin
-tipo de cambio. Los traslados se marcan como no contabilizables; la nómina va por `PolizaNomina`.
+IEPS trasladado (208.02/209.02) e impuestos locales del complemento implocal
+(213.05; los retenidos al contribuyente, a gasto 601.58) ya se contabilizan.
+Quedan para el contador: ingresos sin IVA que traen tasa 0 y exento a la vez (o
+ninguno), gastos con uso D*/I* distinto de I02/I04, IEPS retenido, pagos 1.0 y
+monedas sin tipo de cambio. Los traslados se marcan como no contabilizables; la nómina va por `PolizaNomina`.
 
 ## Siguiente (fase 2, en orden)
 

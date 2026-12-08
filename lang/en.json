@@ -1353,7 +1353,6 @@
     "Sólo esta": "Only this one",
     "Todavía no das de alta ningún cliente. Empieza con el formulario de la derecha.": "You haven't added any clients yet. Start with the form on the right.",
     "Todos del mes": "All this month",
-    "Trae otros impuestos (IEPS o locales): elige cómo registrarla a mano.": "It has other taxes (IEPS or local): post it manually.",
     "Traer de mi Descarga SAT": "Bring from my SAT download",
     "Traslado": "Transfer",
     "Un renglón por cuenta: código, nombre, código agrupador y código de la cuenta padre (opcional), separados por coma o tabulador. Sirve el que exportas de CONTPAQi a Excel. Las cuentas que ya existen sólo se corrigen.": "One row per account: code, name, grouping code and parent account code (optional), separated by commas or tabs. The one you export from CONTPAQi to Excel works. Existing accounts are only corrected.",
@@ -2417,5 +2416,11 @@
     "Alimentos y bebidas preparados.": "Prepared food and beverages.",
     "Obras, contratistas y subcontratistas.": "Construction works, contractors and subcontractors.",
     "Autotransporte de carga y fletes.": "Trucking and freight.",
-    "Renta de casas, locales y oficinas.": "Renting houses, retail space and offices."
+    "Renta de casas, locales y oficinas.": "Renting houses, retail space and offices.",
+    "Tu negocio del ERP": "Your ERP business",
+    ":n ya está en tu despacho. Lígalo para que sus facturas timbradas y sus ventas del punto de venta se vuelvan pólizas.": ":n is already in your firm. Link it so its stamped invoices and point-of-sale sales become journal entries.",
+    "Ligar con mi ERP": "Link to my ERP",
+    "Es mi negocio del ERP": "This is my ERP business",
+    "Llena sus datos y trae a su contabilidad las facturas que timbras y las ventas del punto de venta.": "Fills in its details and brings the invoices you stamp and your point-of-sale sales into its books.",
+    "Trae otros impuestos (IEPS retenido u otros): elige cómo registrarla a mano.": "It has other taxes (withheld IEPS or others): choose how to record it manually."
 }

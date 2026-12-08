@@ -91,6 +91,33 @@ class DespachoOperacionErpTest extends TestCase
         $this->get("/despacho/{$otro->id}")->assertOk()->assertSee(__('Dejar de traer la operación del ERP'));
     }
 
+    public function test_el_alta_ofrece_el_negocio_del_erp_ya_ligado(): void
+    {
+        // Sin cuenta con el PAC no se sabe su RFC: casilla en el alta con el nombre de la empresa
+        $this->get('/despacho')->assertOk()->assertSee(__('Es mi negocio del ERP'))->assertDontSee(__('Ligar con mi ERP'));
+        $this->post("/despacho/{$this->c->id}/erp", ['activo' => 1]);
+        $this->get('/despacho')->assertDontSee(__('Ligar con mi ERP'))->assertDontSee(__('Es mi negocio del ERP'));
+
+        // Otra empresa que timbra: casilla con sus datos
+        $org = Organization::create(['name' => 'Tienda '.uniqid(), 'plan' => $this->org->plan, 'subscription_status' => 'active']);
+        $user = User::create(['name' => 'Dueña', 'email' => uniqid().'@empresa.test', 'password' => bcrypt('x'), 'organization_id' => $org->id, 'activo' => true]);
+        \App\Models\PacCuenta::create(['organization_id' => $org->id, 'proveedor' => 'fake', 'ambiente' => 'pruebas', 'rfc' => 'TIE010101AB1', 'razon_social' => 'Tienda SA', 'regimen_fiscal' => '601', 'codigo_postal' => '20000']);
+        $this->actingAs($user)->get('/despacho')->assertOk()->assertSee(__('Es mi negocio del ERP'))->assertSee('TIE010101AB1');
+
+        // Con otro RFC no se liga (timbra con el suyo) y no se crea nada
+        $this->post('/despacho', ['rfc' => 'OTR010101AB1', 'razon_social' => 'Otra', 'operacion_erp' => 1])->assertSessionHasErrors('erp');
+        $this->assertFalse(Contribuyente::where('organization_id', $org->id)->exists());
+
+        // Con la casilla queda ligado desde el alta
+        $this->post('/despacho', ['rfc' => 'TIE010101AB1', 'razon_social' => 'Tienda SA', 'operacion_erp' => 1])->assertSessionHasNoErrors();
+        $tienda = Contribuyente::where('organization_id', $org->id)->where('rfc', 'TIE010101AB1')->firstOrFail();
+        $this->assertTrue($tienda->operacion_erp);
+
+        // Ya en el despacho pero sin ligar: se ofrece ligarlo
+        $this->post("/despacho/{$tienda->id}/erp", ['activo' => 0]);
+        $this->get('/despacho')->assertSee(__('Ligar con mi ERP'))->assertDontSee(__('Es mi negocio del ERP'));
+    }
+
     public function test_ventas_del_dia_y_facturas_del_erp(): void
     {
         $this->post("/despacho/{$this->c->id}/erp", ['activo' => 1]);

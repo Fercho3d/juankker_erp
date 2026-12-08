@@ -500,7 +500,19 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   `Contabilizador` liga el CFDI a esa póliza en vez de registrarlo otra vez, y
   el `PapelTrabajo` lo salta (la venta ya cuenta como ingreso de mostrador).
   Costo de lo vendido sólo con los roles `inventario` y `costo_ventas` (la
-  plantilla deduce compras en 502, así que por omisión no se asigna).
+  plantilla deduce compras en 502, así que por omisión no se asigna). En
+  `/despacho`, si ningún RFC está ligado, el alta ofrece "Es mi negocio del
+  ERP" (llena RFC y razón social de `pac_cuentas` o el nombre de la empresa y
+  lo liga al crearlo, `operacion_erp`) o, si ese RFC ya está, "Ligar con mi
+  ERP" (`DespachoController::negocioDelErp`).
+- IEPS e impuestos locales (`ImportadorCfdi::desglose`: `ieps`,
+  `locales_trasladados`, `locales_retenidos` del complemento implocal; en
+  pagos, el IEPS de cada `TrasladoP`). Emitidas: IEPS a 208.02 (PUE) o 209.02
+  (PPD; el cobro lo pasa a 208.02), locales trasladados a 213.05 y retenidos al
+  contribuyente a gasto 601.58. Recibidas: IEPS y locales trasladados al costo,
+  los que retuvo él a 213.05. El IEPS no es ingreso en el `PapelTrabajo`. Los
+  CFDI viejos sin esas llaves se releen del XML al contabilizar. Prueba en
+  `DespachoOtrosImpuestosTest.php`.
 - Pruebas: `tests/Feature/DespachoContableTest.php` (arma CFDI 4.0 con `cfdi()`),
   `DespachoSaldosCierreTest.php`, `DespachoSatTest.php`, `DespachoDescargaSatTest.php`
   (genera una e.firma autofirmada con `efirma()`) `DespachoContpaqiTest.php`, `DespachoReportesTest.php`, `DespachoConciliacionTest.php`, `DespachoImpuestosTest.php`, `DespachoOperacionErpTest.php`, `DespachoCarteraTest.php`, `DespachoNominaTest.php`, `DespachoPortalTest.php`, `DespachoActivosTest.php`, `DespachoPtuTest.php`, `DespachoEstatusSatTest.php`, `DespachoCentrosCostoTest.php` y `DespachoRevaluacionTest.php`.

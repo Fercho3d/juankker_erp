@@ -115,9 +115,27 @@
         </div>
 
         <div class="space-y-6 self-start">
-            <form method="POST" action="{{ route('despacho.store') }}" class="bg-white border border-gray-200 rounded-xl p-5 space-y-3">
+            @if($negocio && $negocio['existente'])
+                {{-- El RFC del negocio ya está en el despacho, pero sin traer la operación del ERP --}}
+                <form method="POST" action="{{ route('despacho.erp.marcar', $negocio['existente']->id) }}" class="bg-indigo-50 border border-indigo-200 rounded-xl p-5 space-y-2">
+                    @csrf
+                    <input type="hidden" name="activo" value="1">
+                    <h2 class="font-semibold text-gray-900">{{ __('Tu negocio del ERP') }}</h2>
+                    <p class="text-xs text-gray-600">{{ __(':n ya está en tu despacho. Lígalo para que sus facturas timbradas y sus ventas del punto de venta se vuelvan pólizas.', ['n' => $negocio['existente']->razon_social]) }}</p>
+                    <button class="w-full py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">{{ __('Ligar con mi ERP') }}</button>
+                </form>
+            @endif
+            <form method="POST" action="{{ route('despacho.store') }}" class="bg-white border border-gray-200 rounded-xl p-5 space-y-3" id="alta-cliente">
                 @csrf
                 <h2 class="font-semibold text-gray-900">{{ __('Agregar cliente') }}</h2>
+                @if($negocio && ! $negocio['existente'])
+                    <label class="flex items-start gap-2 rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-sm text-gray-700">
+                        <input type="checkbox" name="operacion_erp" value="1" class="mt-0.5" @checked(old('operacion_erp'))
+                            onchange="if (this.checked) { const n = {{ Js::from($negocio) }}, f = this.form; if (n.rfc) f.rfc.value = n.rfc; f.razon_social.value = n.razon_social; if (n.regimen_fiscal) f.regimen_fiscal.value = n.regimen_fiscal; }">
+                        <span><span class="font-semibold">{{ __('Es mi negocio del ERP') }}</span><br>
+                            <span class="text-xs text-gray-500">{{ __('Llena sus datos y trae a su contabilidad las facturas que timbras y las ventas del punto de venta.') }}</span></span>
+                    </label>
+                @endif
                 <label class="block text-sm text-gray-600">{{ __('RFC') }}
                     <input name="rfc" value="{{ old('rfc') }}" maxlength="13" required class="{{ $input }} uppercase mt-1">
                 </label>

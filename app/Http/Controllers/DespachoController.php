@@ -16,6 +16,7 @@ use App\Support\Contable\Diot;
 use App\Support\Contable\Estados;
 use App\Support\Contable\EstatusCfdi;
 use App\Support\Contable\ImportadorCfdi;
+use App\Support\Contable\OperacionErp;
 use App\Support\Contable\Pendientes;
 use App\Support\Contable\SaldosIniciales;
 use Illuminate\Http\Request;
@@ -53,6 +54,7 @@ class DespachoController extends Controller
 
         return view('despacho.index', [
             'contribuyentes' => $contribuyentes, 'estado' => $estado, 'ejercicio' => $ejercicio, 'periodo' => $periodo,
+            'negocio' => self::negocioDelErp($contribuyentes),
             'vence' => DeclaracionDespacho::vence($ejercicio, $periodo), 'recibeResumen' => (bool) $request->user()->resumen_despacho,
             'resumen' => ['clientes' => $contribuyentes->count(), 'presentadas' => $estado->filter(fn ($e) => $e['declaracion'])->count(),
                 'alertas' => $estado->sum(fn ($e) => count($e['alertas'])),
@@ -79,17 +81,44 @@ class DespachoController extends Controller
             'razon_social' => 'required|string|max:255',
             'regimen_fiscal' => 'nullable|digits:3',
             'giro' => ['nullable', Rule::in(array_keys(Catalogo::GIROS))],
+            'operacion_erp' => 'nullable|boolean',
         ], ['rfc.regex' => __('El RFC no tiene el formato correcto.'), 'rfc.unique' => __('Ese RFC ya está en tu despacho.')]);
 
-        $c = DB::transaction(function () use ($datos, $orgId) {
+        $esElNegocio = (bool) ($datos['operacion_erp'] ?? false);
+        unset($datos['operacion_erp']);
+        $c = DB::transaction(function () use ($datos, $orgId, $esElNegocio) {
             $c = Contribuyente::create($datos + ['organization_id' => $orgId]);
             Catalogo::crearPlantilla($c, $c->giro);
+            if ($esElNegocio) {
+                OperacionErp::marcar($c, true);
+            }
 
             return $c;
         });
         AuditLog::record('contribuyente_alta', $c);
 
         return redirect()->route('despacho.show', $c->id)->with('status', __('Listo. :n ya tiene su catálogo de cuentas; sube sus XML para empezar.', ['n' => $c->razon_social]));
+    }
+
+    /**
+     * El negocio que usa este ERP, para darlo de alta (o ligarlo) como
+     * contribuyente y traer sus facturas y ventas. Null si ya está ligado.
+     *
+     * @return array{rfc: ?string, razon_social: string, regimen_fiscal: ?string, existente: ?Contribuyente}|null
+     */
+    private static function negocioDelErp($contribuyentes): ?array
+    {
+        if ($contribuyentes->contains('operacion_erp', true)) {
+            return null;
+        }
+        $org = Auth::user()->organization;
+        $pac = \App\Models\PacCuenta::where('organization_id', $org->id)->first(['rfc', 'razon_social', 'regimen_fiscal']);
+        $rfc = $pac?->rfc ? strtoupper($pac->rfc) : null;
+
+        return [
+            'rfc' => $rfc, 'razon_social' => $pac?->razon_social ?: $org->name, 'regimen_fiscal' => $pac?->regimen_fiscal,
+            'existente' => $rfc ? $contribuyentes->first(fn ($c) => strcasecmp($c->rfc, $rfc) === 0) : null,
+        ];
     }
 
     public function show(Request $request, int $contribuyente)

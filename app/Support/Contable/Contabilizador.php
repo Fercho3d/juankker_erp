@@ -10,6 +10,7 @@ use App\Models\DocumentoRelacionado;
 use App\Models\Poliza;
 use App\Models\ReglaContable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Convierte cada CFDI en su póliza.
@@ -39,6 +40,11 @@ class Contabilizador
         'G01' => 'compras', 'G02' => 'devoluciones_compras', 'G03' => 'gastos',
         'S01' => 'gastos_no_deducibles', 'I02' => 'activo_mobiliario', 'I04' => 'activo_computo',
     ];
+
+    /** Impuestos locales (complemento implocal): trasladados o retenidos por pagar, y retenidos al contribuyente. */
+    private const LOCALES_POR_PAGAR = '213.05';
+
+    private const LOCALES_GASTO = '601.58';
 
     private Catalogo $catalogo;
 
@@ -102,6 +108,11 @@ class Contabilizador
         $iva = $m($cfdi->iva_trasladado);
         $ivaRet = $m($cfdi->iva_retenido);
         $isrRet = $m($cfdi->isr_retenido);
+        $d = $this->desglose($cfdi);
+        $ieps = $m($d['ieps'] ?? 0);
+        $locTras = $m($d['locales_trasladados'] ?? 0);
+        $locRet = $m($d['locales_retenidos'] ?? 0);
+        // Lo que el total trae aparte de base, IVA y retenciones federales (IEPS, locales…)
         $otros = round($m($cfdi->total) - ($base + $iva - $ivaRet - $isrRet), 2);
         $emitida = $cfdi->direccion === 'emitida';
         $nota = $cfdi->tipo_comprobante === 'E';
@@ -115,29 +126,35 @@ class Contabilizador
         }
 
         if ($emitida) {
-            if (abs($otros) > 0.05) {
-                return __('Trae otros impuestos (IEPS o locales): elige cómo registrarla a mano.');
+            if (abs($otros - ($ieps + $locTras - $locRet)) > 0.05) {
+                return __('Trae otros impuestos (IEPS retenido u otros): elige cómo registrarla a mano.');
             }
             [$contra, $divisa] = $ppd ? [$this->tercero($cfdi, 'clientes'), null] : $this->banco($cfdi->moneda, $cfdi->total, $tc);
             $ivaCta = $this->catalogo->rol($ppd ? 'iva_trasladado_no_cobrado' : 'iva_trasladado_cobrado');
             $lineas = [
-                [$contra, $base + $iva - $ivaRet - $isrRet, 0, null, $divisa],
+                [$contra, $base + $iva + $ieps + $locTras - $locRet - $ivaRet - $isrRet, 0, null, $divisa],
                 [$this->catalogo->rol('isr_retenido_a_favor'), $isrRet, 0],
                 [$this->catalogo->rol('iva_retenido_a_favor'), $ivaRet, 0],
+                // Retenciones locales (5 al millar, etc.): gasto del contribuyente
+                [$locRet ? $this->catalogo->porAgrupador(self::LOCALES_GASTO) : null, $locRet, 0],
                 [$cuenta, 0, $base, $centro],
                 [$ivaCta, 0, $iva],
+                [$ieps ? $this->catalogo->porAgrupador($ppd ? '209.02' : '208.02') : null, 0, $ieps],
+                [$locTras ? $this->catalogo->porAgrupador(self::LOCALES_POR_PAGAR) : null, 0, $locTras],
             ];
             $tipo = $ppd ? 'D' : ($nota ? 'E' : 'I');
             $concepto = ($nota ? __('Nota de crédito a') : __('Factura a')).' '.$cfdi->nombreTercero();
         } else {
-            // IEPS u otros impuestos que no se acreditan van al costo del gasto
+            // IEPS u otros impuestos que no se acreditan van al costo del gasto; lo
+            // que el contribuyente retuvo de impuestos locales lo debe enterar
             [$contra, $divisa] = $ppd ? [$this->tercero($cfdi, 'proveedores'), null] : $this->banco($cfdi->moneda, $cfdi->total, $tc);
             $ivaCta = $this->catalogo->rol($ppd ? 'iva_acreditable_por_pagar' : 'iva_acreditable_pagado');
             $lineas = [
-                [$cuenta, $base + $otros, 0, $centro],
+                [$cuenta, $base + $otros + $locRet, 0, $centro],
                 [$ivaCta, $iva, 0],
                 [$this->catalogo->rol('isr_retenido_por_pagar'), 0, $isrRet],
                 [$this->catalogo->rol('iva_retenido_por_pagar'), 0, $ivaRet],
+                [$locRet ? $this->catalogo->porAgrupador(self::LOCALES_POR_PAGAR) : null, 0, $locRet],
                 [$contra, 0, $base + $otros + $iva - $ivaRet - $isrRet, null, $divisa],
             ];
             $tipo = $ppd ? 'D' : ($nota ? 'I' : 'E');
@@ -160,6 +177,7 @@ class Contabilizador
         }
         $monto = round((float) $p['monto'], 2);
         $iva = round((float) $p['iva'], 2);
+        $ieps = round((float) ($this->desglose($cfdi)['ieps'] ?? 0), 2);
         // Lo que vale en libros (al tipo de cambio de la factura) menos lo que vale al del pago
         [$dif, $difIva] = $this->diferenciaCambiaria($cfdi);
         $cambiaria = round($dif - $difIva, 2);
@@ -172,6 +190,8 @@ class Contabilizador
                 [$this->tercero($cfdi, 'clientes'), 0, $monto + $dif],
                 [$this->catalogo->rol('iva_trasladado_no_cobrado'), $iva + $difIva, 0],
                 [$this->catalogo->rol('iva_trasladado_cobrado'), 0, $iva],
+                [$ieps ? $this->catalogo->porAgrupador('209.02') : null, $ieps, 0],
+                [$ieps ? $this->catalogo->porAgrupador('208.02') : null, 0, $ieps],
                 [$cambiaria ? $this->cambiaria($cambiaria > 0) : null, max($cambiaria, 0), max(-$cambiaria, 0)],
             ]];
         }
@@ -222,6 +242,22 @@ class Contabilizador
      *
      * @return array{0: ?CuentaContable, 1: ?array{0: string, 1: float, 2: float}}
      */
+    /**
+     * Desglose de impuestos del CFDI. Los que se subieron antes de que se
+     * leyeran el IEPS y los impuestos locales se releen del XML una vez.
+     */
+    private function desglose(CfdiContable $cfdi): array
+    {
+        $d = $cfdi->impuestos ?? [];
+        if (! array_key_exists('ieps', $d) && $cfdi->xml_path && Storage::disk('local')->exists($cfdi->xml_path)
+            && ($nuevo = ImportadorCfdi::desglose(Storage::disk('local')->get($cfdi->xml_path)))) {
+            $d = array_merge($d, $nuevo);
+            $cfdi->update(['impuestos' => $d]);
+        }
+
+        return $d;
+    }
+
     private function banco(?string $moneda, float $importe, float $tc): array
     {
         $cuenta = $importe > 0 && $tc > 0 ? (new BancosDivisas($this->contribuyente))->cuentaDe($moneda) : null;

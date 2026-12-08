@@ -175,8 +175,9 @@ class ImportadorCfdi
 
     /**
      * IVA por tasa, en la moneda del comprobante (el pago, en MXN): base e
-     * impuesto al 16 y al 8, base al 0, exento, no objeto y retenciones. Lo
-     * usa la DIOT.
+     * impuesto al 16 y al 8, base al 0, exento, no objeto y retenciones; IEPS
+     * trasladado e impuestos locales (complemento implocal). Lo usan la DIOT,
+     * el papel de trabajo y el Contabilizador.
      *
      * @return array<string, float>|null
      */
@@ -187,7 +188,7 @@ class ImportadorCfdi
         } catch (Throwable) {
             return null;
         }
-        $d = array_fill_keys(['base16', 'iva16', 'base8', 'iva8', 'base0', 'exento', 'no_objeto', 'iva_retenido', 'isr_retenido'], 0.0);
+        $d = array_fill_keys(['base16', 'iva16', 'base8', 'iva8', 'base0', 'exento', 'no_objeto', 'iva_retenido', 'isr_retenido', 'ieps', 'locales_trasladados', 'locales_retenidos'], 0.0);
         $base = fn ($importe, $tasa) => round((float) $importe / $tasa, 2);
 
         $totales = ($x->xpath('//*[local-name()="Pagos"]/*[local-name()="Totales"]') ?: [null])[0];
@@ -200,10 +201,17 @@ class ImportadorCfdi
             $d['exento'] = (float) ($totales['TotalTrasladosBaseIVAExento'] ?? 0);
             $d['iva_retenido'] = (float) ($totales['TotalRetencionesIVA'] ?? 0);
             $d['isr_retenido'] = (float) ($totales['TotalRetencionesISR'] ?? 0);
+            // El IEPS no viene en los totales: el de cada pago, a pesos con su tipo de cambio
+            foreach ($x->xpath('//*[local-name()="Pagos"]/*[local-name()="Pago"]') ?: [] as $pago) {
+                $tcP = (float) ($pago['TipoCambioP'] ?? 1) ?: 1.0;
+                foreach ($pago->xpath('.//*[local-name()="TrasladoP"][@ImpuestoP="003"]') ?: [] as $t) {
+                    $d['ieps'] += round((float) $t['ImporteP'] * $tcP, 2);
+                }
+            }
             $d['no_objeto'] = max(round((float) $totales['MontoTotalPagos'] - $d['base16'] - $d['iva16'] - $d['base8'] - $d['iva8']
                 - $d['base0'] - $d['exento'] + $d['iva_retenido'] + $d['isr_retenido'], 2), 0.0);
 
-            return $d;
+            return array_map(fn ($v) => round($v, 2), $d);
         }
 
         // Impuestos del comprobante (los del nodo raíz, no los de cada concepto)
@@ -223,6 +231,13 @@ class ImportadorCfdi
                 $d['base0'] += (float) $t['Base'];
             }
         }
+        foreach ($x->xpath($raiz.'/*[local-name()="Traslados"]/*[local-name()="Traslado"][@Impuesto="003"]') ?: [] as $t) {
+            $d['ieps'] += (float) $t['Importe'];
+        }
+        foreach ($x->xpath('//*[local-name()="ImpuestosLocales"]') ?: [] as $l) {
+            $d['locales_trasladados'] += (float) ($l['TotaldeTraslados'] ?? 0);
+            $d['locales_retenidos'] += (float) ($l['TotaldeRetenciones'] ?? 0);
+        }
         $retenciones = ['001' => 'isr_retenido', '002' => 'iva_retenido'];
         foreach ($x->xpath($raiz.'/*[local-name()="Retenciones"]/*[local-name()="Retencion"]') ?: [] as $r) {
             if ($campo = $retenciones[(string) $r['Impuesto']] ?? null) {
@@ -230,7 +245,8 @@ class ImportadorCfdi
             }
         }
         $neto = (float) $x['SubTotal'] - (float) ($x['Descuento'] ?? 0);
-        $d['no_objeto'] = max(round($neto - $d['base16'] - $d['base8'] - $d['base0'] - $d['exento'], 2), 0.0);
+        // La base del IVA incluye el IEPS (art. 12 LIVA)
+        $d['no_objeto'] = max(round($neto + $d['ieps'] - $d['base16'] - $d['base8'] - $d['base0'] - $d['exento'], 2), 0.0);
 
         return array_map(fn ($v) => round($v, 2), $d);
     }

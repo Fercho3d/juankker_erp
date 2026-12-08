@@ -172,11 +172,12 @@ class PapelTrabajo
             $cobrado = $es === 'P' || $cfdi->metodo_pago !== 'PPD';
 
             if ($cfdi->direccion === 'emitida') {
+                $ingreso = $base - $m('ieps'); // el IEPS trasladado va en la base del IVA, pero no es ingreso
                 if ($es !== 'P') {
-                    $t['ingresos_devengados'] += $base;
+                    $t['ingresos_devengados'] += $ingreso;
                 }
                 if ($cobrado) {
-                    $t['ingresos_cobrados'] += $base;
+                    $t['ingresos_cobrados'] += $ingreso;
                     $t['actos16'] += $m('base16');
                     $t['actos8'] += $m('base8');
                     $t['actos0'] += $m('base0');
