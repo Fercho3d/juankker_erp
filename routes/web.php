@@ -288,6 +288,7 @@ Route::middleware('auth')->group(function () {
             Route::post('{contribuyente}/movimientos/{movimiento}/centro', [$cc, 'movimiento'])->whereNumber(['contribuyente', 'movimiento'])->name('movimientos.centro');
             Route::post('{contribuyente}/cuentas', [$r, 'agregarCuenta'])->whereNumber('contribuyente')->name('cuentas.store');
             Route::post('{contribuyente}/catalogo', [$r, 'importarCatalogo'])->whereNumber('contribuyente')->name('catalogo.importar');
+            Route::post('{contribuyente}/catalogo/giro', [$r, 'agregarGiro'])->whereNumber('contribuyente')->name('catalogo.giro');
             Route::post('{contribuyente}/contpaqi', [$r, 'importarContpaqi'])->whereNumber('contribuyente')->name('contpaqi.importar');
             Route::delete('{contribuyente}/polizas/{poliza}', [$r, 'borrarPoliza'])->whereNumber(['contribuyente', 'poliza'])->name('polizas.destroy');
             Route::get('{contribuyente}/exportar/contpaqi', [$r, 'contpaqi'])->whereNumber('contribuyente')->name('exportar.contpaqi');

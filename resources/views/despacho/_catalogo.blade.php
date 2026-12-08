@@ -24,6 +24,22 @@
     </form>
 </div>
 
+<form method="POST" action="{{ route('despacho.catalogo.giro', $c->id) }}" class="bg-white border border-gray-200 rounded-xl p-4 mb-5 space-y-2">@csrf
+    <div class="font-semibold text-gray-900 text-sm">{{ __('Cuentas por giro') }}
+        @if($c->giro)<span class="ml-1 text-xs font-normal text-gray-500">{{ __('Giro actual: :g', ['g' => __(\App\Support\Contable\Catalogo::GIROS[$c->giro][0] ?? $c->giro)]) }}</span>@endif
+    </div>
+    <p class="text-xs text-gray-500">{{ __('Agrega las cuentas propias de un giro que le falten al catálogo; las que ya existen no se tocan. En servicios profesionales y arrendamiento, los ingresos nuevos se registran desde ahora en su cuenta (401.19 o 401.22).') }}</p>
+    <div class="flex flex-wrap items-center gap-2">
+        <select name="giro" class="{{ $input }}">
+            @foreach(\App\Support\Contable\Catalogo::GIROS as $clave => [$nombre, $para, $extra])
+                @continue($extra === [])
+                <option value="{{ $clave }}" @selected($c->giro === $clave)>{{ __($nombre) }} ({{ trans_choice(':n cuenta|:n cuentas', count($extra), ['n' => count($extra)]) }})</option>
+            @endforeach
+        </select>
+        <button class="{{ $boton }} bg-white border border-gray-200 text-gray-700 hover:border-gray-400">{{ __('Agregar cuentas') }}</button>
+    </div>
+</form>
+
 <form method="POST" action="{{ route('despacho.contpaqi.importar', $c->id) }}" enctype="multipart/form-data" class="bg-white border border-gray-200 rounded-xl p-4 mb-5 space-y-2">
     @csrf
     <div class="font-semibold text-gray-900 text-sm">{{ __('Migrar desde CONTPAQi') }}</div>

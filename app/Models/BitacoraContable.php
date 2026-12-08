@@ -19,7 +19,7 @@ class BitacoraContable extends Model
         'despacho.importar' => 'Subió XML', 'despacho.traer-sat' => 'Trajo CFDI del SAT', 'despacho.contabilizar' => 'Contabilizó pendientes',
         'despacho.nomina' => 'Contabilizó recibos de nómina', 'despacho.cfdi.cuenta' => 'Eligió la cuenta de un CFDI',
         'despacho.cfdi.ignorar' => 'Apartó un CFDI', 'despacho.cfdi.reactivar' => 'Reactivó un CFDI', 'despacho.polizas.destroy' => 'Borró una póliza',
-        'despacho.cuentas.store' => 'Agregó una cuenta', 'despacho.catalogo.importar' => 'Importó el catálogo', 'despacho.contpaqi.importar' => 'Importó pólizas de CONTPAQi',
+        'despacho.cuentas.store' => 'Agregó una cuenta', 'despacho.catalogo.giro' => 'Agregó las cuentas de un giro', 'despacho.catalogo.importar' => 'Importó el catálogo', 'despacho.contpaqi.importar' => 'Importó pólizas de CONTPAQi',
         'despacho.saldos.store' => 'Capturó saldos iniciales', 'despacho.saldos.destroy' => 'Borró los saldos iniciales', 'despacho.cierre' => 'Hizo el cierre del ejercicio',
         'despacho.roles' => 'Cambió las cuentas de cada concepto', 'despacho.bancos.importar' => 'Subió un estado de cuenta',
         'despacho.bancos.emparejar' => 'Emparejó movimientos del banco', 'despacho.bancos.saldo' => 'Capturó el saldo del banco',

@@ -73,6 +73,68 @@ class Catalogo
         ['702', 'Productos financieros', '702', null], ['702-04', 'Intereses a favor bancarios nacional', '702.04', null],
     ];
 
+    /**
+     * Plantillas por giro: [nombre, para quién, cuentas que se suman a la
+     * plantilla base]. Cada cuenta es [código, nombre, código agrupador, rol];
+     * si trae rol, esa cuenta toma el rol en lugar de la de la plantilla (p. ej.
+     * los ingresos de un profesionista van a 401.19). Códigos agrupadores del
+     * Anexo 24; las cuentas de mayor que falten van en la lista antes que sus
+     * subcuentas.
+     */
+    public const GIROS = [
+        'general' => ['General', 'Comercio y servicios en general: la plantilla base.', []],
+        'comercio' => ['Comercio', 'Compra y venta de mercancía, con o sin importaciones.', [
+            ['115-05', 'Mercancías en tránsito', '115.05', null],
+            ['601-72', 'Fletes y acarreos', '601.72', null],
+            ['601-73', 'Gastos de importación', '601.73', null],
+            ['601-74', 'Comisiones sobre ventas', '601.74', null],
+            ['601-75', 'Comisiones por tarjetas de crédito', '601.75', null],
+        ]],
+        'servicios' => ['Servicios profesionales', 'Profesionistas y empresas de servicios (honorarios, consultoría).', [
+            ['401-19', 'Ingresos por servicios profesionales', '401.19', 'ingresos'],
+            ['501-02', 'Costo de servicios (mano de obra)', '501.02', null],
+            ['601-38', 'Honorarios a personas morales', '601.38', null],
+            ['601-49', 'Viáticos y gastos de viaje', '601.49', null],
+            ['601-60', 'Cuotas y suscripciones', '601.60', null],
+            ['601-62', 'Capacitación al personal', '601.62', null],
+        ]],
+        'restaurante' => ['Restaurante', 'Alimentos y bebidas preparados.', [
+            ['115-02', 'Insumos de alimentos y bebidas', '115.02', null],
+            ['153', 'Maquinaria y equipo', '153', null], ['153-01', 'Equipo de cocina', '153.01', null],
+            ['601-51', 'Agua', '601.51', null],
+            ['601-54', 'Limpieza', '601.54', null],
+            ['601-75', 'Comisiones por tarjetas de crédito', '601.75', null],
+            ['601-77', 'Uniformes', '601.77', null],
+        ]],
+        'construccion' => ['Construcción', 'Obras, contratistas y subcontratistas.', [
+            ['115-03', 'Obras en proceso', '115.03', null],
+            ['153', 'Maquinaria y equipo', '153', null], ['153-01', 'Maquinaria y equipo de construcción', '153.01', null],
+            ['184', 'Depósitos en garantía', '184', null], ['184-01', 'Depósitos de fianzas', '184.01', null],
+            ['501-02', 'Mano de obra', '501.02', null],
+            ['501-08', 'Subcontratos y otros costos de obra', '501.08', null],
+            ['601-57', 'Seguros y fianzas', '601.57', null],
+            ['601-80', 'Gastos generales de construcción', '601.80', null],
+        ]],
+        'transporte' => ['Transporte de carga', 'Autotransporte de carga y fletes.', [
+            ['154', 'Equipo de transporte', '154', null], ['154-01', 'Camiones, tractocamiones y remolques', '154.01', null],
+            ['171', 'Depreciación acumulada de activos fijos', '171', null], ['171-03', 'Depreciación acumulada de equipo de transporte', '171.03', null],
+            ['613', 'Depreciación contable', '613', null], ['613-03', 'Depreciación de equipo de transporte', '613.03', null],
+            ['601-49', 'Viáticos y gastos de viaje', '601.49', null],
+            ['601-57', 'Seguros y fianzas', '601.57', null],
+            ['601-72', 'Fletes y acarreos', '601.72', null],
+        ]],
+        'arrendamiento' => ['Arrendamiento de inmuebles', 'Renta de casas, locales y oficinas.', [
+            ['401-22', 'Ingresos por arrendamiento', '401.22', 'ingresos'],
+            ['151', 'Terrenos', '151', null], ['151-01', 'Terrenos', '151.01', null],
+            ['152', 'Edificios', '152', null], ['152-01', 'Construcciones', '152.01', null],
+            ['171', 'Depreciación acumulada de activos fijos', '171', null], ['171-01', 'Depreciación acumulada de edificios', '171.01', null],
+            ['613', 'Depreciación contable', '613', null], ['613-01', 'Depreciación de edificios', '613.01', null],
+            ['601-51', 'Agua', '601.51', null],
+            ['601-57', 'Seguros y fianzas', '601.57', null],
+            ['601-78', 'Prediales', '601.78', null],
+        ]],
+    ];
+
     /** Qué hace cada rol, para mostrarlo en el catálogo. */
     public const ROLES = [
         'caja' => 'Caja', 'bancos' => 'Bancos (cobros y pagos de contado)',
@@ -99,11 +161,29 @@ class Catalogo
 
     public function __construct(private Contribuyente $contribuyente) {}
 
-    public static function crearPlantilla(Contribuyente $c): void
+    /**
+     * La plantilla base más las cuentas del giro, en orden de código (cada
+     * mayor antes que sus subcuentas). El rol que toma una cuenta del giro se
+     * le quita a la de la plantilla.
+     *
+     * @return list<array{0: string, 1: string, 2: string, 3: ?string}>
+     */
+    public static function plantillaDe(?string $giro): array
     {
-        DB::transaction(function () use ($c) {
+        $extra = self::GIROS[$giro][2] ?? [];
+        $roles = array_filter(array_column($extra, 3));
+        $base = array_map(fn ($c) => in_array($c[3], $roles, true) ? [$c[0], $c[1], $c[2], null] : $c, self::PLANTILLA);
+        $todas = array_values(array_column(array_merge($base, $extra), null, 0)); // sin repetir códigos
+        usort($todas, fn ($a, $b) => strcmp($a[0], $b[0]));
+
+        return $todas;
+    }
+
+    public static function crearPlantilla(Contribuyente $c, ?string $giro = null): void
+    {
+        DB::transaction(function () use ($c, $giro) {
             $mayores = [];
-            foreach (self::PLANTILLA as [$codigo, $nombre, $agrupador, $rol]) {
+            foreach (self::plantillaDe($giro) as [$codigo, $nombre, $agrupador, $rol]) {
                 $padre = str_contains($codigo, '-') ? $mayores[explode('-', $codigo)[0]] : null;
                 $cuenta = CuentaContable::create([
                     'organization_id' => $c->organization_id, 'contribuyente_id' => $c->id, 'padre_id' => $padre?->id,
@@ -118,6 +198,46 @@ class Catalogo
                 }
             }
         });
+    }
+
+    /**
+     * Suma a un catálogo que ya existe las cuentas de un giro que le faltan
+     * (por código); lo que ya está no se toca. Si una cuenta nueva trae rol,
+     * desde ahora la contabilización usa esa. Devuelve cuántas se agregaron.
+     */
+    public function agregarGiro(string $giro): int
+    {
+        $agregadas = 0;
+        DB::transaction(function () use ($giro, &$agregadas) {
+            $c = $this->contribuyente;
+            $existentes = $c->cuentas()->whereNull('rfc_tercero')->get()->keyBy('codigo');
+            foreach (self::GIROS[$giro][2] ?? [] as [$codigo, $nombre, $agrupador, $rol]) {
+                if (isset($existentes[$codigo])) {
+                    continue;
+                }
+                $padre = str_contains($codigo, '-') ? ($existentes[explode('-', $codigo)[0]] ?? null) : null;
+                if (str_contains($codigo, '-') && ! $padre) {
+                    continue; // sin su cuenta de mayor (el catálogo usa otra numeración): no se adivina dónde va
+                }
+                if ($rol) {
+                    $c->cuentas()->where('rol', $rol)->update(['rol' => null]);
+                }
+                $existentes[$codigo] = CuentaContable::create([
+                    'organization_id' => $c->organization_id, 'contribuyente_id' => $c->id, 'padre_id' => $padre?->id,
+                    'codigo' => $codigo, 'nombre' => $nombre, 'codigo_agrupador' => $agrupador,
+                    'naturaleza' => CodigoAgrupador::naturaleza($agrupador), 'nivel' => $padre ? $padre->nivel + 1 : 1,
+                    'afectable' => $padre !== null, 'rol' => $rol,
+                ]);
+                if ($padre && $padre->afectable && ! $padre->movimientos()->exists()) {
+                    $padre->update(['afectable' => false]);
+                }
+                $agregadas++;
+            }
+            $c->update(['giro' => $giro]);
+        });
+        $this->porRol = [];
+
+        return $agregadas;
     }
 
     /**
@@ -335,7 +455,7 @@ class Catalogo
      */
     public function quitarPlantillaSinUso(): int
     {
-        $plantilla = array_column(self::PLANTILLA, 0);
+        $plantilla = array_column(self::plantillaDe($this->contribuyente->giro), 0);
         $quitadas = 0;
         DB::transaction(function () use ($plantilla, &$quitadas) {
             $cuentas = $this->contribuyente->cuentas()->withCount('movimientos')->orderByDesc('nivel')->get();

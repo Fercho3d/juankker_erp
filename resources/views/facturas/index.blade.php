@@ -7,8 +7,8 @@
     {{-- Header --}}
     <div style="display:flex;flex-wrap:wrap;gap:.75rem;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
         <div>
-            <h1 style="font-size:1.5rem;font-weight:700;color:var(--sh-ink);">{{ __('Facturas del SAT') }}</h1>
-            <p style="color:var(--sh-ink-muted);font-size:.875rem;">{{ __('Las que emitiste y las que recibiste, de la descarga del SAT o subidas a mano. Cada UUID entra una sola vez.') }}</p>
+            <h1 style="font-size:1.5rem;font-weight:700;color:var(--sh-ink);">{{ __('Facturas') }}</h1>
+            <p style="color:var(--sh-ink-muted);font-size:.875rem;">{{ __('Las que emites aquí, las que bajan del SAT y las que subes a mano, emitidas y recibidas. Cada UUID entra una sola vez y todas cuentan en el resumen y en las declaraciones.') }}</p>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end;">
             <a href="{{ route('facturas.reporte-mensual') }}" class="boton-sec">{{ __('Reporte mensual') }}</a>
@@ -132,9 +132,10 @@
                     </td>
                     <td style="padding:.6rem .5rem;">
                         @if($f->tipo_factura === 'emitida')
-                            <span style="background:#dcfce7;color:#166534;padding:.2rem .5rem;border-radius:9999px;font-size:.7rem;font-weight:600;">Ingreso</span>
+                            <span style="background:#dcfce7;color:#166534;padding:.2rem .5rem;border-radius:9999px;font-size:.7rem;font-weight:600;">{{ __('Ingreso') }}</span>
+                            @if($f->origen === 'erp')<span style="display:block;margin-top:.25rem;font-size:.65rem;color:var(--sh-accent);font-weight:600;" title="{{ __('Timbrada en Emitir facturas') }}">{{ __('Emitida aquí') }}</span>@endif
                         @else
-                            <span style="background:#fef3c7;color:#92400e;padding:.2rem .5rem;border-radius:9999px;font-size:.7rem;font-weight:600;">Egreso</span>
+                            <span style="background:#fef3c7;color:#92400e;padding:.2rem .5rem;border-radius:9999px;font-size:.7rem;font-weight:600;">{{ __('Egreso') }}</span>
                         @endif
                     </td>
                     <td style="padding:.6rem .5rem;">

@@ -129,7 +129,14 @@
                 <label class="block text-sm text-gray-600">{{ __('Régimen fiscal (opcional)') }}
                     <input name="regimen_fiscal" value="{{ old('regimen_fiscal') }}" maxlength="3" placeholder="612" class="{{ $input }} mt-1">
                 </label>
-                <p class="text-xs text-gray-500">{{ __('Arranca con un catálogo de cuentas con el código agrupador del SAT. Lo puedes cambiar o importar el tuyo.') }}</p>
+                <label class="block text-sm text-gray-600">{{ __('Giro') }}
+                    <select name="giro" class="{{ $input }} mt-1">
+                        @foreach(\App\Support\Contable\Catalogo::GIROS as $clave => [$nombre, $para])
+                            <option value="{{ $clave }}" @selected(old('giro', 'general') === $clave)>{{ __($nombre) }} — {{ __($para) }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <p class="text-xs text-gray-500">{{ __('Arranca con un catálogo de cuentas con el código agrupador del SAT, con las cuentas propias del giro. Lo puedes cambiar o importar el tuyo.') }}</p>
                 <button class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700">{{ __('Agregar') }}</button>
             </form>
 

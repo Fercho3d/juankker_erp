@@ -17,7 +17,7 @@ Resumen, Declaraciones) y los CFDI que emite el ERP.
 
 | # | Función | Estado | Dónde / qué falta |
 |---|---|---|---|
-| 1 | Catálogo con código agrupador, plantilla | ✅ | Plantilla de ~80 cuentas; agrupador oficial del Anexo 24 (DOF 22/01/2024) en `resources/data/codigo_agrupador_sat.json`. Plantillas por giro: ❌ |
+| 1 | Catálogo con código agrupador, plantilla | ✅ | Plantilla de ~80 cuentas; agrupador oficial del Anexo 24 (DOF 22/01/2024) en `resources/data/codigo_agrupador_sat.json`. Plantillas por giro ✅ (`Catalogo::GIROS`: general, comercio, servicios, restaurante, construcción, transporte, arrendamiento; se elige al dar de alta el RFC o se agregan después desde el catálogo) |
 | 2 | Pólizas I/E/D con UUID por movimiento | ✅ | `polizas`, `poliza_movimientos.uuid` |
 | 3 | Balanza, auxiliares, diario y mayor | ✅ | Balanza mensual; auxiliar con saldo corrido; libro diario (pólizas del rango) y mayor (cuentas de mayor mes por mes); todos con Excel e impresión |
 | 4 | Balance general y estado de resultados | ✅ | Pestaña Reportes (`Estados`): resultados acumulado o del mes, balance con resultado sin cerrar y aviso si no cuadra; Excel |

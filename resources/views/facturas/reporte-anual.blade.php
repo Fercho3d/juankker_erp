@@ -7,6 +7,7 @@
     $nextAño = $año + 1;
 @endphp
 <div class="container" style="max-width:1100px;margin:2rem auto;padding:0 1rem;">
+    @include('partials.tabs-facturacion')
 
     {{-- Header --}}
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">

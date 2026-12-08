@@ -78,11 +78,12 @@ class DespachoController extends Controller
             'rfc' => ['required', 'regex:/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/', Rule::unique('contribuyentes')->where('organization_id', $orgId)],
             'razon_social' => 'required|string|max:255',
             'regimen_fiscal' => 'nullable|digits:3',
+            'giro' => ['nullable', Rule::in(array_keys(Catalogo::GIROS))],
         ], ['rfc.regex' => __('El RFC no tiene el formato correcto.'), 'rfc.unique' => __('Ese RFC ya está en tu despacho.')]);
 
         $c = DB::transaction(function () use ($datos, $orgId) {
             $c = Contribuyente::create($datos + ['organization_id' => $orgId]);
-            Catalogo::crearPlantilla($c);
+            Catalogo::crearPlantilla($c, $c->giro);
 
             return $c;
         });

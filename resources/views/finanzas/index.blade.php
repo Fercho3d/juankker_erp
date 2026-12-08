@@ -21,6 +21,7 @@
 
 @section('content')
 <div class="viz w-full px-4 sm:px-6 py-6">
+    @include('partials.tabs-facturacion')
     <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
             <h1 class="text-2xl font-bold text-gray-900">Resumen {{ $año }}</h1>

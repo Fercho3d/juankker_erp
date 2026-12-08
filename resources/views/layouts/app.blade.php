@@ -19,12 +19,6 @@
                 [__('Punto de venta'), 'pos.index', ['pos.*'], 'pos', true, 'pos'],
                 [__('Ventas'), 'sales.index', ['sales.*'], 'recibo', true, 'ventas'],
             ],
-            // Todo lo de facturas junto: emitir, las del SAT y su descarga (pestañas en `partials.tabs-facturacion`)
-            __('Facturación') => [
-                [__('Emitir facturas'), 'cfdi.index', ['cfdi.*'], 'factura', true, 'cfdi'],
-                [__('Facturas del SAT'), 'facturas.index', ['facturas.index', 'facturas.show', 'facturas.create', 'facturas.edit'], 'carpeta', false, 'contabilidad'],
-                [__('Descarga SAT'), 'sat.index', ['sat.*'], 'descarga', ($u->isSuperadmin() || $u->organization?->allowsModule('finanzas')) ? false : 'plan', 'contabilidad'],
-            ],
             __('Catálogo') => [
                 [__('Productos'), 'productos.index', ['productos.*'], 'paquete', false, 'productos'],
                 [__('Inventario'), 'inventario.index', ['inventario.*'], 'almacen', true, 'inventario'],
@@ -36,8 +30,13 @@
                 [__('Clientes'), 'clientes.index', ['clientes.*'], 'usuarios', false, 'clientes'],
                 [__('Proveedores'), 'proveedores.index', ['proveedores.*'], 'camion', false, 'proveedores'],
             ],
-            __('Contabilidad') => [
+            // Facturas y contabilidad son una sola área (mismas pestañas en `partials.tabs-facturacion`):
+            // lo que se emite aquí y lo que baja del SAT alimenta el resumen y las declaraciones.
+            __('Facturación y contabilidad') => [
                 [__('Resumen'), 'finanzas.index', ['finanzas.*'], 'grafica', false, 'contabilidad'],
+                [__('Emitir facturas'), 'cfdi.index', ['cfdi.*'], 'factura', true, 'cfdi'],
+                [__('Facturas'), 'facturas.index', ['facturas.index', 'facturas.show', 'facturas.create', 'facturas.edit'], 'carpeta', false, 'contabilidad'],
+                [__('Descarga SAT'), 'sat.index', ['sat.*'], 'descarga', ($u->isSuperadmin() || $u->organization?->allowsModule('finanzas')) ? false : 'plan', 'contabilidad'],
                 [__('Declaraciones'), 'declaraciones.index', ['declaraciones.*', 'facturas.reporte-*'], 'calculadora', false, 'contabilidad'],
                 [__('Despacho contable'), 'despacho.index', ['despacho.*'], 'libro', ($u->isSuperadmin() || $u->organization?->allowsModule('despacho')) ? false : 'plan', 'contabilidad'],
             ],

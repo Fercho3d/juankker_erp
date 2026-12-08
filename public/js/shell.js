@@ -215,3 +215,12 @@
         setInterval(revisar, 60000);
     }
 })();
+
+// Pestañas que no caben (celular): que la pestaña activa quede a la vista.
+document.querySelectorAll('.subnav').forEach((nav) => {
+  const activa = nav.querySelector('.is-active');
+  if (activa && nav.scrollWidth > nav.clientWidth) {
+    const a = activa.getBoundingClientRect(), n = nav.getBoundingClientRect();
+    nav.scrollLeft += a.left - n.left - (n.width - a.width) / 2;
+  }
+});

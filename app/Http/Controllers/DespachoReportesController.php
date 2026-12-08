@@ -18,6 +18,17 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class DespachoReportesController extends Controller
 {
+    /** Suma al catálogo las cuentas de un giro que le falten. */
+    public function agregarGiro(Request $request, int $contribuyente)
+    {
+        $c = DespachoController::contribuyente($contribuyente);
+        $datos = $request->validate(['giro' => ['required', Rule::in(array_keys(Catalogo::GIROS))]]);
+        $n = (new Catalogo($c))->agregarGiro($datos['giro']);
+
+        return back()->with('status', trans_choice('{0} Plantilla :g: el catálogo ya tenía todas sus cuentas.|{1} Plantilla :g: se agregó 1 cuenta.|[2,*] Plantilla :g: se agregaron :n cuentas.', $n,
+            ['n' => $n, 'g' => __(Catalogo::GIROS[$datos['giro']][0])]));
+    }
+
     public function agregarCuenta(Request $request, int $contribuyente)
     {
         $c = DespachoController::contribuyente($contribuyente);

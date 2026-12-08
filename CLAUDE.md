@@ -469,6 +469,12 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   rechazan esos tokens (`sin.token.despacho`). `premium` responde 403 en JSON a
   la API. Alta y baja de tokens avisan por correo y van al `AuditLog`; subir XML
   por la API va a la bitácora. Prueba en `DespachoApiTest.php`.
+- Catálogo por giro (`Catalogo::GIROS`, `contribuyentes.giro`): cuentas extra
+  del giro sobre la plantilla base (`plantillaDe`); un giro puede mover un rol
+  (servicios → 401.19, arrendamiento → 401.22). Se elige al dar de alta el RFC
+  o se agrega después (`Catalogo::agregarGiro`, `despacho.catalogo.giro`): sólo
+  agrega las que faltan y no toca las que tienen movimientos. Prueba en
+  `DespachoGirosTest.php`.
 - Centros de costo (`CentroCosto`, `DespachoCentrosController`): uno por código
   y contribuyente; sólo en movimientos de cuentas de resultados
   (`deResultados`). El `Contabilizador` lo pone en el renglón del ingreso o
@@ -526,11 +532,13 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   y menú de usuario) con estilos propios en `public/css/shell.css` y
   `public/js/shell.js`, sin Tailwind ni compilación. Un módulo nuevo se agrega
   al arreglo `$nav` del layout, con su ícono en `partials/nav-icon`.
-- **Facturación** es una sección propia del menú (Emitir facturas `/cfdi`,
-  Facturas del SAT `/facturas`, Descarga SAT `/sat/descarga`) y esas pantallas
-  comparten pestañas (`partials.tabs-facturacion`, estilos `.subnav` en
-  `shell.css`). Contabilidad queda con Resumen, Declaraciones y Despacho. Una
-  pantalla nueva de facturas va en las dos listas.
+- **Facturación y contabilidad** es una sola sección del menú (Resumen,
+  Emitir facturas `/cfdi`, Facturas `/facturas`, Descarga SAT, Declaraciones y
+  Despacho) y esas pantallas, salvo el despacho, comparten pestañas
+  (`partials.tabs-facturacion`, estilos `.subnav` en `shell.css`; en el celular
+  `shell.js` deja la activa a la vista). Las facturas timbradas en el ERP salen
+  en `/facturas` como "Emitida aquí" y cuentan en el resumen y las
+  declaraciones. Una pantalla nueva de esta área va en las dos listas.
 - **Tema** claro/oscuro/sistema (`App\Support\Theme`) e **idioma** es/en
   (`App\Support\Locale`), mismo esquema que CargoSuite: se guardan en
   `users.theme`/`users.locale` y en cookie, y los aplica `SetLocale` y
