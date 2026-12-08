@@ -289,8 +289,11 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   (`premium:despacho` + `acceso:contabilidad`). Planes (desde 8/12/2026, ver
   `docs/analisis-precios.md`): `despacho_inicial` ($799/$999, 2 usuarios, 15
   RFC) y `despacho` ($1,499/$1,999, 10 usuarios, RFC ilimitados), sin prueba,
-  módulos `despacho`, `crm`, `clientes` y `cfdi`; Profesional (1 RFC, su propia
-  empresa) y Enterprise (10 RFC) también traen `despacho`. El tope es
+  módulos `despacho`, `crm`, `clientes` y `cfdi`; Emprendedor ($699/$999, 3
+  usuarios, 500 productos) y Profesional (1 RFC, su propia empresa) y Enterprise
+  (10 RFC) también traen `despacho`. La portada dice "todo en uno desde el plan
+  …" con el primer plan del negocio que trae `crm`, `despacho` y `finanzas`
+  (`$planTodo`). El tope es
   `plans.max_rfc` (null = sin tope), se lee vivo del plan
   (`Organization::topeRfc()`) y lo revisa `DespachoController::store`; al
   llegar, el alta se cambia por la liga a cambiar de plan. La portada y

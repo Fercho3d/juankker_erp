@@ -73,7 +73,7 @@ que Contalink o Alegra. A $1,999 regular la diferencia crece.
 
 ## Propuesta
 
-**Aplicada el 8/12/2026** (tope de RFC en `plans.max_rfc`).
+**Aplicada el 8/12/2026** (tope de RFC en `plans.max_rfc`). El mismo día se agregó **Emprendedor** ($699 de lanzamiento / $999 regular, 3 usuarios, 500 productos, 2 GB, 1 RFC, mismos módulos que Profesional): ERP + CRM + contabilidad por menos de $1,000 al mes, entre Básico y Profesional.
 
 | Plan | Para | Lanzamiento | Regular | Incluye |
 |---|---|---|---|---|

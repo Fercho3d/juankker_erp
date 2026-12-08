@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=8">@endpush
+@push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=9">@endpush
 @section('seo_titulo', __('Juancker ERP: punto de venta, facturación CFDI 4.0 y contabilidad en la nube'))
 @section('seo_descripcion', __('ERP en la nube para México: punto de venta, inventario, CRM y facturación CFDI 4.0, y contabilidad para despachos con descarga del SAT, DIOT y contabilidad electrónica.'))
 
@@ -51,6 +51,8 @@
     $planesDespacho = $planes->filter(fn ($p) => str_starts_with($p->key, 'despacho') && ! $p->solo_anual);
     $planesNegocio = $planes->reject(fn ($p) => str_starts_with($p->key, 'despacho'));
     $planDespacho = $planesDespacho->first();
+    // El primer plan del negocio con ERP, CRM y contabilidad: desde ahí es "todo en uno"
+    $planTodo = __($planesNegocio->first(fn ($p) => ! array_diff(['crm', 'despacho', 'finanzas'], $p->modules ?? []))?->name ?? 'Profesional');
     $urlDespacho = $planDespacho ? '#planes-despacho' : $solicitarDespacho;
     $textoDespacho = $planDespacho ? __('Ver planes para despachos') : __('Solicitar el despacho');
     $precioDespacho = $planDespacho && $mostrarPrecios ? number_format($planesDespacho->min(fn ($p) => $p->precioMensual()), 0) : null;
@@ -69,7 +71,7 @@
         ['recibo', '#7c3aed', __('Ventas y clientes'), __('El historial de cada venta y de cada cliente, con sus datos fiscales listos para facturar.')],
         ['tablero', '#4f46e5', __('Tablero de inicio'), __('Al entrar ves las ventas de hoy y del mes, lo más vendido, lo que se está acabando y tus pendientes.')],
         ['cfdi', '#059669', __('Facturación CFDI 4.0'), __('Factura desde la venta con un clic: XML, PDF con QR del SAT, cancelación con motivo y avisos cuando se acaban tus timbres.')],
-        ['sat', '#0284c7', __('Tus facturas y declaraciones'), __('Desde el plan Profesional: descarga del SAT tus facturas emitidas y recibidas y prepara tus declaraciones con los números a la mano.')],
+        ['sat', '#0284c7', __('Tus facturas y declaraciones'), __('Desde el plan :plan: descarga del SAT tus facturas emitidas y recibidas y prepara tus declaraciones con los números a la mano.', ['plan' => $planTodo])],
         ['crm', '#ea580c', __('CRM y seguimiento'), __('Tu embudo de prospectos, los pendientes del día y el seguimiento por correo para que ninguna venta se enfríe.')],
         ['equipo', '#db2777', __('Equipo y permisos'), __('Invita a tu equipo y decide qué ve cada quien: cajero, almacén, vendedor o administrador.')],
     ];
@@ -108,7 +110,7 @@
         ['celular', __('Hecho para el celular'), __('Cada pantalla se acomoda a tu teléfono.')],
     ];
     $preguntas = [
-        [__('¿Necesito tarjeta para la prueba?'), __('No. Te registras con tu correo y usas el plan Básico durante 14 días. Profesional y Enterprise se contratan desde el primer día.')],
+        [__('¿Necesito tarjeta para la prueba?'), __('No. Te registras con tu correo y usas el plan Básico durante 14 días. Los demás planes se contratan desde el primer día.')],
         [__('¿Qué pasa cuando termina la prueba?'), __('Para seguir usándolo contratas el plan que te acomode. Si no contratas, tu cuenta queda en pausa y tu información se conserva para cuando regreses.')],
         [__('¿Cuánto cuesta facturar?'), __('La facturación es un adicional de cualquier plan: un paquete de :n timbres por $:p + IVA al año, con el alta de tu RFC, configuración y soporte incluidos. La pides y la pagas desde el sistema y queda lista en aproximadamente :d días hábiles.', ['n' => number_format($paquete['timbres']), 'p' => number_format($paquete['subtotal'], 0), 'd' => config('services.pac.dias_activacion')])],
         [__('Soy contador, ¿cómo contrato el despacho?'), $planDespacho
@@ -177,7 +179,7 @@
             <div class="lp-cabeza">
                 <span class="lp-kicker">{{ __('Todo en uno') }}</span>
                 <h2>{{ __('ERP, CRM y contabilidad en un solo sistema') }}</h2>
-                <p>{{ __('Lo que normalmente son tres programas, con tres licencias y la misma información capturada tres veces, aquí es una sola cuenta desde el plan Profesional.') }}</p>
+                <p>{{ __('Lo que normalmente son tres programas, con tres licencias y la misma información capturada tres veces, aquí es una sola cuenta desde el plan :plan.', ['plan' => $planTodo]) }}</p>
             </div>
             <div class="lp-pilares">
                 <article style="--c: #2563eb">
@@ -322,7 +324,7 @@
         $desde = $mostrarPrecios && $deVenta->isNotEmpty() ? number_format($deVenta->min(fn ($p) => $p->precioMensual()), 0) : null;
         $usuariosErp = $deVenta->max('max_users');
         $filas = [
-            [__('ERP, CRM y contabilidad'), __('En una sola cuenta desde el plan Profesional'), __('Un programa por área (Comercial, Contabilidad, Nóminas…), cada uno con su licencia'), __('Un programa por área (SAE, COI, NOI…), cada uno con su licencia')],
+            [__('ERP, CRM y contabilidad'), __('En una sola cuenta desde el plan :plan', ['plan' => $planTodo]), __('Un programa por área (Comercial, Contabilidad, Nóminas…), cada uno con su licencia'), __('Un programa por área (SAE, COI, NOI…), cada uno con su licencia')],
             [__('ERP: ventas, inventario y punto de venta'), __('Incluido'), __('CONTPAQi Comercial, licencia aparte'), __('Aspel SAE, licencia aparte')],
             [__('Contabilidad de varios RFC'), $planDespacho ? __('Hasta 10 en Enterprise; ilimitados en el plan Despacho') : __('Incluida en el módulo de despacho'), __('CONTPAQi Contabilidad, licencia aparte'), __('Aspel COI, licencia aparte')],
             [__('Dónde se usa'), __('En el navegador y el celular, sin instalar nada'), __('Programa para Windows; en la nube con Escritorio Virtual, que se paga aparte'), __('Programa para Windows')],
@@ -435,9 +437,19 @@
                     </div>
                 @endif
                 @php $hayOferta = $planes->contains(fn ($p) => $p->enOferta()); @endphp
-                @foreach([[null, $planesNegocio->reject->solo_anual], [__('Para despachos contables'), $planesDespacho]] as [$grupo, $lista])
+                @foreach([
+                    ['planes-negocio', 'pos', __('Para tu negocio'), __('Del punto de venta a la contabilidad de tu empresa.'), $planesNegocio->reject->solo_anual],
+                    ['planes-despacho', 'edificio', __('Para despachos contables'), __('La contabilidad de todos tus clientes, con CRM incluido.'), $planesDespacho],
+                ] as [$ancla, $icono, $grupo, $bajada, $lista])
                 @continue($lista->isEmpty())
-                @if($grupo)<h3 class="lp-planes-grupo" id="planes-despacho">{!! $svg('edificio', 20) !!} {{ $grupo }}</h3>@endif
+                {{-- Con un solo grupo no hace falta separarlo --}}
+                @if($planesDespacho->isNotEmpty())
+                <div class="lp-planes-grupo" id="{{ $ancla }}">
+                    <span class="lp-planes-grupo-icono">{!! $svg($icono, 24) !!}</span>
+                    <h3>{{ $grupo }}</h3>
+                    <p>{{ $bajada }}</p>
+                </div>
+                @endif
                 <div class="lp-planes">
                     @foreach($lista as $plan)
                         <article class="lp-plan {{ $plan->destacado ? 'destacado' : '' }}">

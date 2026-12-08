@@ -6,7 +6,7 @@
 
 @section('content')
 @php($orgPrecio = auth()->user()?->organization)
-<div class="max-w-6xl mx-auto px-6 py-12">
+<div class="max-w-7xl mx-auto px-6 py-12">
     @if(session('premium_required'))
         <div class="mb-6 px-4 py-3 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl">🔒 {{ session('premium_required') }}</div>
     @endif
@@ -27,12 +27,18 @@
     </div>
 
     {{-- Planes de negocio y, aparte, los de despachos. Centrados aunque haya menos planes que columnas. --}}
-    @foreach([[null, $plans->reject(fn ($p) => str_starts_with($p->key, 'despacho'))], [__('Para despachos contables'), $plans->filter(fn ($p) => str_starts_with($p->key, 'despacho'))]] as [$grupo, $lista])
+    @foreach([[null, null, $plans->reject(fn ($p) => str_starts_with($p->key, 'despacho'))], [__('Para despachos contables'), __('La contabilidad de todos tus clientes, con CRM incluido.'), $plans->filter(fn ($p) => str_starts_with($p->key, 'despacho'))]] as [$grupo, $bajada, $lista])
     @continue($lista->isEmpty())
-    @if($grupo)<h2 id="planes-despacho" class="text-xl font-bold text-gray-900 text-center mt-14 mb-6">{{ $grupo }}</h2>@endif
+    @if($grupo)
+        <div id="planes-despacho" class="mt-20 pt-14 mb-10 border-t border-gray-200 text-center scroll-mt-20">
+            <span class="inline-flex w-12 h-12 items-center justify-center rounded-2xl bg-emerald-50 text-2xl">🏢</span>
+            <h2 class="mt-4 text-2xl md:text-3xl font-bold text-gray-900">{{ $grupo }}</h2>
+            <p class="mt-2 text-gray-500">{{ $bajada }}</p>
+        </div>
+    @endif
     <div class="flex flex-wrap justify-center gap-6">
         @foreach($lista as $plan)
-            <div class="w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)] bg-white rounded-2xl border {{ $plan->destacado ? 'border-blue-500 shadow-lg ring-1 ring-blue-500' : 'border-gray-200 shadow-sm' }} p-6 flex flex-col">
+            <div class="w-full md:w-[calc(50%-0.75rem)] {{ $lista->count() >= 4 ? 'lg:w-[calc(25%-1.125rem)]' : 'lg:w-[calc(33.333%-1rem)]' }} bg-white rounded-2xl border {{ $plan->destacado ? 'border-blue-500 shadow-lg ring-1 ring-blue-500' : 'border-gray-200 shadow-sm' }} p-6 flex flex-col">
                 @if($plan->destacado)<span class="self-start px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-xs font-semibold mb-3">{{ __('Más popular') }}</span>@endif
                 <h3 class="text-lg font-bold text-gray-900">{{ __($plan->name) }}</h3>
                 <p class="text-sm text-gray-500 mb-4 min-h-[2.5rem]">{{ __($plan->tagline ?? '') }}</p>

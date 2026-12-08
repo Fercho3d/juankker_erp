@@ -2759,5 +2759,15 @@
     "Su propio dominio, por ejemplo erp.suempresa.com": "Your own domain, e.g. erp.yourcompany.com",
     "Sí. Para empresas grandes lo instalamos en un servidor dedicado, con su propia base de datos, su llave de cifrado, su dominio y acceso restringido a su red. Se cotiza según el tamaño: escríbenos a :correo.": "Yes. For large companies we install it on a dedicated server, with its own database, encryption key, domain and access restricted to your network. It is quoted by size: write to us at :correo.",
     "Usuarios y RFC según lo que necesite": "Users and RFCs as you need",
-    "¿Pueden instalarlo en un servidor sólo para nosotros?": "Can you install it on a server just for us?"
+    "¿Pueden instalarlo en un servidor sólo para nosotros?": "Can you install it on a server just for us?",
+    "Del punto de venta a la contabilidad de tu empresa.": "From the point of sale to your company's accounting.",
+    "La contabilidad de todos tus clientes, con CRM incluido.": "The accounting of all your clients, with CRM included.",
+    "Desde el plan :plan: descarga del SAT tus facturas emitidas y recibidas y prepara tus declaraciones con los números a la mano.": "From the :plan plan: download your issued and received invoices from the SAT and prepare your tax returns with the numbers at hand.",
+    "En una sola cuenta desde el plan :plan": "In a single account from the :plan plan",
+    "Lo que normalmente son tres programas, con tres licencias y la misma información capturada tres veces, aquí es una sola cuenta desde el plan :plan.": "What is usually three programs, with three licenses and the same data entered three times, is a single account here from the :plan plan.",
+    "No. Te registras con tu correo y usas el plan Básico durante 14 días. Los demás planes se contratan desde el primer día.": "No. You sign up with your email and use the Basic plan for 14 days. The other plans are paid from day one.",
+    "Emprendedor": "Entrepreneur",
+    "ERP, CRM y contabilidad para negocios pequeños.": "ERP, CRM and accounting for small businesses.",
+    "Contabilidad de tu empresa (1 RFC)": "Your company's accounting (1 RFC)",
+    "Tu contador se conecta desde su despacho": "Your accountant connects from their firm"
 }

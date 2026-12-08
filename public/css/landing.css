@@ -279,8 +279,13 @@
   .lp-pilares-mas { justify-self: center; line-height: 1; }
   .lp-comparar tbody th, .lp-comparar thead th:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; }
 }
-.lp-planes-grupo { display: flex; align-items: center; justify-content: center; gap: .5rem; margin: 3rem 0 1.4rem; font-size: 1.3rem; font-weight: 800; scroll-margin-top: 80px; }
-.lp-planes-grupo svg { color: #059669; }
+.lp-planes-grupo { display: flex; flex-direction: column; align-items: center; text-align: center; margin: 2.5rem 0 2.25rem; scroll-margin-top: 90px; }
+.lp-planes-grupo + .lp-planes { margin-bottom: 1rem; }
+.lp-planes ~ .lp-planes-grupo { margin-top: 5rem; padding-top: 4rem; border-top: 1px solid var(--lp-borde); }
+.lp-planes-grupo-icono { display: inline-flex; padding: .7rem; border-radius: 14px; background: rgba(37, 99, 235, .1); color: var(--primary-color); }
+#planes-despacho .lp-planes-grupo-icono { background: rgba(5, 150, 105, .12); color: #059669; }
+.lp-planes-grupo h3 { margin-top: .9rem; font-size: clamp(1.5rem, 2.6vw, 1.95rem); font-weight: 800; letter-spacing: -.02em; }
+.lp-planes-grupo p { margin-top: .45rem; color: var(--text-muted); font-size: 1.02rem; }
 
 /* Servidor dedicado: tarjeta ancha bajo los planes */
 .lp-dedicado { display: grid; grid-template-columns: 1fr 1.2fr; gap: 2rem; align-items: center; margin-top: 3rem; padding: 2rem;
