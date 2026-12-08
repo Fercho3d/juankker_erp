@@ -93,6 +93,9 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   Ambos comparten el tope `CRM_ENVIOS_POR_DIA` y mandan un resumen al buzón
   de la empresa; no se manda copia de cada correo (gasta cupo), el texto
   completo queda en la bitácora del prospecto. `--simular` no manda nada.
+  Antes del primer correo, `CorreoEntregable::motivo` descarta errores de dedo de
+  los proveedores comunes (hptmail.com) y dominios sin MX: deja una nota en la
+  bitácora (y con ella ya no vuelve a salir). En pruebas, `CorreoEntregable::$dns`.
 - **WhatsApp con IA** (`/crm/whatsapp`), **apagado** con `WHATSAPP_IA_ACTIVO` hasta
   tener la llave de Anthropic (sin él no hay menú ni pantalla y no se anuncia): asistente que contesta el WhatsApp de
   cada empresa con Claude (`App\Support\WhatsApp\Asistente`, modelo en

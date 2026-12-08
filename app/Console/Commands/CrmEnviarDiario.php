@@ -2,10 +2,12 @@
 
 namespace App\Console\Commands;
 
+use App\Models\CrmActivity;
 use App\Models\CrmBorrador;
 use App\Models\Lead;
 use App\Models\User;
 use App\Support\Campanas;
+use App\Support\CorreoEntregable;
 use App\Support\EnvioDeCorreos;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
@@ -73,8 +75,35 @@ class CrmEnviarDiario extends Command
                 'CASE WHEN municipio IS NULL OR municipio IN ('.implode(',', array_fill(0, count(Lead::MUNICIPIOS_LOCALES), '?')).') THEN 0 ELSE 1 END',
                 Lead::MUNICIPIOS_LOCALES))
             ->mejoresPrimero($organizationId)
-            ->limit($campana['por_dia'])
-            ->get();
+            // De más, por los que se descartan abajo
+            ->limit($campana['por_dia'] * 3)
+            ->get()
+            ->filter(fn (Lead $lead) => $this->entregable($lead))
+            ->take($campana['por_dia'])
+            ->values();
+    }
+
+    /**
+     * Un correo que rebotaría no se manda: queda una nota en la bitácora del
+     * prospecto (con ella ya no vuelve a salir en ninguna campaña).
+     */
+    private function entregable(Lead $lead): bool
+    {
+        $motivo = CorreoEntregable::motivo($lead->email);
+        if ($motivo === null) {
+            return true;
+        }
+
+        $this->line("   omitido: {$lead->empresa} <{$lead->email}> · {$motivo}");
+        if (! $this->option('simular')) {
+            CrmActivity::create([
+                'organization_id' => $lead->organization_id, 'lead_id' => $lead->id, 'tipo' => 'nota',
+                'descripcion' => "No se le escribió: {$motivo} Si consigues el correo correcto, escríbele desde su ficha.",
+                'completada_at' => now(),
+            ]);
+        }
+
+        return false;
     }
 
     /** Manda el primer correo a cada uno; false si se acabó el cupo del día. */

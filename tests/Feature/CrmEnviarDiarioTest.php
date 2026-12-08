@@ -9,6 +9,7 @@ use App\Models\Lead;
 use App\Models\Plan;
 use App\Models\User;
 use App\Support\Campanas;
+use App\Support\CorreoEntregable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
@@ -41,6 +42,14 @@ class CrmEnviarDiarioTest extends TestCase
             'services.crm_envio.por_dia' => 50,
         ]);
         RateLimiter::clear('crm-envio:'.$this->org);
+        // Sin DNS en las pruebas: todo dominio recibe, salvo los marcados.
+        CorreoEntregable::$dns = fn (string $dominio) => ! str_starts_with($dominio, 'noexiste');
+    }
+
+    protected function tearDown(): void
+    {
+        CorreoEntregable::$dns = null;
+        parent::tearDown();
     }
 
     private function prospecto(string $empresa): Lead
@@ -226,5 +235,27 @@ class CrmEnviarDiarioTest extends TestCase
         $despues = Campanas::primerCorreo('despachos', $sinSector)['cuerpo'];
         $this->assertStringContainsString('Desde $999 + IVA al mes', $despues);
         $this->assertStringNotContainsString('conserva ese precio', $despues);
+    }
+
+    public function test_no_escribe_a_correos_que_rebotarian_y_lo_anota(): void
+    {
+        $dedo = $this->prospecto('Dedo');
+        $dedo->update(['email' => 'contador@hptmail.com']);
+        $sinMx = $this->prospecto('SinMx');
+        $sinMx->update(['email' => 'info@noexiste-despacho.mx']);
+        $bueno = $this->prospecto('Bueno');
+
+        $this->artisan('crm:enviar-diario')->assertSuccessful();
+
+        $this->assertNotNull(CrmBorrador::where('lead_id', $bueno->id)->value('enviado_at'));
+        foreach ([$dedo, $sinMx] as $lead) {
+            $this->assertFalse(CrmBorrador::where('lead_id', $lead->id)->exists());
+            $this->assertStringContainsString('No se le escribió', CrmActivity::where('lead_id', $lead->id)->value('descripcion'));
+        }
+        $this->assertStringContainsString('error de dedo de hotmail.com', CrmActivity::where('lead_id', $dedo->id)->value('descripcion'));
+
+        // Al día siguiente ya no se vuelven a revisar.
+        $this->artisan('crm:enviar-diario')->assertSuccessful();
+        $this->assertSame(1, CrmActivity::where('lead_id', $dedo->id)->count());
     }
 }
