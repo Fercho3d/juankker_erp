@@ -594,8 +594,14 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
 ### Portada pública
 
 `welcome.blade.php` (estilos en `public/css/landing.css`, con las variables de
-`app.css` para el modo oscuro): módulos, pasos, planes con precio desde `plans`
-(respeta `show_plans`/`show_prices` de superadmin) y preguntas. **Sólo se anuncia
+`app.css` para el modo oscuro; la franja del despacho es oscura en los dos
+temas): portada, sellos, los dos públicos (negocio y despacho), módulos del
+negocio, del ticket a la declaración, despacho contable (con migración desde
+CONTPAQi y "Solicitar el despacho" por correo a `legal.correo`, porque ningún
+plan lo trae), Claude/MCP, seguridad, pasos, planes con precio desde `plans`
+(respeta `show_plans`/`show_prices` de superadmin) y preguntas. No se anuncian
+el WhatsApp con IA (apagado), la exportación TXT a CONTPAQi (sin probar con un
+despacho real) ni compras, nómina o producción del ERP (no tienen pantallas). **Sólo se anuncia
 lo que el sistema hace**: la lista vieja (`config/erp_features.php`) prometía
 tienda en línea, monedero, autofactura y cotizaciones que no existen.
 

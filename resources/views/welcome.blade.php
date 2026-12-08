@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=4">@endpush
+@push('styles')<link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=5">@endpush
 
 @section('content')
 @php
@@ -10,28 +10,101 @@
         'recibo' => '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
         'cfdi' => '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/>',
         'crm' => '<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
-        'wa' => '<path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5Z"/><path d="M9 9.5c.3 1.9 2.6 4.2 4.5 4.5l1.2-1.1 1.8.9"/>',
         'sat' => '<path d="M4 20h16M7 16v-5M11 16V7M15 16v-3M19 16V9"/>',
         'equipo' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.3 3.3-5.5 6.5-5.5s5.8 2.2 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.9.8 3.1 2.6 3.5 5.2"/>',
         'ia' => '<path d="M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6z"/><path d="M18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z"/>',
         'check' => '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
         'flecha' => '<path d="M5 12h14M13 6l6 6-6 6"/>',
+        'tablero' => '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+        'campana' => '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+        'nube' => '<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8a4 4 0 0 1 0 10z"/><path d="M12 11v6M9.5 14.5 12 17l2.5-2.5"/>',
+        'rayo' => '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+        'libro' => '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 19.5V4.5M8 7h8M8 11h6"/>',
+        'calc' => '<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8 6.5h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/>',
+        'banco' => '<path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',
+        'grafica' => '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/>',
+        'alerta' => '<path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/>',
+        'edificio' => '<path d="M4 21V5l8-3v19M12 8l8 3v10M2 21h20M8 9h.01M8 13h.01M8 17h.01M16 14h.01M16 18h.01"/>',
+        'portal' => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+        'reloj' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        'migrar' => '<path d="M4 7h13l-3-3M20 17H7l3 3"/>',
+        'escudo' => '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>',
+        'llave' => '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/>',
+        'candado' => '<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5M12 14.5v2"/>',
+        'servidor' => '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+        'lista' => '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+        'celular' => '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+        'correo' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/>',
+        'luna' => '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+        'descarga' => '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>',
+        'codigo' => '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
+        'chat' => '<path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/>',
+        'subir' => '<path d="M12 21V9M7 14l5-5 5 5M4 4h16"/>',
     ];
     $svg = fn ($k, $w = 22) => '<svg width="'.$w.'" height="'.$w.'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$i[$k].'</svg>';
+    $correo = config('legal.correo');
+    $solicitarDespacho = 'mailto:'.$correo.'?subject='.rawurlencode(__('Quiero el módulo de despacho contable'));
+
+    $sellos = [
+        ['cfdi', __('CFDI 4.0')],
+        ['sat', __('Contabilidad electrónica 1.3')],
+        ['lista', __('DIOT 2025')],
+        ['nube', __('Descarga masiva del SAT')],
+        ['ia', __('Conector para Claude')],
+        ['celular', __('Se instala como app')],
+    ];
     $modulos = [
         ['pos', '#2563eb', __('Punto de venta'), __('Cobra en segundos con lector de código de barras o pantalla táctil, en efectivo o con tarjeta, e imprime el ticket.')],
         ['caja', '#0891b2', __('Productos e inventario'), __('Variantes por talla, color o lo que necesites, marcas, categorías y existencias que se descuentan solas con cada venta.')],
         ['recibo', '#7c3aed', __('Ventas y clientes'), __('El historial de cada venta y de cada cliente, con sus datos fiscales listos para facturar.')],
+        ['tablero', '#4f46e5', __('Tablero de inicio'), __('Al entrar ves las ventas de hoy y del mes, lo más vendido, lo que se está acabando y tus pendientes.')],
         ['cfdi', '#059669', __('Facturación CFDI 4.0'), __('Factura desde la venta con un clic: XML, PDF con QR del SAT, cancelación con motivo y avisos cuando se acaban tus timbres.')],
+        ['sat', '#0284c7', __('Tus facturas y declaraciones'), __('Desde el plan Profesional: descarga del SAT tus facturas emitidas y recibidas y prepara tus declaraciones con los números a la mano.')],
         ['crm', '#ea580c', __('CRM y seguimiento'), __('Tu embudo de prospectos, los pendientes del día y el seguimiento por correo para que ninguna venta se enfríe.')],
-        ['sat', '#0284c7', __('Contabilidad con el SAT'), __('Desde el plan Profesional: descarga tus facturas emitidas y recibidas directo del SAT y prepara tus declaraciones con los números a la mano.')],
         ['equipo', '#db2777', __('Equipo y permisos'), __('Invita a tu equipo y decide qué ve cada quien: cajero, almacén, vendedor o administrador.')],
-        ['ia', '#ca8a04', __('Tu ERP dentro de Claude'), __('Conecta tu cuenta con Claude y pregúntale por escrito por tus ventas, clientes o pendientes, desde la computadora o el celular.')],
+    ];
+    $flujo = [
+        ['pos', __('Vendes'), __('en el punto de venta')],
+        ['cfdi', __('Facturas'), __('con CFDI 4.0')],
+        ['libro', __('Se contabiliza'), __('póliza por factura y por día')],
+        ['calc', __('Declaras'), __('con el papel de trabajo listo')],
+    ];
+    $despacho = [
+        ['campana', __('Tablero de pendientes'), __('Cada cliente con su declaración del mes, la fecha límite y sus alertas por prioridad. Resumen por correo los días 10 y 15.')],
+        ['nube', __('Descarga masiva del SAT'), __('Con la e.firma de cada RFC, guardada cifrada, bajas sus facturas emitidas y recibidas sin entrar al portal.')],
+        ['rayo', __('Contabilización automática'), __('Cada CFDI se vuelve póliza: ingresos, gastos, pagos, nómina, IEPS, impuestos locales y moneda extranjera. Lo que no se puede queda pendiente con su motivo.')],
+        ['libro', __('Catálogo con código agrupador'), __('Plantillas por giro, saldos iniciales, cierre del ejercicio y reglas que recuerdan la cuenta de cada proveedor.')],
+        ['sat', __('Contabilidad electrónica y DIOT'), __('XML 1.3 de catálogo, balanza y pólizas validados contra los esquemas oficiales, y el TXT de la DIOT.')],
+        ['calc', __('Papel de trabajo de ISR e IVA'), __('Pagos provisionales de 601, 612, 606 y RESICO (también personas morales), con proporción de IVA, PTU y depreciación.')],
+        ['banco', __('Conciliación bancaria'), __('Sube el estado de cuenta, liga cada movimiento con su póliza y concilia también cuentas en dólares.')],
+        ['grafica', __('Reportes contables'), __('Balanza, auxiliares, diario y mayor, resultados, balance, flujo de efectivo, márgenes, cartera y centros de costo. A Excel o impresos.')],
+        ['alerta', __('Estatus SAT y lista 69-B'), __('Revisa cada noche qué facturas se cancelaron y avisa si un proveedor aparece en la lista de operaciones simuladas.')],
+        ['edificio', __('Activos, cuotas y nómina'), __('Depreciación con las tasas de ley, cuotas del IMSS e ISN del resumen del SUA y pólizas de nómina desde los recibos.')],
+        ['portal', __('Portal para tus clientes'), __('Tus clientes ven sus resultados, impuestos y facturas con un enlace a su correo, sin cuenta y sin poder cambiar nada.')],
+        ['reloj', __('Bitácora y respaldos'), __('Quién hizo qué y cuándo en cada cliente, y un ZIP con los XML y la contabilidad de cada ejercicio.')],
+    ];
+    $seguridad = [
+        ['candado', __('Verificación en dos pasos'), __('Con una app de códigos en tu celular, o entra con un código que te llega al correo.')],
+        ['llave', __('e.firma en bóveda cifrada'), __('Con una llave que no está en la base de datos ni en el código. Usarla pide confirmar tu identidad.')],
+        ['escudo', __('Cada empresa ve sólo lo suyo'), __('Probamos cada pantalla atacándola desde otra cuenta para que nadie vea datos ajenos.')],
+        ['servidor', __('En Amazon Web Services'), __('El sistema y tu información corren en servidores de AWS.')],
+        ['lista', __('Bitácora de cambios'), __('Lo importante queda registrado con usuario, fecha y detalle.')],
+        ['celular', __('Límite de dispositivos'), __('Cada usuario entra en dos navegadores a la vez, para que la contraseña no se comparta.')],
+    ];
+    $extras = [
+        ['descarga', __('Instálalo como app'), __('En la computadora o el celular, sin tienda de apps.')],
+        ['luna', __('Modo oscuro'), __('Claro, oscuro o el de tu sistema.')],
+        ['portal', __('Español e inglés'), __('Cada usuario elige su idioma.')],
+        ['celular', __('Hecho para el celular'), __('Cada pantalla se acomoda a tu teléfono.')],
     ];
     $preguntas = [
         [__('¿Necesito tarjeta para la prueba?'), __('No. Te registras con tu correo y usas el plan Básico durante 14 días. Profesional y Enterprise se contratan desde el primer día.')],
         [__('¿Qué pasa cuando termina la prueba?'), __('Para seguir usándolo contratas el plan que te acomode. Si no contratas, tu cuenta queda en pausa y tu información se conserva para cuando regreses.')],
         [__('¿Cuánto cuesta facturar?'), __('La facturación es un adicional de cualquier plan: un paquete de :n timbres por $:p + IVA al año, con el alta de tu RFC, configuración y soporte incluidos. La pides y la pagas desde el sistema y queda lista en aproximadamente :d días hábiles.', ['n' => number_format($paquete['timbres']), 'p' => number_format($paquete['subtotal'], 0), 'd' => config('services.pac.dias_activacion')])],
+        [__('Soy contador, ¿cómo contrato el despacho?'), __('El módulo de despacho contable se activa por solicitud: escríbenos a :correo, te lo dejamos listo y te ayudamos a dar de alta a tus clientes.', ['correo' => $correo])],
+        [__('¿Puedo traer mi contabilidad de CONTPAQi?'), __('Sí. Sube los XML de contabilidad electrónica (catálogo, balanza y pólizas) y queda tu historial con sus saldos. Si prefieres, nos mandas el respaldo .bak desde el sistema y nosotros hacemos la migración.')],
+        [__('¿Es seguro guardar la e.firma?'), __('Se guarda cifrada con una llave aparte de la base de datos, usarla exige verificación en dos pasos y te avisamos por correo cada vez que se da de alta o se quita. Sólo se usa para descargar las facturas del SAT.')],
+        [__('¿Cómo funciona con Claude?'), __('Agregas el conector en Claude (web, escritorio o celular), autorizas tu cuenta y le preguntas por escrito. Con el CRM consulta prospectos y pendientes; con el despacho, lo que falta por contabilizar, balanzas e impuestos. Puedes desconectarlo cuando quieras.')],
         [__('¿Puedo cambiar de plan o cancelar?'), __('Sí, cuando quieras. Si subes de plan pagas sólo la diferencia por los días que faltan; si cancelas, conservas lo que ya pagaste hasta el final del periodo.')],
         [__('¿Mis datos están seguros?'), __('Cada empresa ve sólo su información, las contraseñas y llaves van cifradas y el sistema corre en servidores de Amazon Web Services.')],
     ];
@@ -42,42 +115,88 @@
     <section class="lp-hero">
         <div class="lp-wrap lp-hero-grid">
             <div>
-                <span class="lp-chip">{{ __('ERP en la nube para negocios en México') }}</span>
-                <h1>{{ __('Vende, controla tu inventario y factura') }} <span>{{ __('desde un solo sistema.') }}</span></h1>
-                <p class="lp-lede">{{ __('Punto de venta, inventario, clientes, CRM y facturación CFDI 4.0. Sin instalar nada y desde cualquier dispositivo.') }}</p>
+                <span class="lp-chip">{!! $svg('ia', 15) !!} {{ __('ERP y contabilidad en la nube para México') }}</span>
+                <h1>{{ __('Vende, factura y lleva la contabilidad') }} <span>{{ __('en un solo sistema.') }}</span></h1>
+                <p class="lp-lede">{{ __('Punto de venta, inventario, CRM y facturación CFDI 4.0 para tu negocio, y un módulo completo para despachos contables que llevan muchos RFC. Sin instalar nada.') }}</p>
                 <div class="lp-acciones">
                     <a href="{{ route('register') }}" class="lp-btn lp-btn-primario">{{ __('Prueba gratis 14 días') }} {!! $svg('flecha', 18) !!}</a>
-                    @if($planes->isNotEmpty())<a href="#planes" class="lp-btn lp-btn-sec">{{ __('Ver planes y precios') }}</a>@endif
+                    <a href="#despacho" class="lp-btn lp-btn-sec">{!! $svg('edificio', 18) !!} {{ __('Soy contador') }}</a>
                 </div>
                 <ul class="lp-confianza">
                     <li>{!! $svg('check', 16) !!} {{ __('Sin tarjeta para la prueba') }}</li>
-                    <li>{!! $svg('check', 16) !!} {{ __('Facturación CFDI 4.0') }}</li>
+                    <li>{!! $svg('check', 16) !!} {{ __('Conectado al SAT') }}</li>
                     <li>{!! $svg('check', 16) !!} {{ __('Soporte en Aguascalientes') }}</li>
                 </ul>
             </div>
 
             {{-- Muestra del sistema (ilustrativa) --}}
-            <div class="lp-panel" aria-hidden="true">
-                <div class="lp-panel-barra"><i></i><i></i><i></i><span>{{ __('Resumen de hoy') }}</span></div>
-                <div class="lp-panel-kpis">
-                    <div><small>{{ __('Ventas') }}</small><b>$18,420</b><em class="sube">+12%</em></div>
-                    <div><small>{{ __('Tickets') }}</small><b>64</b><em>{{ __('hoy') }}</em></div>
-                    <div><small>{{ __('Facturas') }}</small><b>11</b><em>{{ __('timbradas') }}</em></div>
+            <div class="lp-escena" aria-hidden="true">
+                <div class="lp-panel">
+                    <div class="lp-panel-barra"><i></i><i></i><i></i><span>{{ __('Resumen de hoy') }}</span></div>
+                    <div class="lp-panel-kpis">
+                        <div><small>{{ __('Ventas') }}</small><b>$18,420</b><em class="sube">+12%</em></div>
+                        <div><small>{{ __('Tickets') }}</small><b>64</b><em>{{ __('hoy') }}</em></div>
+                        <div><small>{{ __('Facturas') }}</small><b>11</b><em>{{ __('timbradas') }}</em></div>
+                    </div>
+                    <div class="lp-panel-grafica">@foreach([38, 52, 44, 66, 58, 74, 90] as $h)<span style="height: {{ $h }}%"></span>@endforeach</div>
+                    <div class="lp-panel-lista">
+                        <div><span class="punto rojo"></span>{{ __('Aceite 5W30 · quedan 3') }}<em>{{ __('Stock bajo') }}</em></div>
+                        <div><span class="punto verde"></span>{{ __('Factura A-128 · $2,436.00') }}<em>{{ __('Timbrada') }}</em></div>
+                        <div><span class="punto azul"></span>{{ __('Prospecto: Refaccionaria del Centro') }}<em>{{ __('Llamar hoy') }}</em></div>
+                    </div>
                 </div>
-                <div class="lp-panel-grafica">@foreach([38, 52, 44, 66, 58, 74, 90] as $h)<span style="height: {{ $h }}%"></span>@endforeach</div>
-                <div class="lp-panel-lista">
-                    <div><span class="punto rojo"></span>{{ __('Aceite 5W30 · quedan 3') }}<em>{{ __('Stock bajo') }}</em></div>
-                    <div><span class="punto verde"></span>{{ __('Factura A-128 · $2,436.00') }}<em>{{ __('Timbrada') }}</em></div>
-                    <div><span class="punto azul"></span>{{ __('Prospecto: Refaccionaria del Centro') }}<em>{{ __('Llamar hoy') }}</em></div>
-                </div>
+                <div class="lp-flota lp-flota-1"><span style="--c: #059669">{!! $svg('libro', 18) !!}</span><div><b>{{ __('Póliza I-214') }}</b><small>{{ __('Contabilizada sola') }}</small></div></div>
+                <div class="lp-flota lp-flota-2"><span style="--c: #7c3aed">{!! $svg('nube', 18) !!}</span><div><b>{{ __('148 CFDI del SAT') }}</b><small>{{ __('Descargados anoche') }}</small></div></div>
             </div>
         </div>
     </section>
 
-    {{-- Módulos --}}
-    <section class="lp-seccion" id="modulos">
+    {{-- Lo que cumple --}}
+    <div class="lp-sellos">
+        <div class="lp-wrap">
+            @foreach($sellos as [$icono, $texto])<span>{!! $svg($icono, 18) !!} {{ $texto }}</span>@endforeach
+        </div>
+    </div>
+
+    {{-- Para quién --}}
+    <section class="lp-seccion">
         <div class="lp-wrap">
             <div class="lp-cabeza">
+                <h2>{{ __('Un sistema, dos formas de usarlo') }}</h2>
+                <p>{{ __('Para el negocio que vende todos los días y para el contador que lleva la contabilidad de muchos.') }}</p>
+            </div>
+            <div class="lp-publicos">
+                <a href="#negocio" class="lp-publico" style="--c: #2563eb">
+                    <span class="lp-publico-ico">{!! $svg('pos', 28) !!}</span>
+                    <h3>{{ __('Para tu negocio') }}</h3>
+                    <p>{{ __('Vende, controla tu inventario, da seguimiento a tus clientes y factura sin cambiar de sistema.') }}</p>
+                    <ul>
+                        <li>{!! $svg('check', 16) !!} {{ __('Punto de venta e inventario') }}</li>
+                        <li>{!! $svg('check', 16) !!} {{ __('Facturación CFDI 4.0') }}</li>
+                        <li>{!! $svg('check', 16) !!} {{ __('CRM y equipo con permisos') }}</li>
+                    </ul>
+                    <b>{{ __('Ver módulos') }} {!! $svg('flecha', 16) !!}</b>
+                </a>
+                <a href="#despacho" class="lp-publico" style="--c: #059669">
+                    <span class="lp-publico-ico">{!! $svg('edificio', 28) !!}</span>
+                    <h3>{{ __('Para despachos contables') }}</h3>
+                    <p>{{ __('Todos tus RFC en un tablero: descarga del SAT, pólizas automáticas, impuestos y reportes.') }}</p>
+                    <ul>
+                        <li>{!! $svg('check', 16) !!} {{ __('Contabilización desde los CFDI') }}</li>
+                        <li>{!! $svg('check', 16) !!} {{ __('Contabilidad electrónica y DIOT') }}</li>
+                        <li>{!! $svg('check', 16) !!} {{ __('Migración desde CONTPAQi') }}</li>
+                    </ul>
+                    <b>{{ __('Ver el despacho') }} {!! $svg('flecha', 16) !!}</b>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    {{-- Módulos del negocio --}}
+    <section class="lp-seccion lp-alt" id="negocio">
+        <div class="lp-wrap">
+            <div class="lp-cabeza">
+                <span class="lp-kicker">{{ __('Para tu negocio') }}</span>
                 <h2>{{ __('Todo lo que tu negocio usa cada día') }}</h2>
                 <p>{{ __('Empieza con lo básico y activa más módulos conforme creces.') }}</p>
             </div>
@@ -88,6 +207,103 @@
                         <h3>{{ $titulo }}</h3>
                         <p>{{ $texto }}</p>
                     </article>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
+    {{-- Del ticket a la declaración --}}
+    <section class="lp-seccion">
+        <div class="lp-wrap">
+            <div class="lp-cabeza">
+                <h2>{{ __('Del ticket a la declaración, sin capturar dos veces') }}</h2>
+                <p>{{ __('Liga tu negocio con el módulo de despacho: las facturas timbradas y las ventas cobradas entran solas a la contabilidad.') }}</p>
+            </div>
+            <ol class="lp-flujo">
+                @foreach($flujo as $n => [$icono, $titulo, $texto])
+                    <li>
+                        <span class="lp-flujo-ico">{!! $svg($icono, 26) !!}<b>{{ $n + 1 }}</b></span>
+                        <h3>{{ $titulo }}</h3>
+                        <p>{{ $texto }}</p>
+                    </li>
+                @endforeach
+            </ol>
+        </div>
+    </section>
+
+    {{-- Despacho contable --}}
+    <section class="lp-despacho" id="despacho">
+        <div class="lp-wrap">
+            <div class="lp-cabeza">
+                <span class="lp-kicker">{{ __('Para despachos contables') }}</span>
+                <h2>{{ __('La contabilidad de todos tus clientes, en un solo tablero') }}</h2>
+                <p>{{ __('Del XML a la declaración: descarga, contabiliza, revisa y entrega, con todo lo que pide el SAT.') }}</p>
+            </div>
+            <div class="lp-dgrid">
+                @foreach($despacho as [$icono, $titulo, $texto])
+                    <article class="lp-ditem">
+                        <span>{!! $svg($icono) !!}</span>
+                        <div><h3>{{ $titulo }}</h3><p>{{ $texto }}</p></div>
+                    </article>
+                @endforeach
+            </div>
+
+            <div class="lp-migra">
+                <span class="lp-migra-ico">{!! $svg('migrar', 30) !!}</span>
+                <div>
+                    <h3>{{ __('¿Vienes de CONTPAQi?') }}</h3>
+                    <p>{{ __('Sube los XML de contabilidad electrónica y quedan tu catálogo, saldos y pólizas. O mándanos el respaldo .bak desde el sistema y nosotros hacemos la migración.') }}</p>
+                </div>
+                <a href="{{ $solicitarDespacho }}" class="lp-btn lp-btn-blanco">{!! $svg('correo', 18) !!} {{ __('Solicitar el despacho') }}</a>
+            </div>
+            <p class="lp-despacho-nota">{{ __('El módulo de despacho se activa por solicitud. Escríbenos a :correo y lo dejamos listo con tus clientes.', ['correo' => $correo]) }}</p>
+        </div>
+    </section>
+
+    {{-- Claude --}}
+    <section class="lp-seccion lp-alt" id="claude">
+        <div class="lp-wrap lp-claude">
+            <div>
+                <span class="lp-kicker">{{ __('Inteligencia artificial') }}</span>
+                <h2>{{ __('Tu ERP y tu despacho, dentro de Claude') }}</h2>
+                <p class="lp-claude-texto">{{ __('Conecta tu cuenta con Claude como conector y pregúntale por escrito, desde la computadora o el celular. Lee tus datos con los mismos permisos que tienes en el sistema.') }}</p>
+                <ul class="lp-claude-lista">
+                    <li><span style="--c: #ea580c">{!! $svg('crm', 18) !!}</span><div><b>{{ __('CRM') }}</b>{{ __('Tus pendientes del día, el embudo y la ficha de cada prospecto; registra actividades por ti.') }}</div></li>
+                    <li><span style="--c: #059669">{!! $svg('edificio', 18) !!}</span><div><b>{{ __('Despacho') }}</b>{{ __('Qué falta por contabilizar, balanzas, impuestos y reportes; con tu permiso elige cuentas y sube XML.') }}</div></li>
+                    <li><span style="--c: #2563eb">{!! $svg('codigo', 18) !!}</span><div><b>{{ __('API') }}</b>{{ __('Y si tienes sistemas propios, la misma información por API con tokens de sólo lectura o de escritura.') }}</div></li>
+                </ul>
+            </div>
+            <div class="lp-chat" aria-hidden="true">
+                <div class="lp-chat-barra">{!! $svg('ia', 16) !!} Claude <em>{{ __('conectado a Juancker') }}</em></div>
+                <p class="yo">{{ __('¿Qué clientes tienen pendiente la declaración de noviembre?') }}</p>
+                <div class="el">
+                    <p>{{ __('Revisé el tablero del despacho. Son 3:') }}</p>
+                    <ul>
+                        <li><b>Ferretería Robles</b> · {{ __('12 CFDI sin contabilizar') }}</li>
+                        <li><b>Café La Estación</b> · {{ __('falta conciliar el banco') }}</li>
+                        <li><b>Transportes Aguila</b> · {{ __('lista para presentar') }}</li>
+                    </ul>
+                    <p>{{ __('¿Contabilizo los pendientes de Ferretería Robles?') }}</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- Seguridad --}}
+    <section class="lp-seccion" id="seguridad">
+        <div class="lp-wrap">
+            <div class="lp-cabeza">
+                <h2>{{ __('Tu información, bien guardada') }}</h2>
+                <p>{{ __('Manejas facturas, e.firmas y la contabilidad de tus clientes: la seguridad no es opcional.') }}</p>
+            </div>
+            <div class="lp-seguridad">
+                @foreach($seguridad as [$icono, $titulo, $texto])
+                    <article><span>{!! $svg($icono) !!}</span><h3>{{ $titulo }}</h3><p>{{ $texto }}</p></article>
+                @endforeach
+            </div>
+            <div class="lp-extras">
+                @foreach($extras as [$icono, $titulo, $texto])
+                    <div><span>{!! $svg($icono, 20) !!}</span><b>{{ $titulo }}</b><small>{{ $texto }}</small></div>
                 @endforeach
             </div>
         </div>
@@ -174,7 +390,10 @@
         <div class="lp-wrap">
             <h2>{{ __('Pruébalo con tu propio negocio') }}</h2>
             <p>{{ __('14 días del plan Básico, sin tarjeta y sin compromiso.') }}</p>
-            <a href="{{ route('register') }}" class="lp-btn lp-btn-blanco">{{ __('Crear mi cuenta gratis') }} {!! $svg('flecha', 18) !!}</a>
+            <div class="lp-cierre-acciones">
+                <a href="{{ route('register') }}" class="lp-btn lp-btn-blanco">{{ __('Crear mi cuenta gratis') }} {!! $svg('flecha', 18) !!}</a>
+                <a href="{{ $solicitarDespacho }}" class="lp-btn lp-btn-linea">{!! $svg('edificio', 18) !!} {{ __('Solicitar el despacho') }}</a>
+            </div>
         </div>
     </section>
 
