@@ -17,8 +17,9 @@ class DenueMunicipio extends Command
 {
     protected $signature = 'denue:municipio
                             {entidad : Clave del estado, p. ej. 11}
-                            {municipio : Clave del municipio, p. ej. 020}
-                            {--min-estrato=2 : Estrato mínimo de personal (2 = 6 a 10 personas)}
+                            {municipio : Clave del municipio, p. ej. 020 (0 = todo el estado)}
+                            {--clase=* : Sólo estas clases SCIAN, p. ej. 541211 (despachos contables)}
+                            {--min-estrato=2 : Estrato mínimo de personal (1 = 0 a 5, 2 = 6 a 10 personas)}
                             {--importar : Da de alta los resultados en el CRM}
                             {--usuario= : Correo del dueño de los leads}';
 
@@ -41,8 +42,10 @@ class DenueMunicipio extends Command
             'municipio', 'colonia', 'calle', 'num_exterior', 'cp', 'codigo_act']);
 
         $total = 0;
-        foreach (range((int) $this->option('min-estrato'), 7) as $estrato) {
-            $total += $this->volcar($archivo, $token, $estrato);
+        foreach ($this->option('clase') ?: [null] as $clase) {
+            foreach (range((int) $this->option('min-estrato'), 7) as $estrato) {
+                $total += $this->volcar($archivo, $token, $estrato, $clase);
+            }
         }
         fclose($archivo);
         $this->info("El DENUE trajo {$total} negocios.");
@@ -50,6 +53,7 @@ class DenueMunicipio extends Command
         $resultado = $this->call('denue:csv', array_filter([
             'archivo' => $ruta,
             '--solo-con-contacto' => true,
+            '--min-personal' => (int) $this->option('min-estrato') <= 1 ? 0 : 6,
             '--limite' => 100000,
             '--importar' => $this->option('importar'),
             // Por omisión, al usuario del buzón que manda la prospección.
@@ -85,13 +89,15 @@ class DenueMunicipio extends Command
     }
 
     /** Escribe al CSV los negocios de un estrato, en lotes; devuelve cuántos fueron. */
-    private function volcar($archivo, string $token, int $estrato): int
+    private function volcar($archivo, string $token, int $estrato, ?string $clase = null): int
     {
         [$e, $m] = [$this->argument('entidad'), $this->argument('municipio')];
+        // Sector, subsector, rama y clase salen de la clave de la clase (54/541/5412/541211).
+        $actividad = $clase ? implode('/', [substr($clase, 0, 2), substr($clase, 0, 3), substr($clase, 0, 4), $clase]) : '0/0/0/0';
         $n = 0;
 
         for ($inicio = 1; ; $inicio += self::LOTE) {
-            $url = "https://www.inegi.org.mx/app/api/denue/v1/consulta/BuscarAreaActEstr/{$e}/{$m}/0/0/0/0/0/0/0/0/{$inicio}/"
+            $url = "https://www.inegi.org.mx/app/api/denue/v1/consulta/BuscarAreaActEstr/{$e}/{$m}/0/0/0/{$actividad}/0/{$inicio}/"
                 .($inicio + self::LOTE - 1)."/0/{$estrato}/{$token}";
             $filas = $this->pagina($url);
             if ($filas === null) {
