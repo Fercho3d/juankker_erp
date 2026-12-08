@@ -10,7 +10,7 @@
         @endforeach
     </nav>
     <h1 class="text-3xl font-bold text-gray-900 mb-2">@yield('titulo')</h1>
-    <p class="text-sm text-gray-500 mb-8">{{ config('legal.nombre_comercial') }} · {{ __('Última actualización: :fecha', ['fecha' => config('legal.actualizado')]) }}</p>
+    <p class="text-sm text-gray-500 mb-8">{{ config('legal.nombre_comercial') }} · {{ __('Última actualización: :fecha', ['fecha' => trim($__env->yieldContent('actualizado')) ?: config('legal.actualizado')]) }}</p>
     <div class="legal text-gray-700 leading-relaxed space-y-4">
         @yield('texto')
     </div>

@@ -1,5 +1,6 @@
 @extends('legal._pagina')
 @section('titulo', 'Aviso de privacidad')
+@section('actualizado', '8 de diciembre de 2026')
 
 @section('texto')
 @php($n = config('legal.nombre_comercial'))
@@ -34,6 +35,8 @@
 <p>Las empresas que usan ERP Juancker capturan datos de sus propios clientes, proveedores y empleados. Respecto de esos datos, la empresa es la responsable y {{ $n }} actúa como encargado: sólo los trata para prestarle el servicio. Para ejercer derechos sobre esos datos, diríjase directamente a la empresa correspondiente.</p>
 
 <p><b>e.firma (firma electrónica avanzada del SAT).</b> Si usted lo autoriza expresamente, guardamos su certificado (.cer), su llave privada (.key) y la contraseña de ésta con el único fin de descargar del SAT, a su nombre, sus propias facturas. Para usarla o subirla el sistema le exige verificación en dos pasos. Se guarda cifrada con una llave que no se encuentra en la base de datos ni en los respaldos, y nadie de {{ $n }} la consulta ni la usa para ningún otro fin. Guardamos la fecha y la dirección IP de su autorización y le avisamos por correo cada vez que se guarda o se elimina. Puede eliminarla en cualquier momento desde la sección Descarga SAT; al hacerlo se borra del sistema.</p>
+
+<p><b>Respaldos de CONTPAQi.</b> Si un despacho contable nos envía el respaldo de la contabilidad de uno de sus clientes para migrarla a {{ $n }}, lo usamos únicamente para eso: restaurarlo y cargar en el sistema el catálogo de cuentas, los saldos y las pólizas de ese RFC. El despacho debe autorizarlo expresamente al enviarlo, y guardamos la fecha y la dirección IP de esa autorización. El archivo se guarda fuera de las áreas públicas del sistema y sólo lo consulta el personal de soporte de {{ $n }} que hace la migración, que lo trabaja en un equipo protegido y borra su copia al terminar; cada descarga queda registrada. Se elimina del sistema a los {{ \App\Models\MigracionContpaqi::DIAS_ARCHIVO }} días de terminar la migración o de informar que no fue posible hacerla, o de inmediato si el despacho la cancela. No se usa para ningún otro fin ni se comparte con terceros. Respecto de los datos que contiene, el despacho y su cliente son los responsables y {{ $n }} actúa como encargado.</p>
 
 <h2>5. Sus derechos (ARCO) y revocación</h2>
 <p>Puede acceder a sus datos, rectificarlos, cancelarlos u oponerse a su tratamiento, así como revocar su consentimiento o limitar su uso, enviando un correo a <a href="mailto:{{ config('legal.correo') }}">{{ config('legal.correo') }}</a> con su nombre, el derecho que quiere ejercer, una identificación y, en su caso, el documento que acredite la representación. Respondemos en un máximo de 20 días hábiles y, si procede, lo hacemos efectivo dentro de los 15 días hábiles siguientes.</p>

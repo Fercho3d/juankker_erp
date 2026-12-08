@@ -81,7 +81,7 @@
             <textarea name="comentario" rows="2" maxlength="1000" class="{{ $input }} w-full text-sm" placeholder="{{ __('Opcional: versión de CONTPAQi, nombre de la empresa en CONTPAQi, desde qué mes quieres la información…') }}"></textarea>
             <label class="flex gap-2 text-xs text-gray-600">
                 <input type="checkbox" name="acepto" value="1" required class="mt-0.5">
-                <span>{{ __('Autorizo usar este respaldo sólo para migrar la contabilidad de este RFC. Se guarda fuera de lo público y se borra a los :d días de terminar.', ['d' => \App\Models\MigracionContpaqi::DIAS_ARCHIVO]) }}</span>
+                <span>{{ __('Autorizo usar este respaldo sólo para migrar la contabilidad de este RFC. Se guarda fuera de lo público y se borra a los :d días de terminar.', ['d' => \App\Models\MigracionContpaqi::DIAS_ARCHIVO]) }} <a href="{{ route('legal.privacidad') }}" target="_blank" class="underline">{{ __('Aviso de privacidad') }}</a></span>
             </label>
             <div class="flex items-center gap-3">
                 <button class="{{ $boton }} bg-indigo-600 text-white hover:bg-indigo-700">{{ __('Mandar respaldo') }}</button>
