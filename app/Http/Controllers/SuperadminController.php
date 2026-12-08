@@ -21,22 +21,70 @@ class SuperadminController extends Controller
 
     public function dashboard()
     {
+        $clientes = User::where('is_superadmin', false);
+        $inicioMes = now(DashboardController::ZONA)->startOfMonth()->utc();
         $kpis = [
             'orgs' => Organization::count(),
-            'orgs_activas' => Organization::where('subscription_status', 'active')->count(),
-            'orgs_trial' => Organization::where('subscription_status', 'trial')->count(),
+            'pagando' => Organization::where('subscription_status', 'active')->where('is_active', true)->count(),
+            'orgs_trial' => Organization::where('subscription_status', 'trial')->where('trial_ends_at', '>', now())->count(),
             'orgs_baja' => Organization::whereIn('subscription_status', ['expired', 'cancelled'])->count(),
-            'usuarios' => User::where('is_superadmin', false)->count(),
+            'nuevas_mes' => Organization::where('created_at', '>=', $inicioMes)->count(),
+            'nuevas_antes' => Organization::whereBetween('created_at', [$inicioMes->copy()->subMonth(), now()->subMonthNoOverflow()])->count(),
+            'usuarios' => (clone $clientes)->where('activo', true)->count(),
+            'activos_7' => (clone $clientes)->where('last_login_at', '>=', now()->subDays(7))->count(),
             'ingreso_mensual' => $this->mrr(),
         ];
 
-        $porPlan = Organization::selectRaw('plan, count(*) as total')
-            ->groupBy('plan')->pluck('total', 'plan');
+        return view('superadmin.dashboard', [
+            'kpis' => $kpis,
+            'altas' => $this->altasPorMes(12),
+            'accesos' => $this->accesosPorDia(30),
+            'porPlan' => Organization::selectRaw('plan, count(*) total')->groupBy('plan')->orderByDesc('total')->pluck('total', 'plan')
+                ->mapWithKeys(fn ($n, $key) => [Plan::withTrashed()->where('key', $key)->value('name') ?? $key => $n]),
+            'porEstado' => Organization::selectRaw('subscription_status, count(*) total')->groupBy('subscription_status')->pluck('total', 'subscription_status'),
+            'porVencer' => Organization::with('owner:id,name,email')->where('subscription_status', 'trial')
+                ->whereBetween('trial_ends_at', [now(), now()->addDays(7)])->orderBy('trial_ends_at')->limit(8)->get(),
+            'recientes' => Organization::with('owner:id,name,email')->latest()->limit(6)->get(),
+            'masActivas' => AuditLog::where('audit_logs.created_at', '>=', now()->subDays(30))->whereNotNull('organization_id')
+                ->join('organizations', 'organizations.id', '=', 'audit_logs.organization_id')
+                ->selectRaw('organizations.id, organizations.name, COUNT(*) eventos, MAX(audit_logs.created_at) ultima')
+                ->groupBy('organizations.id', 'organizations.name')->orderByDesc('eventos')->limit(6)->get(),
+            'ultimosAccesos' => (clone $clientes)->whereNotNull('last_login_at')->with('organization:id,name')->latest('last_login_at')->limit(8)->get(),
+        ]);
+    }
 
-        $porEstado = Organization::selectRaw('subscription_status, count(*) as total')
-            ->groupBy('subscription_status')->pluck('total', 'subscription_status');
+    /** Empresas dadas de alta por mes y el total acumulado al cierre de cada mes. */
+    private function altasPorMes(int $meses): array
+    {
+        $desde = now()->startOfMonth()->subMonths($meses - 1);
+        $porMes = Organization::where('created_at', '>=', $desde)
+            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') mes, COUNT(*) n")->groupBy('mes')->pluck('n', 'mes');
+        $acumulado = Organization::where('created_at', '<', $desde)->count();
 
-        return view('superadmin.dashboard', compact('kpis', 'porPlan', 'porEstado'));
+        return collect(range(0, $meses - 1))->map(function ($i) use ($desde, $porMes, &$acumulado) {
+            $mes = $desde->copy()->addMonths($i);
+            $n = (int) ($porMes[$mes->format('Y-m')] ?? 0);
+            $acumulado += $n;
+
+            return ['mes' => ucfirst($mes->translatedFormat('M y')), 'altas' => $n, 'total' => $acumulado];
+        })->all();
+    }
+
+    /** Inicios de sesión de los clientes por día (y cuántas personas distintas). */
+    private function accesosPorDia(int $dias): array
+    {
+        $hoy = now(DashboardController::ZONA)->startOfDay();
+        $porDia = AuditLog::where('action', 'login')->where('audit_logs.created_at', '>=', $hoy->copy()->subDays($dias - 1)->utc())
+            ->join('users', 'users.id', '=', 'audit_logs.user_id')->where('users.is_superadmin', false)
+            ->selectRaw("DATE(CONVERT_TZ(audit_logs.created_at, '+00:00', '-06:00')) dia, COUNT(*) n, COUNT(DISTINCT audit_logs.user_id) personas")
+            ->groupBy('dia')->get()->keyBy('dia');
+
+        return collect(range($dias - 1, 0))->map(function ($atras) use ($porDia, $hoy) {
+            $d = $hoy->copy()->subDays($atras);
+            $r = $porDia[$d->toDateString()] ?? null;
+
+            return ['dia' => $d->format('d/m'), 'accesos' => (int) ($r->n ?? 0), 'personas' => (int) ($r->personas ?? 0)];
+        })->all();
     }
 
     /** Ingreso mensual recurrente estimado según planes activos. */

@@ -192,6 +192,17 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   avisa—), datos y acceso de la empresa (`is_active`) y titular. Nunca actúa
   sobre otro superadmin; cada acción queda en el `AuditLog` de la empresa
   afectada. Pruebas en `tests/Feature/SuperadminCuentasTest.php`.
+  Su inicio (`SuperadminController::dashboard`) trae ingreso mensual
+  estimado, altas por mes, uso diario (logins del `AuditLog`), por plan y
+  estado, pruebas por vencer y empresas más activas (Chart.js por CDN).
+- **Tablero de inicio del ERP** (`DashboardController`, `/inicio`, "Inicio" en
+  el menú): ventas (hoy, mes vs. el mismo tramo del mes pasado, ticket, 30
+  días, lo más vendido), existencias bajas, CRM (pendientes, embudo por
+  etapa), facturado del mes, clientes y despacho. Cada sección sólo se
+  calcula si el perfil tiene el módulo y el plan lo incluye. Es la pantalla
+  de entrada de quien tiene algún módulo de `User::EN_EL_TABLERO`. Los cortes
+  de "hoy"/"mes" van en hora de México (`DashboardController::ZONA`; la app
+  guarda en UTC). Pruebas en `tests/Feature/DashboardTest.php`.
 - **La e.firma** (`EfirmaProtegida`, alias `efirma`, en todas las rutas `sat.*`):
   exige dos pasos activos y confirmación (código + Turnstile estricto) de hace
   menos de 15 min; nunca "entrando como" el cliente. Guardarla exige el permiso

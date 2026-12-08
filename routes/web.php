@@ -102,6 +102,8 @@ Route::middleware('auth')->group(function () {
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    Route::get('/inicio', [App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard');
+
     // Suscripción del tenant.
     Route::middleware('acceso:plan')->group(function () {
         Route::get('/suscripcion', [SubscriptionController::class, 'index'])->name('subscription.index');

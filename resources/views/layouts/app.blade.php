@@ -8,6 +8,9 @@
     if (auth()->check()) {
         $u = auth()->user();
         $secciones = [
+            '' => [
+                [__('Inicio'), 'dashboard', ['dashboard'], 'casa', false, null],
+            ],
             __('Ventas') => [
                 [__('Pendientes'), 'crm.pendientes', ['crm.pendientes'], 'agenda', true, 'crm'],
                 [__('Correos'), 'crm.correos', ['crm.correos'], 'correo', true, 'crm'],
@@ -104,7 +107,7 @@
         <nav class="shell-nav">
             @foreach ($nav as $seccion => $items)
                 <div class="shell-nav-section">
-                    <p class="shell-nav-label">{{ $seccion }}</p>
+                    @if ($seccion !== '')<p class="shell-nav-label">{{ $seccion }}</p>@endif
                     @foreach ($items as [$etiqueta, $href, $esActivo, $icono, $esPro])
                         <a href="{{ $href }}" class="shell-link {{ $esActivo ? 'is-active' : '' }}"
                            @if ($esActivo) aria-current="page" @endif aria-label="{{ $etiqueta }}">

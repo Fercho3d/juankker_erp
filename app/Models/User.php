@@ -81,7 +81,10 @@ class User extends Authenticatable
 
     /* -------------------- Perfil y accesos -------------------- */
 
-    /** Pantalla de inicio de cada módulo, en el orden en que se prefiere caer. */
+    /** Módulos que tienen algo en el tablero de inicio (`DashboardController`). */
+    private const EN_EL_TABLERO = ['crm', 'pos', 'ventas', 'productos', 'inventario', 'clientes', 'cfdi'];
+
+    /** Sin nada en el tablero: la pantalla de inicio de cada módulo, en el orden en que se prefiere caer. */
     private const INICIO_POR_MODULO = [
         'crm' => 'crm.pendientes',
         'pos' => 'pos.index',
@@ -156,6 +159,11 @@ class User extends Authenticatable
         $org = $this->organization;
         if ($org?->allowsModule('despacho') && ! $org->allowsModule('crm') && $this->puede('contabilidad')) {
             return route('despacho.index');
+        }
+
+        // Si el tablero de inicio le muestra algo, empieza ahí
+        if (array_intersect(self::EN_EL_TABLERO, $this->modulos())) {
+            return route('dashboard');
         }
 
         foreach (self::INICIO_POR_MODULO as $modulo => $ruta) {

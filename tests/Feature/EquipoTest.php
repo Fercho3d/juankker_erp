@@ -134,10 +134,10 @@ class EquipoTest extends TestCase
     {
         $ana = $this->miembro('Vendedor');
 
-        $this->actingAs($ana)->get('/productos')->assertRedirect(route('crm.pendientes'));
+        $this->actingAs($ana)->get('/productos')->assertRedirect(route('dashboard'));
         $this->actingAs($ana)->getJson('/productos')->assertForbidden();
-        $this->actingAs($ana)->get('/suscripcion')->assertRedirect(route('crm.pendientes'));
-        $this->actingAs($ana)->get('/equipo')->assertRedirect(route('crm.pendientes'));
+        $this->actingAs($ana)->get('/suscripcion')->assertRedirect(route('dashboard'));
+        $this->actingAs($ana)->get('/equipo')->assertRedirect(route('dashboard'));
     }
 
     public function test_el_menu_muestra_solo_lo_permitido(): void
@@ -159,8 +159,8 @@ class EquipoTest extends TestCase
         $catalogo = $this->miembro('Sólo catálogo');
 
         $this->actingAs($catalogo)->get('/productos')->assertOk();
-        $this->actingAs($catalogo)->get('/crm')->assertRedirect(route('productos.index'));
-        $this->actingAs($catalogo)->get('/')->assertRedirect(route('productos.index'));
+        $this->actingAs($catalogo)->get('/crm')->assertRedirect(route('dashboard'));
+        $this->actingAs($catalogo)->get('/')->assertRedirect(route('dashboard'));
     }
 
     public function test_un_permiso_inventado_se_rechaza(): void
@@ -188,7 +188,7 @@ class EquipoTest extends TestCase
         $this->get(route('team.join', $token))->assertOk()->assertSee($correo);
         $this->post(route('team.join.accept', $token), [
             'name' => 'Nueva Vendedora', 'password' => 'Secreta123', 'password_confirmation' => 'Secreta123',
-        ])->assertRedirect(route('crm.pendientes'));
+        ])->assertRedirect(route('dashboard'));
 
         $nueva = User::where('email', $correo)->firstOrFail();
         $this->assertSame($this->admin->organization_id, $nueva->organization_id);
