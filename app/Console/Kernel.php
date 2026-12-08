@@ -15,6 +15,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('crm:leer-respuestas')->everyTenMinutes()->withoutOverlapping(15); // un candado colgado no frena más de 15 min
         $schedule->command('cfdi:revisar-cancelaciones')->hourly()->withoutOverlapping();
         // Lista 69-B del SAT (EFOS): el SAT la publica cada pocas semanas
+        $schedule->command('contpaqi:limpiar')->dailyAt('04:30')->timezone('America/Mexico_City');
         $schedule->command('cfdi:estatus-despacho')->dailyAt('03:00')->timezone('America/Mexico_City')->withoutOverlapping(120);
         $schedule->command('sat:lista-69b')->dailyAt('05:30')->timezone('America/Mexico_City')->withoutOverlapping();
         // De lunes a sábado: en Aguascalientes la mayoría de las empresas abre los sábados.

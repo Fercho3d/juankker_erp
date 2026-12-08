@@ -52,6 +52,90 @@
     <button class="{{ $boton }} bg-indigo-600 text-white hover:bg-indigo-700">{{ __('Importar') }}</button>
 </form>
 
+{{-- Sólo el respaldo de CONTPAQi (.bak): lo migra soporte. Se sube en partes de 5 MB. --}}
+@php($bakAbierta = $migracionesBak->first(fn ($m) => $m->abierta()))
+<details class="bg-white border border-gray-200 rounded-xl p-4 mb-5" @if($migracionesBak->isNotEmpty()) open @endif>
+    <summary class="font-semibold text-gray-900 text-sm cursor-pointer">{{ __('¿Sólo tienes el respaldo de CONTPAQi (.bak)? Nosotros lo migramos') }}</summary>
+    <p class="text-xs text-gray-500 mt-2">{{ __('Si todavía puedes abrir CONTPAQi, es más rápido exportar los XML de contabilidad electrónica y subirlos arriba. Si sólo tienes el respaldo de la empresa, mándanoslo: lo restauramos y te dejamos el catálogo, los saldos y las pólizas. Te avisamos por correo.') }}</p>
+
+    @foreach($migracionesBak as $mig)
+        <div class="mt-3 flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-medium text-gray-800">{{ $mig->nombre_archivo }}</span>
+            <span class="text-gray-500">{{ \App\Models\MigracionContpaqi::humano($mig->tamano) }} · {{ $mig->created_at->format('d/m/Y') }}</span>
+            <span @class(['px-2 py-0.5 rounded-full font-semibold',
+                'bg-amber-100 text-amber-800' => $mig->abierta(), 'bg-emerald-100 text-emerald-800' => $mig->estado === 'terminada',
+                'bg-red-100 text-red-700' => $mig->estado === 'rechazada'])>{{ __(\App\Models\MigracionContpaqi::ESTADOS[$mig->estado]) }}</span>
+            @if($mig->estado === 'recibida')
+                <form method="POST" action="{{ route('despacho.contpaqi.bak.cancelar', [$c->id, $mig->id]) }}" class="inline" onsubmit="return confirm({{ Js::from(__('¿Cancelar la migración y borrar el archivo?')) }})">
+                    @csrf @method('DELETE')
+                    <button class="underline text-gray-500 hover:text-gray-800">{{ __('Cancelar') }}</button>
+                </form>
+            @endif
+            @if($mig->nota)<p class="w-full text-gray-600">{{ $mig->nota }}</p>@endif
+        </div>
+    @endforeach
+
+    @unless($bakAbierta)
+        <form id="bak-contpaqi" data-iniciar="{{ route('despacho.contpaqi.bak.iniciar', $c->id) }}" class="mt-3 space-y-2">
+            <input type="file" name="respaldo" accept=".bak,.zip,.7z,.rar" required class="text-sm w-full">
+            <textarea name="comentario" rows="2" maxlength="1000" class="{{ $input }} w-full text-sm" placeholder="{{ __('Opcional: versión de CONTPAQi, nombre de la empresa en CONTPAQi, desde qué mes quieres la información…') }}"></textarea>
+            <label class="flex gap-2 text-xs text-gray-600">
+                <input type="checkbox" name="acepto" value="1" required class="mt-0.5">
+                <span>{{ __('Autorizo usar este respaldo sólo para migrar la contabilidad de este RFC. Se guarda fuera de lo público y se borra a los :d días de terminar.', ['d' => \App\Models\MigracionContpaqi::DIAS_ARCHIVO]) }}</span>
+            </label>
+            <div class="flex items-center gap-3">
+                <button class="{{ $boton }} bg-indigo-600 text-white hover:bg-indigo-700">{{ __('Mandar respaldo') }}</button>
+                <span data-progreso class="text-xs text-gray-600" aria-live="polite"></span>
+            </div>
+            <p data-error class="text-xs text-red-600 hidden"></p>
+        </form>
+        <script>
+        (() => {
+            const form = document.getElementById('bak-contpaqi');
+            const token = document.querySelector('meta[name="csrf-token"]')?.content;
+            const progreso = form.querySelector('[data-progreso]'), error = form.querySelector('[data-error]'), boton = form.querySelector('button');
+            const textos = {{ Js::from(['subiendo' => __('Subiendo… :p%'), 'armando' => __('Revisando el archivo…'), 'fallo' => __('No se pudo subir. Revisa tu conexión y vuelve a intentarlo.')]) }};
+            const enviar = async (url, datos) => {
+                for (let intento = 0; intento < 3; intento++) {
+                    try {
+                        const r = await fetch(url, {method: 'POST', body: datos, headers: {'X-CSRF-TOKEN': token, 'Accept': 'application/json'}});
+                        const j = await r.json().catch(() => ({}));
+                        if (r.ok) return j;
+                        if (r.status < 500) throw new Error(j.message || Object.values(j.errors || {})[0]?.[0] || textos.fallo);
+                    } catch (e) { if (intento === 2 || !(e instanceof TypeError)) throw e; }
+                    await new Promise(ok => setTimeout(ok, 1500 * (intento + 1)));
+                }
+                throw new Error(textos.fallo);
+            };
+            form.addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const archivo = form.respaldo.files[0];
+                if (!archivo) return;
+                error.classList.add('hidden'); boton.disabled = true;
+                try {
+                    const inicio = new FormData();
+                    inicio.append('nombre', archivo.name); inicio.append('tamano', archivo.size);
+                    inicio.append('comentario', form.comentario.value); inicio.append('acepto', form.acepto.checked ? '1' : '');
+                    const m = await enviar(form.dataset.iniciar, inicio);
+                    const partes = Math.ceil(archivo.size / m.parte);
+                    for (let i = 0; i < partes; i++) {
+                        const d = new FormData();
+                        d.append('indice', i); d.append('parte', archivo.slice(i * m.parte, (i + 1) * m.parte), 'parte');
+                        await enviar(m.parte_url, d);
+                        progreso.textContent = textos.subiendo.replace(':p', Math.floor((i + 1) * 100 / partes));
+                    }
+                    progreso.textContent = textos.armando;
+                    const fin = await enviar(m.listo_url, new FormData());
+                    window.location = fin.url;
+                } catch (e) {
+                    error.textContent = e.message; error.classList.remove('hidden'); progreso.textContent = ''; boton.disabled = false;
+                }
+            });
+        })();
+        </script>
+    @endunless
+</details>
+
 {{-- Qué cuenta usa cada asiento automático: hace falta sobre todo con un catálogo importado. --}}
 <details class="bg-white border border-gray-200 rounded-xl p-4 mb-5" @if($errors->has('roles.*') || $cuentas->whereNotNull('rol')->isEmpty()) open @endif>
     <summary class="font-semibold text-gray-900 text-sm cursor-pointer">{{ __('Cuentas de la contabilización automática y del cierre') }}</summary>

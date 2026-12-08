@@ -317,6 +317,15 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   mes anterior a las primeras pólizas, o la última) → saldos iniciales; pólizas →
   origen `importada`. Un CFDI cuyo UUID ya está en una póliza entra contabilizado
   y ligado a ella (`ImportadorCfdi::xml`), para no duplicar asientos.
+- Respaldo .bak de CONTPAQi (`MigracionContpaqi`, `DespachoContpaqiBakController`,
+  tarjeta en el catálogo): el despacho lo sube en partes de 5 MB (el servidor
+  acepta poco por petición; tope 2 GB) a `storage/app/contpaqi/{org}/{id}.respaldo`
+  con su autorización; llega un correo a `legal.correo` y soporte lo lleva en
+  `/superadmin/contpaqi` (descarga y cambios van al `AuditLog` de la empresa;
+  terminada o rechazada avisa al despacho). La migración la hace soporte a
+  mano: `contpaqi:respaldo <id>` y `docs/contpaqi-bak.md` (aún sin un archivo
+  real). `contpaqi:limpiar` (04:30) borra el archivo a los 30 días de cerrar.
+  Prueba en `DespachoContpaqiBakTest.php`.
 - Reportes (pestaña `reportes`, `App\Support\Contable\Estados`): estado de
   resultados (acumulado o del mes; sin la póliza de cierre), balance general
   (mayores de la `Balanza`; lo que quede en cuentas 4–7 entra como resultado del

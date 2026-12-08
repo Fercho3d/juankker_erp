@@ -290,6 +290,11 @@ Route::middleware('auth')->group(function () {
             Route::post('{contribuyente}/catalogo', [$r, 'importarCatalogo'])->whereNumber('contribuyente')->name('catalogo.importar');
             Route::post('{contribuyente}/catalogo/giro', [$r, 'agregarGiro'])->whereNumber('contribuyente')->name('catalogo.giro');
             Route::post('{contribuyente}/contpaqi', [$r, 'importarContpaqi'])->whereNumber('contribuyente')->name('contpaqi.importar');
+            $bak = App\Http\Controllers\DespachoContpaqiBakController::class;
+            Route::post('{contribuyente}/contpaqi/bak', [$bak, 'iniciar'])->whereNumber('contribuyente')->name('contpaqi.bak.iniciar');
+            Route::post('{contribuyente}/contpaqi/bak/{migracion}/parte', [$bak, 'parte'])->whereNumber(['contribuyente', 'migracion'])->name('contpaqi.bak.parte');
+            Route::post('{contribuyente}/contpaqi/bak/{migracion}/listo', [$bak, 'listo'])->whereNumber(['contribuyente', 'migracion'])->name('contpaqi.bak.listo');
+            Route::delete('{contribuyente}/contpaqi/bak/{migracion}', [$bak, 'cancelar'])->whereNumber(['contribuyente', 'migracion'])->name('contpaqi.bak.cancelar');
             Route::delete('{contribuyente}/polizas/{poliza}', [$r, 'borrarPoliza'])->whereNumber(['contribuyente', 'poliza'])->name('polizas.destroy');
             Route::get('{contribuyente}/exportar/contpaqi', [$r, 'contpaqi'])->whereNumber('contribuyente')->name('exportar.contpaqi');
             Route::get('{contribuyente}/exportar/polizas', [$r, 'polizasCsv'])->whereNumber('contribuyente')->name('exportar.polizas');
@@ -375,6 +380,10 @@ Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmi
     Route::put('/org/{organization}/suscripcion', [SuperadminController::class, 'updateSubscription'])->name('subscription.update');
     Route::post('/org/{organization}/trial', [SuperadminController::class, 'activateTrial'])->name('subscription.trial');
     Route::get('/timbrado/solicitudes', [App\Http\Controllers\SuperadminPacController::class, 'solicitudes'])->name('timbrado.solicitudes');
+    Route::get('/contpaqi', [App\Http\Controllers\SuperadminContpaqiController::class, 'index'])->name('contpaqi');
+    Route::get('/contpaqi/{migracion}/descargar', [App\Http\Controllers\SuperadminContpaqiController::class, 'descargar'])->name('contpaqi.descargar');
+    Route::put('/contpaqi/{migracion}', [App\Http\Controllers\SuperadminContpaqiController::class, 'update'])->name('contpaqi.update');
+    Route::delete('/contpaqi/{migracion}/archivo', [App\Http\Controllers\SuperadminContpaqiController::class, 'borrarArchivo'])->name('contpaqi.archivo');
     Route::get('/organizaciones/{organization}/timbrado', [App\Http\Controllers\SuperadminPacController::class, 'edit'])->name('timbrado');
     Route::put('/organizaciones/{organization}/timbrado', [App\Http\Controllers\SuperadminPacController::class, 'update'])->name('timbrado.update');
     Route::post('/organizaciones/{organization}/timbrado/probar', [App\Http\Controllers\SuperadminPacController::class, 'probar'])->name('timbrado.probar');

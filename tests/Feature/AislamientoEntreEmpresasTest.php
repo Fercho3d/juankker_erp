@@ -158,6 +158,8 @@ class AislamientoEntreEmpresasTest extends TestCase
             'fecha' => now()->toDateString(), 'descripcion' => $this->secreto('bancario'), 'deposito' => 10, 'huella' => sha1('ajeno'),
         ]);
         $this->blancos['tokenApi'] = $this->blancos['miembro']->createToken(\App\Support\TokenDespacho::PREFIJO.$this->secreto('token'), [\App\Support\TokenDespacho::LEER])->accessToken;
+        $this->blancos['migracion'] = \App\Models\MigracionContpaqi::create(['organization_id' => $org, 'contribuyente_id' => $contribuyente->id,
+            'nombre_archivo' => $this->secreto('respaldo').'.bak', 'tamano' => 10, 'ruta' => 'contpaqi/ajeno.respaldo', 'estado' => 'recibida']);
         $this->blancos['reporte'] = (new \App\Models\Poliza)->forceFill(['id' => 'balance']); // {reporte} no es registro: sólo aporta "balance" a la URL
         $this->blancos['descarga'] = \App\Models\ContribuyenteDescarga::create([
             'organization_id' => $org, 'contribuyente_id' => $contribuyente->id, 'id_solicitud' => $this->secreto('descarga'),
