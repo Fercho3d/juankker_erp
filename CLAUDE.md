@@ -477,7 +477,14 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   `despacho:escribir` (`TokenDespacho::puede` no acepta `*`); el CRM y el MCP
   rechazan esos tokens (`sin.token.despacho`). `premium` responde 403 en JSON a
   la API. Alta y baja de tokens avisan por correo y van al `AuditLog`; subir XML
-  por la API va a la bitácora. Prueba en `DespachoApiTest.php`.
+  por la API va a la bitácora. Prueba en `DespachoApiTest.php`. También
+  `pendientes`, elegir la cuenta de un CFDI pendiente (por código, con regla)
+  y reintentar pendientes. **MCP del despacho** (`/api/despacho/mcp`,
+  `App\Mcp\HerramientasDespacho` sobre esos métodos, mismo `McpController`
+  que el CRM con `->defaults('herramientas', …)`): con token del despacho o por
+  OAuth (alcances `despacho`/`despacho:leer`; `ServidorOAuth::alcancePedido`
+  decide por el `resource`; token `despacho:oauth:…`, revocable en Despacho →
+  API). Prueba en `DespachoMcpTest.php`.
 - Catálogo por giro (`Catalogo::GIROS`, `contribuyentes.giro`): cuentas extra
   del giro sobre la plantilla base (`plantillaDe`); un giro puede mover un rol
   (servicios → 401.19, arrendamiento → 401.22). Se elige al dar de alta el RFC

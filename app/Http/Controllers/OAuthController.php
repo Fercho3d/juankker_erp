@@ -12,14 +12,17 @@ use Illuminate\Http\Request;
  */
 class OAuthController extends Controller
 {
-    public function recursoProtegido(): JsonResponse
+    /** Metadatos del recurso (RFC 9728): el MCP del CRM o, en su ruta, el del despacho. */
+    public function recursoProtegido(Request $request): JsonResponse
     {
+        $despacho = $request->is('.well-known/oauth-protected-resource/api/despacho/mcp');
+
         return response()->json([
-            'resource' => url('/api/mcp'),
+            'resource' => url($despacho ? '/api/despacho/mcp' : '/api/mcp'),
             'authorization_servers' => [url('/')],
-            'scopes_supported' => array_keys(ServidorOAuth::ALCANCES),
+            'scopes_supported' => $despacho ? ['despacho', 'despacho:leer'] : ['crm', 'crm:leer'],
             'bearer_methods_supported' => ['header'],
-            'resource_name' => 'CRM de Juancker',
+            'resource_name' => $despacho ? 'Despacho contable de Juancker' : 'CRM de Juancker',
         ]);
     }
 

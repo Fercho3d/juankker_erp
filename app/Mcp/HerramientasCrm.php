@@ -23,6 +23,16 @@ use Throwable;
  */
 class HerramientasCrm
 {
+    public static function info(): array
+    {
+        return [
+            'serverInfo' => ['name' => 'juancker-crm', 'title' => 'CRM de Juancker', 'version' => '1.0.0'],
+            'instructions' => 'CRM de prospección por correo. Las fechas van en hora de la Ciudad de México. '
+                .'Ninguna herramienta manda correos: los envíos salen solos de lunes a sábado (9:30, 9:45 y 10:15) '
+                .'y dejar_borrador sólo deja el texto para revisarlo. Antes de cambiar algo, revisa la ficha con ver_prospecto.',
+        ];
+    }
+
     /** @return array<int, array<string, mixed>> Definiciones para tools/list. */
     public static function lista(User $user): array
     {

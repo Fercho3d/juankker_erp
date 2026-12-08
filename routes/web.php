@@ -424,6 +424,7 @@ Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmi
  */
 Route::get('/.well-known/oauth-protected-resource', [\App\Http\Controllers\OAuthController::class, 'recursoProtegido']);
 Route::get('/.well-known/oauth-protected-resource/api/mcp', [\App\Http\Controllers\OAuthController::class, 'recursoProtegido']);
+Route::get('/.well-known/oauth-protected-resource/api/despacho/mcp', [\App\Http\Controllers\OAuthController::class, 'recursoProtegido']);
 Route::get('/.well-known/oauth-authorization-server', [\App\Http\Controllers\OAuthController::class, 'servidorAutorizacion']);
 Route::middleware(['auth', 'acceso:crm'])->group(function () {
     Route::get('/oauth/authorize', [\App\Http\Controllers\OAuthAutorizacionController::class, 'mostrar'])->name('oauth.autorizar');

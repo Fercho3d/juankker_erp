@@ -52,6 +52,7 @@ class DespachoApiTokensController extends Controller
         $t = $this->tokens($request)->findOrFail($tokenApi);
         $nombre = substr($t->name, strlen(TokenDespacho::PREFIJO));
         AuditLog::record('token_api_despacho_revocado', $t);
+        \App\Support\OAuth\ServidorOAuth::olvidarDelToken($t->id);
         $t->delete();
         AvisoSeguridad::enviar($request->user(), __('Se revocó el token ":nombre" de la API del despacho', ['nombre' => $nombre]));
 

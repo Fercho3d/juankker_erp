@@ -39,6 +39,9 @@ Sin `mes` se usa el del último CFDI del cliente, igual que en las pantallas.
 | GET | `/contribuyentes/{id}/impuestos` | Papel de trabajo del mes (`hoja`: ISR, IVA, retenciones), `avisos` y `declaracion` | `mes` |
 | GET | `/contribuyentes/{id}/reportes/{reporte}` | `resultados`, `balance`, `flujo` o `margenes` | `mes`, `acumulado` (resultados; 1 por omisión) |
 | POST | `/contribuyentes/{id}/cfdi` | Sube XML o ZIP y contabiliza lo que se pueda: `nuevos`, `repetidos`, `ajenos`, `contabilizados`, `errores`. 201 si entró algo nuevo | `archivos[]` (multipart, hasta 200, 50 MB c/u). Requiere `despacho:escribir` |
+| GET | `/pendientes` | Tablero del despacho: por cliente, `declaracion_presentada` y `alertas` del mes a declarar, más `vence` | `mes` (por omisión el anterior) |
+| POST | `/contribuyentes/{id}/cfdi/{cfdi}/cuenta` | Contabiliza un CFDI **pendiente** con esa cuenta: `contabilizado`, `poliza`, `motivo` si sigue pendiente, `contabilizados_con_la_regla` | `cuenta` (código de una cuenta afectable), `recordar` (`tercero` o `uso`: deja la regla y reintenta los demás), `centro_costo` (código). Requiere `despacho:escribir` |
+| POST | `/contribuyentes/{id}/contabilizar` | Reintenta los pendientes: `contabilizados`, `pendientes` | Requiere `despacho:escribir` |
 
 ```bash
 curl -H "Authorization: Bearer TU_TOKEN" -H "Accept: application/json" \
@@ -60,6 +63,20 @@ curl -H "Authorization: Bearer TU_TOKEN" -H "Accept: application/json" \
 - Lo que se sube por la API queda en la bitácora del cliente
   (`api.despacho.cfdi.store`).
 
+## MCP (Claude)
+
+`POST /api/despacho/mcp` es un servidor MCP (HTTP sin SSE ni sesión) con las
+mismas consultas y acciones: `pendientes_del_despacho`, `listar_clientes`,
+`ver_cliente`, `ver_cfdi`, `ver_polizas`, `ver_catalogo`, `ver_balanza`,
+`ver_impuestos`, `ver_reporte` y, con escritura, `elegir_cuenta`,
+`contabilizar_pendientes` y `subir_cfdi` (el texto del XML).
+
+- **Claude web, escritorio o celular:** Conectores → Agregar conector
+  personalizado → `https://<tu-erp>/api/despacho/mcp`. Claude pide permiso por
+  OAuth (alcance `despacho` o `despacho:leer`); la conexión aparece en "Tus
+  tokens" como `oauth:…` y al revocarla se desconecta.
+- **Claude Code:** `claude mcp add --transport http juancker-despacho https://<tu-erp>/api/despacho/mcp --header "Authorization: Bearer TU_TOKEN"`.
+
 ## Para quien mantiene el código
 
 - `App\Support\TokenDespacho` (habilidades y prefijo `despacho:` del nombre),
@@ -70,5 +87,13 @@ curl -H "Authorization: Bearer TU_TOKEN" -H "Accept: application/json" \
   `FlujoEfectivo`, `PapelTrabajo` (vía `DespachoImpuestosController::datos`),
   `Pendientes`, `ImportadorCfdi` y `Contabilizador`.
 - Pantalla de tokens: `DespachoApiTokensController`, vista `despacho/api`.
+- MCP: `App\Mcp\HerramientasDespacho` (cada herramienta llama a un método de
+  `DespachoApiController` con la petición puesta en el contenedor, para que
+  pagine bien) servido por `Api\McpController` con
+  `->defaults('herramientas', …)`. OAuth: alcances `despacho`/`despacho:leer`
+  en `ServidorOAuth` (el recurso `/api/despacho/mcp` o el scope decide qué se
+  ofrece; el token se llama `despacho:oauth:<cliente>`), metadatos en
+  `/.well-known/oauth-protected-resource/api/despacho/mcp`. Prueba en
+  `DespachoMcpTest.php`.
 - Pruebas: `tests/Feature/DespachoApiTest.php` y las rutas en
   `AislamientoEntreEmpresasTest`.

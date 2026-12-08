@@ -32,9 +32,11 @@ class Handler extends ExceptionHandler
         // El MCP le dice al cliente dónde está el OAuth (RFC 9728), para que
         // Claude pida permiso en vez de quedarse en un 401.
         $this->renderable(function (\Illuminate\Auth\AuthenticationException $e, $request) {
-            if ($request->is('api/mcp')) {
+            if ($request->is('api/mcp') || $request->is('api/despacho/mcp')) {
+                $metadatos = $request->is('api/despacho/mcp') ? '/.well-known/oauth-protected-resource/api/despacho/mcp' : '/.well-known/oauth-protected-resource';
+
                 return response()->json(['message' => 'Unauthenticated.'], 401, [
-                    'WWW-Authenticate' => 'Bearer resource_metadata="'.url('/.well-known/oauth-protected-resource').'"',
+                    'WWW-Authenticate' => 'Bearer resource_metadata="'.url($metadatos).'"',
                 ]);
             }
         });

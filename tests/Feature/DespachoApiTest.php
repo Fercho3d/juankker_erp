@@ -69,8 +69,8 @@ class DespachoApiTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['user_id' => $this->user->id, 'action' => 'token_api_despacho']);
 
         // Un token del CRM del mismo usuario no aparece ni se puede revocar aquí
-        $crm = $this->user->createToken('claude');
-        $this->get('/despacho/api')->assertDontSee('claude');
+        $crm = $this->user->createToken('token-del-crm');
+        $this->get('/despacho/api')->assertDontSee('token-del-crm');
         $this->delete('/despacho/api/tokens/'.$crm->accessToken->id)->assertNotFound();
 
         $this->delete('/despacho/api/tokens/'.$t->id)->assertRedirect('/despacho/api');

@@ -83,6 +83,16 @@ Route::middleware(['auth:sanctum', 'despacho.token:leer', 'premium:despacho', 'a
 
         Route::post('contribuyentes/{contribuyente}/cfdi', [$api, 'subirCfdi'])->whereNumber('contribuyente')
             ->middleware(['despacho.token:escribir', 'throttle:30,1'])->name('cfdi.store');
+        Route::get('pendientes', [$api, 'pendientes'])->name('pendientes');
+        Route::post('contribuyentes/{contribuyente}/cfdi/{cfdi}/cuenta', [$api, 'asignarCuenta'])->whereNumber(['contribuyente', 'cfdi'])
+            ->middleware(['despacho.token:escribir', 'throttle:120,1'])->name('cfdi.cuenta');
+        Route::post('contribuyentes/{contribuyente}/contabilizar', [$api, 'contabilizar'])->whereNumber('contribuyente')
+            ->middleware(['despacho.token:escribir', 'throttle:30,1'])->name('contabilizar');
+
+        // MCP del despacho (Claude): mismas herramientas que esta API, con el mismo token o por OAuth
+        Route::post('mcp', \App\Http\Controllers\Api\McpController::class)->defaults('herramientas', \App\Mcp\HerramientasDespacho::class)
+            ->middleware('throttle:240,1')->name('mcp');
+        Route::get('mcp', [\App\Http\Controllers\Api\McpController::class, 'sinFlujo']);
     });
 
 Route::middleware('throttle:20,1')->prefix('oauth')->name('oauth.')->group(function () {

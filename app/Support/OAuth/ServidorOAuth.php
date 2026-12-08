@@ -4,6 +4,7 @@ namespace App\Support\OAuth;
 
 use App\Models\User;
 use App\Support\TokenDelCrm;
+use App\Support\TokenDespacho;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -21,7 +22,18 @@ class ServidorOAuth
     public const ALCANCES = [
         'crm' => ['*'],
         'crm:leer' => [TokenDelCrm::SOLO_LECTURA],
+        'despacho' => [TokenDespacho::LEER, TokenDespacho::ESCRIBIR],
+        'despacho:leer' => [TokenDespacho::LEER],
     ];
+
+    /** El alcance que se ofrece según el recurso (RFC 8707) o el scope que pide el cliente. */
+    public static function alcancePedido(?string $recurso, ?string $scope): string
+    {
+        $despacho = str_starts_with((string) $scope, 'despacho') || str_ends_with(rtrim((string) $recurso, '/'), '/api/despacho/mcp');
+        $soloLeer = str_ends_with((string) $scope, ':leer');
+
+        return ($despacho ? 'despacho' : 'crm').($soloLeer ? ':leer' : '');
+    }
 
     /** Claude en la web y el celular, y los clientes locales (Claude Code). */
     public static function redireccionPermitida(string $uri): bool
@@ -145,7 +157,8 @@ class ServidorOAuth
         $filas = DB::table('oauth_refrescos')->where('user_id', $user->id)->get();
         $filas->each(fn ($f) => self::olvidar($f));
 
-        return $filas->count() + $user->tokens()->where('name', 'like', 'oauth:%')->delete();
+        return $filas->count() + $user->tokens()->where(fn ($q) => $q->where('name', 'like', 'oauth:%')
+            ->orWhere('name', 'like', TokenDespacho::PREFIJO.'oauth:%'))->delete();
     }
 
     public static function challenge(string $verificador): string
@@ -156,7 +169,9 @@ class ServidorOAuth
     private static function emitirTokens(object $cliente, User $user, string $alcance): array
     {
         $minutos = (int) config('crm.mcp.oauth.acceso_minutos');
-        $acceso = $user->createToken('oauth:'.Str::limit($cliente->nombre, 40, ''), self::ALCANCES[$alcance], now()->addMinutes($minutos));
+        // Los del despacho llevan su prefijo: salen en Despacho → API y ahí se revocan
+        $prefijo = str_starts_with($alcance, 'despacho') ? TokenDespacho::PREFIJO.'oauth:' : 'oauth:';
+        $acceso = $user->createToken($prefijo.Str::limit($cliente->nombre, 40, ''), self::ALCANCES[$alcance], now()->addMinutes($minutos));
         $refresco = Str::random(64);
 
         DB::table('oauth_refrescos')->insert([
@@ -177,6 +192,12 @@ class ServidorOAuth
             'refresh_token' => $refresco,
             'scope' => $alcance,
         ];
+    }
+
+    /** Al revocar un token de acceso a mano, su token de refresco tampoco debe poder sacar otro. */
+    public static function olvidarDelToken(int $tokenId): void
+    {
+        DB::table('oauth_refrescos')->where('personal_access_token_id', $tokenId)->delete();
     }
 
     private static function olvidar(object $fila): void

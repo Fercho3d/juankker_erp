@@ -19,6 +19,7 @@ use App\Support\Contable\ImportadorCfdi;
 use App\Support\Contable\Pendientes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 /**
  * API del despacho (sólo con tokens de `despacho:leer` / `despacho:escribir`).
@@ -152,6 +153,77 @@ class DespachoApiController extends Controller
         };
 
         return ['reporte' => $reporte, 'mes' => sprintf('%04d-%02d', $ej, $per), 'data' => $this->limpio($datos)];
+    }
+
+    /** Tablero del despacho: por cliente, la declaración del mes a declarar y lo que falta para cerrarlo. */
+    public function pendientes(Request $request)
+    {
+        $request->validate(['mes' => ['nullable', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/']]);
+        [$ej, $per] = $request->filled('mes') ? array_map('intval', explode('-', $request->input('mes'))) : Pendientes::mesPorDeclarar();
+        $contribuyentes = Contribuyente::deOrganizacion(Auth::user()->organization_id)->orderBy('razon_social')->get();
+        $estado = Pendientes::de($contribuyentes, $ej, $per);
+
+        return ['mes' => sprintf('%04d-%02d', $ej, $per), 'vence' => DeclaracionDespacho::vence($ej, $per)->toDateString(),
+            'data' => $contribuyentes->map(fn ($c) => $this->contribuyente($c) + [
+                'declaracion_presentada' => (bool) $estado[$c->id]['declaracion'],
+                'alertas' => collect($estado[$c->id]['alertas'])->map(fn ($a) => ['nivel' => $a['nivel'], 'texto' => $a['texto'], 'pestaña' => $a['ver']])->values(),
+            ])->values()];
+    }
+
+    /**
+     * Elige la cuenta de un CFDI pendiente (por código) y, si se pide, deja la
+     * regla para los siguientes del mismo RFC o del mismo uso, como en la pantalla.
+     */
+    public function asignarCuenta(Request $request, int $contribuyente, int $cfdi)
+    {
+        $c = DespachoController::contribuyente($contribuyente);
+        $modelo = $c->cfdis()->where('estado', 'pendiente')->findOrFail($cfdi);
+        $datos = $request->validate([
+            'cuenta' => ['required', 'string', 'max:50'],
+            'recordar' => 'nullable|in:tercero,uso',
+            'centro_costo' => ['nullable', 'string', 'max:30'],
+        ]);
+        $cuenta = $c->cuentas()->where('codigo', $datos['cuenta'])->first();
+        if (! $cuenta || ! $cuenta->afectable) {
+            throw ValidationException::withMessages(['cuenta' => __('No existe la cuenta :c o es de mayor: elige una subcuenta.', ['c' => $datos['cuenta']])]);
+        }
+        $centro = null;
+        if ($datos['centro_costo'] ?? null) {
+            $centro = $c->centros()->where('codigo', $datos['centro_costo'])->where('activo', true)->first()
+                ?? throw ValidationException::withMessages(['centro_costo' => __('No existe el centro de costo :c.', ['c' => $datos['centro_costo']])]);
+        }
+        if ($recordar = $datos['recordar'] ?? null) {
+            $c->reglas()->updateOrCreate([
+                'organization_id' => $c->organization_id, 'direccion' => $modelo->direccion,
+                'rfc_tercero' => $recordar === 'tercero' ? $modelo->rfcTercero() : null,
+                'uso_cfdi' => $recordar === 'uso' ? $modelo->uso_cfdi : null,
+            ], ['cuenta_contable_id' => $cuenta->id, 'centro_costo_id' => $centro?->id]);
+        }
+        $contabilizador = new Contabilizador($c);
+        $poliza = $contabilizador->contabilizar($modelo, $cuenta, $centro);
+        $mas = $recordar ? $contabilizador->pendientes()['contabilizados'] : 0;
+        $this->bitacora($request, $c, 'api.despacho.cfdi.cuenta', $poliza
+            ? __('Por la API: :u a :c, póliza :t-:n.', ['u' => $modelo->uuid, 'c' => $cuenta->codigo, 't' => $poliza->tipo, 'n' => $poliza->numero]).($mas ? ' '.__('Con la regla salieron :n más.', ['n' => $mas]) : '')
+            : __('Por la API: :u sigue pendiente.', ['u' => $modelo->uuid]));
+
+        return ['data' => ['contabilizado' => (bool) $poliza, 'poliza' => $poliza ? $this->refPoliza($poliza) : null,
+            'motivo' => $poliza ? null : $modelo->fresh()->motivo, 'regla' => $recordar, 'contabilizados_con_la_regla' => $mas]];
+    }
+
+    /** Reintenta los CFDI pendientes (después de agregar cuentas o reglas). */
+    public function contabilizar(Request $request, int $contribuyente)
+    {
+        $c = DespachoController::contribuyente($contribuyente);
+        $r = (new Contabilizador($c))->pendientes();
+        $this->bitacora($request, $c, 'api.despacho.contabilizar', __('Por la API: :n pólizas hechas. Quedan :p por revisar.', ['n' => $r['contabilizados'], 'p' => $r['pendientes']]));
+
+        return ['data' => $r];
+    }
+
+    private function bitacora(Request $request, Contribuyente $c, string $accion, string $detalle): void
+    {
+        BitacoraContable::create(['organization_id' => $c->organization_id, 'contribuyente_id' => $c->id, 'user_id' => $request->user()->id,
+            'accion' => $accion, 'ip' => $request->ip(), 'detalle' => mb_substr($detalle, 0, 500)]);
     }
 
     /** Sube XML o ZIP de CFDI y contabiliza lo que se pueda, como "Subir XML" en la pantalla. */

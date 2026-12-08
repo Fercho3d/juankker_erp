@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 
 /**
  * La pantalla donde el usuario, ya con su sesión del ERP, autoriza a Claude a
- * usar su CRM. Si no hay sesión, `auth` lo manda al login y lo regresa aquí.
+ * usar su CRM o su despacho contable (según el recurso que pide). Si no hay sesión, `auth` lo manda al login y lo regresa aquí.
  */
 class OAuthAutorizacionController extends Controller
 {
@@ -19,7 +19,9 @@ class OAuthAutorizacionController extends Controller
             'cliente' => $cliente,
             'destino' => parse_url($request->input('redirect_uri'), PHP_URL_HOST),
             'parametros' => $request->only(['client_id', 'redirect_uri', 'state', 'code_challenge', 'code_challenge_method', 'resource']),
-            'alcance' => $request->input('scope') === 'crm:leer' ? 'crm:leer' : 'crm',
+            'alcance' => $alcance = ServidorOAuth::alcancePedido($request->input('resource'), $request->input('scope')),
+            'producto' => $producto = str_starts_with($alcance, 'despacho') ? 'despacho' : 'crm',
+            'sinAcceso' => $producto === 'despacho' && ! self::tieneDespacho($request->user()),
         ]);
     }
 
@@ -33,9 +35,16 @@ class OAuthAutorizacionController extends Controller
         }
 
         $alcance = $request->validate(['alcance' => 'required|in:'.implode(',', array_keys(ServidorOAuth::ALCANCES))])['alcance'];
+        abort_if(str_starts_with($alcance, 'despacho') && ! self::tieneDespacho($request->user()), 403, __('Tu cuenta no tiene el despacho contable.'));
         $codigo = ServidorOAuth::emitirCodigo($cliente, $request->user(), $redireccion, $request->input('code_challenge'), $alcance);
 
         return redirect()->away($this->conParametros($redireccion, ['code' => $codigo, 'state' => $request->input('state')]));
+    }
+
+    /** El plan trae el despacho y el perfil puede usar la contabilidad. */
+    private static function tieneDespacho(\App\Models\User $user): bool
+    {
+        return $user->puede('contabilidad') && (bool) $user->organization?->allowsModule('despacho');
     }
 
     /**

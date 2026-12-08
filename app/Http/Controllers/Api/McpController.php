@@ -9,8 +9,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * Servidor MCP del CRM (transporte HTTP "streamable", respuestas JSON sin
- * SSE y sin sesión). Se autentica con el mismo token de `crm:token`.
+ * Servidor MCP (transporte HTTP "streamable", respuestas JSON sin SSE y sin
+ * sesión). El del CRM (`/api/mcp`, token de `crm:token`) y el del despacho
+ * (`/api/despacho/mcp`, tokens del despacho): la ruta dice qué herramientas
+ * usa con `->defaults('herramientas', …)`.
  */
 class McpController extends Controller
 {
@@ -29,12 +31,13 @@ class McpController extends Controller
         }
 
         $params = (array) ($mensaje['params'] ?? []);
+        $h = $this->herramientas($request);
 
         return match ($mensaje['method']) {
-            'initialize' => $this->resultado($mensaje['id'], $this->inicio($params)),
+            'initialize' => $this->resultado($mensaje['id'], $this->inicio($params, $h)),
             'ping' => $this->resultado($mensaje['id'], (object) []),
-            'tools/list' => $this->resultado($mensaje['id'], ['tools' => HerramientasCrm::lista($request->user())]),
-            'tools/call' => $this->llamar($request, $mensaje['id'], $params),
+            'tools/list' => $this->resultado($mensaje['id'], ['tools' => $h::lista($request->user())]),
+            'tools/call' => $this->llamar($request, $mensaje['id'], $params, $h),
             default => $this->error($mensaje['id'], -32601, "Método no soportado: {$mensaje['method']}"),
         };
     }
@@ -45,28 +48,30 @@ class McpController extends Controller
         return response('', 405, ['Allow' => 'POST']);
     }
 
-    private function inicio(array $params): array
+    /** @return class-string<HerramientasCrm|\App\Mcp\HerramientasDespacho> */
+    private function herramientas(Request $request): string
+    {
+        return $request->route()?->defaults['herramientas'] ?? HerramientasCrm::class;
+    }
+
+    private function inicio(array $params, string $h): array
     {
         $pedida = $params['protocolVersion'] ?? null;
 
         return [
             'protocolVersion' => in_array($pedida, self::VERSIONES, true) ? $pedida : self::VERSIONES[0],
             'capabilities' => ['tools' => ['listChanged' => false]],
-            'serverInfo' => ['name' => 'juancker-crm', 'title' => 'CRM de Juancker', 'version' => '1.0.0'],
-            'instructions' => 'CRM de prospección por correo. Las fechas van en hora de la Ciudad de México. '
-                .'Ninguna herramienta manda correos: los envíos salen solos de lunes a sábado (9:30, 9:45 y 10:15) '
-                .'y dejar_borrador sólo deja el texto para revisarlo. Antes de cambiar algo, revisa la ficha con ver_prospecto.',
-        ];
+        ] + $h::info();
     }
 
-    private function llamar(Request $request, mixed $id, array $params): JsonResponse
+    private function llamar(Request $request, mixed $id, array $params, string $h): JsonResponse
     {
         $nombre = $params['name'] ?? null;
-        if (! is_string($nombre) || ! HerramientasCrm::existe($nombre)) {
+        if (! is_string($nombre) || ! $h::existe($nombre)) {
             return $this->error($id, -32602, 'Herramienta desconocida: '.(is_string($nombre) ? $nombre : '(sin nombre)'));
         }
 
-        return $this->resultado($id, HerramientasCrm::llamar($request->user(), $nombre, (array) ($params['arguments'] ?? [])));
+        return $this->resultado($id, $h::llamar($request->user(), $nombre, (array) ($params['arguments'] ?? [])));
     }
 
     private function resultado(mixed $id, mixed $resultado): JsonResponse

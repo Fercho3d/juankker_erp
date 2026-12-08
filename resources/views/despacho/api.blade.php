@@ -14,6 +14,9 @@
         ['GET', '/contribuyentes/{id}/impuestos', __('Papel de trabajo de ISR e IVA del mes.'), 'mes'],
         ['GET', '/contribuyentes/{id}/reportes/{reporte}', __('resultados, balance, flujo o margenes.'), 'mes, acumulado (resultados: 1 o 0)'],
         ['POST', '/contribuyentes/{id}/cfdi', __('Sube XML o ZIP y contabiliza lo que se pueda. Requiere permiso de escritura.'), 'archivos[] (multipart, hasta 200, 50 MB c/u)'],
+        ['GET', '/pendientes', __('Tablero del despacho: declaración y alertas de cada cliente del mes a declarar.'), 'mes'],
+        ['POST', '/contribuyentes/{id}/cfdi/{cfdi}/cuenta', __('Contabiliza un CFDI pendiente con la cuenta indicada y, si quieres, deja la regla. Requiere permiso de escritura.'), 'cuenta (código), recordar (tercero|uso), centro_costo'],
+        ['POST', '/contribuyentes/{id}/contabilizar', __('Reintenta los CFDI pendientes. Requiere permiso de escritura.'), ''],
     ];
 @endphp
 
@@ -95,6 +98,27 @@
                 </table>
             @endif
         </div>
+    </div>
+
+    <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-5 space-y-3 mb-6">
+        <h2 class="font-semibold text-gray-900">{{ __('Conectar con Claude (MCP)') }}</h2>
+        <p class="text-sm text-gray-700">{{ __('Pregúntale a Claude por la contabilidad de tus clientes ("¿qué me falta para cerrar noviembre?", "clasifica los CFDI pendientes de este RFC") y deja que elija las cuentas por ti, con tu revisión. Usa la misma información y permisos que esta API; no presenta declaraciones ni manda nada al SAT.') }}</p>
+        <div>
+            <div class="text-xs font-semibold text-gray-600 mb-1">{{ __('Dirección del servidor MCP') }}</div>
+            <div class="flex gap-2">
+                <input id="mcp-url" readonly value="{{ url('/api/despacho/mcp') }}" class="{{ $input }} font-mono text-xs" onclick="this.select()">
+                <button type="button" class="px-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700"
+                    onclick="navigator.clipboard.writeText(document.getElementById('mcp-url').value); this.textContent = {{ Js::from(__('Copiado')) }}">{{ __('Copiar') }}</button>
+            </div>
+        </div>
+        <ol class="text-sm text-gray-700 list-decimal pl-5 space-y-1">
+            <li>{{ __('En Claude (web, escritorio o celular): Configuración → Conectores → Agregar conector personalizado, y pega la dirección. Claude te traerá aquí para que le des permiso (consultar, o consultar y contabilizar).') }}</li>
+            <li>{{ __('En Claude Code, con un token de esta página:') }}
+                <pre class="mt-1 text-xs bg-gray-900 text-gray-100 rounded-lg p-3 overflow-x-auto">claude mcp add --transport http juancker-despacho {{ url('/api/despacho/mcp') }} \
+  --header "Authorization: Bearer TU_TOKEN"</pre>
+            </li>
+        </ol>
+        <p class="text-xs text-gray-500">{{ __('Las conexiones de Claude aparecen en "Tus tokens" como oauth:…; al revocarlas, Claude se desconecta. Todo lo que contabiliza queda en la bitácora del cliente.') }}</p>
     </div>
 
     <div class="bg-white border border-gray-200 rounded-xl p-5 space-y-4">
