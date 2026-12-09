@@ -64,6 +64,10 @@ Route::controller(App\Http\Controllers\RecordatorioFiscalController::class)->pre
     Route::get('confirmar/{token}', 'confirmar')->middleware('throttle:20,15')->name('confirmar');
     Route::get('baja/{token}', 'baja')->middleware('throttle:20,15')->name('baja');
 });
+// Cotizar desarrollo a la medida o servidor dedicado (con captcha)
+Route::get('cotizar', [App\Http\Controllers\CotizacionController::class, 'create'])->name('cotizar');
+Route::post('cotizar', [App\Http\Controllers\CotizacionController::class, 'store'])->middleware('throttle:5,60')->name('cotizar.store');
+
 // Baja del directorio (ARCO): antes de {estado}/{municipio}, que la confundiría con un municipio
 Route::get('directorio/contadores/baja/{despacho}', [App\Http\Controllers\DirectorioBajaController::class, 'create'])->whereNumber('despacho')->name('directorio.baja');
 Route::post('directorio/contadores/baja/{despacho}', [App\Http\Controllers\DirectorioBajaController::class, 'store'])->whereNumber('despacho')
@@ -420,6 +424,8 @@ Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmi
     Route::get('/timbrado/solicitudes', [App\Http\Controllers\SuperadminPacController::class, 'solicitudes'])->name('timbrado.solicitudes');
     Route::get('/contpaqi', [App\Http\Controllers\SuperadminContpaqiController::class, 'index'])->name('contpaqi');
     Route::get('/directorio', [App\Http\Controllers\SuperadminDirectorioController::class, 'index'])->name('directorio');
+    Route::get('/cotizaciones', [App\Http\Controllers\CotizacionController::class, 'index'])->name('cotizaciones');
+    Route::post('/cotizaciones/{solicitud}/atendida', [App\Http\Controllers\CotizacionController::class, 'atender'])->whereNumber('solicitud')->name('cotizaciones.atender');
     Route::post('/directorio/{solicitud}', [App\Http\Controllers\SuperadminDirectorioController::class, 'resolver'])->whereNumber('solicitud')->name('directorio.resolver');
     Route::get('/contpaqi/{migracion}/descargar', [App\Http\Controllers\SuperadminContpaqiController::class, 'descargar'])->name('contpaqi.descargar');
     Route::put('/contpaqi/{migracion}', [App\Http\Controllers\SuperadminContpaqiController::class, 'update'])->name('contpaqi.update');

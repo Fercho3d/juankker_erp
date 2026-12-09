@@ -24,7 +24,7 @@
                         <input type="radio" name="ciclo" value="{{ $ciclo }}" @checked(old('ciclo', in_array($org->subscription_ciclo, $plan->ciclos(), true) ? $org->subscription_ciclo : array_key_first($montos->all())) === $ciclo)>
                         <span class="flex-1">
                             <span class="font-semibold text-gray-900">{{ $nombre }}</span>
-                            @if($ciclo === 'anual' && ! $plan->solo_anual)<span class="ml-2 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">{{ __('2 meses gratis') }}</span>@endif
+                            @if($ciclo === 'anual' && ! $plan->solo_anual)<span class="ml-2 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">{{ __('1 mes gratis') }}</span>@endif
                             @if($plan->solo_anual)<span class="ml-2 text-xs font-semibold text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-0.5">{{ __('Contrato anual') }}</span>@endif
                             <span class="block text-xs text-gray-500">{{ __('Incluye IVA de $:iva', ['iva' => number_format($m['total'] - $m['subtotal'], 2)]) }}</span>
                         </span>

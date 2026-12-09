@@ -54,6 +54,10 @@
                             @if($plan->enOferta($orgPrecio))<span class="ml-1 px-2 py-0.5 rounded-full bg-red-600 text-white text-xs font-semibold">−{{ $plan->descuento($orgPrecio) }}%</span>@endif
                         @endif
                         @unless($plan->isFree())<div class="text-xs text-gray-500">{{ __('IVA incluido') }}</div>@endunless
+                        @if(! $plan->isFree() && ! $plan->solo_anual)
+                            <div class="mt-2 text-sm text-gray-700">{{ __('o $:monto al año', ['monto' => number_format($plan->precioAnual($orgPrecio), 0)]) }}
+                                <span class="ml-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">{{ __('1 mes gratis') }}</span></div>
+                        @endif
                     </div>
                 @endif
                 <ul class="space-y-2 text-sm text-gray-600 mb-6 flex-1">
@@ -87,7 +91,7 @@
         <div>
             <h2 class="text-xl font-bold text-gray-900">{{ __('Servidor dedicado') }}</h2>
             <p class="text-sm text-gray-500 mt-2 mb-4">{{ __('Para empresas grandes o con muchos usuarios que necesitan su propia instalación y controles de seguridad adicionales.') }}</p>
-            <a href="mailto:{{ config('legal.correo') }}?subject={{ rawurlencode(__('Cotización de servidor dedicado')) }}" class="inline-block px-5 py-2.5 rounded-xl bg-gray-900 text-white hover:bg-gray-800 font-semibold text-sm">{{ __('Solicitar cotización') }}</a>
+            <a href="{{ route('cotizar', ['tipo' => 'servidor']) }}" class="inline-block px-5 py-2.5 rounded-xl bg-gray-900 text-white hover:bg-gray-800 font-semibold text-sm">{{ __('Solicitar cotización') }}</a>
         </div>
         <ul class="space-y-2 text-sm text-gray-600">
             <li>✓ {{ __('Servidor y base de datos sólo para su empresa') }}</li>
@@ -96,6 +100,22 @@
             <li>✓ {{ __('Acceso restringido a la red de su empresa o a su VPN') }}</li>
             <li>✓ {{ __('Usuarios y RFC según lo que necesite') }}</li>
             <li>✓ {{ __('Respaldos, mantenimiento y nivel de servicio por contrato') }}</li>
+        </ul>
+    </div>
+
+    {{-- Desarrollo a la medida (igual que en la portada) --}}
+    <div id="a-la-medida" class="mt-6 grid md:grid-cols-2 gap-6 items-center bg-white rounded-2xl border border-dashed border-gray-300 p-6 scroll-mt-20">
+        <div>
+            <h2 class="text-xl font-bold text-gray-900">{{ __('Desarrollo a la medida') }}</h2>
+            <p class="text-sm text-gray-500 mt-2 mb-4">{{ __('¿Tu empresa necesita algo que ningún sistema trae? Lo desarrollamos, dentro de Juancker o como un sistema aparte, con el mismo equipo que hizo este ERP.') }}</p>
+            <a href="{{ route('cotizar', ['tipo' => 'desarrollo']) }}" class="inline-block px-5 py-2.5 rounded-xl bg-gray-900 text-white hover:bg-gray-800 font-semibold text-sm">{{ __('Cotizar un desarrollo') }}</a>
+        </div>
+        <ul class="space-y-2 text-sm text-gray-600">
+            <li>✓ {{ __('Módulos, reportes y pantallas a la medida dentro de Juancker') }}</li>
+            <li>✓ {{ __('Integración con los sistemas que ya usas: API, archivos o bases de datos') }}</li>
+            <li>✓ {{ __('Sistemas y aplicaciones web hechos para tu empresa') }}</li>
+            <li>✓ {{ __('Automatización de procesos, también con inteligencia artificial') }}</li>
+            <li>✓ {{ __('Migración de datos desde tu sistema anterior') }}</li>
         </ul>
     </div>
 </div>

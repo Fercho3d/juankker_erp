@@ -84,7 +84,7 @@ En México el precio al público se publica con IVA (LFPC, art. 7 Bis). Los plan
 | Despacho Inicial | $899 | $1,149 |
 | Despacho | $1,699 | $2,299 |
 
-Anuales: 10 meses. Paquete de timbres: $5,899 con IVA. Los precios de abajo son los de la propuesta original, antes de IVA.
+Anuales: 11 meses (un mes gratis sobre el precio con el descuento de lanzamiento; desde 9/12/2026, antes 10). Paquete de timbres: $5,899 con IVA. Los precios de abajo son los de la propuesta original, antes de IVA.
 
 ## Propuesta
 

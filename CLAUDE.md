@@ -159,6 +159,19 @@ organización, y las rutas se protegen con `premium:<modulo>`.
   `cancelled` (en pausa, con su información) y `TenantMiddleware` la manda a
   `/precios`. `Organization::terminarSuscripcion()` decide; si se reactiva el
   plan gratis en `/superadmin/planes`, vuelve a pasar al gratuito.
+- **Anual = 11 mensualidades** (`Plan::MESES_ANUAL`, un mes gratis, desde 9/12/2026):
+  `precio_anual` = `price` × 11 y `precio_anual_regular` = `precio_regular` × 11, o
+  sea, el mes gratis va además del descuento de lanzamiento. Se anuncia en cada
+  plan ("o $… al año · 1 mes gratis") de la portada y `/precios`. Si cambias un
+  precio en `/superadmin/planes`, cambia también su anual (`PlanesCrecientesTest`
+  lo revisa).
+- **Cotizaciones** (`/cotizar?tipo=desarrollo|servidor`, `CotizacionController`):
+  desarrollo a la medida y servidor dedicado se piden con formulario y Turnstile,
+  nunca con mailto. Quedan en `solicitudes_cotizacion`, llegan a `legal.correo`
+  (responder le llega al solicitante) y se ven en `/superadmin/cotizaciones`. No se
+  le manda nada al correo que escriben (un formulario abierto no debe mandar
+  correos a terceros) ni se crean como prospectos (las campañas les escribirían).
+  Prueba en `CotizacionTest.php`.
 - **Oferta de lanzamiento** (`config/planes.php`, env `OFERTA_LANZAMIENTO_HASTA`,
   hoy 31/12/2026): hasta ese día, y a las empresas registradas a más tardar ese día aunque contraten después (`Plan::precioDeLanzamientoPara($org)`), se cobra `price`/`precio_anual`; desde el
   siguiente, `precio_regular`/`precio_anual_regular` (lo decide

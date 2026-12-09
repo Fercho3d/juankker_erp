@@ -8,6 +8,9 @@ use Illuminate\Support\Carbon;
 
 class Plan extends Model
 {
+    /** El anual cuesta 11 mensualidades: un mes gratis, además del descuento de lanzamiento. */
+    public const MESES_ANUAL = 11;
+
     use SoftDeletes;
 
     protected $fillable = [
@@ -79,7 +82,7 @@ class Plan extends Model
 
     public function precioAnualRegular(): float
     {
-        return (float) ($this->precio_anual_regular ?: ($this->precio_regular ? round($this->precio_regular * 10) : $this->precioAnualBase()));
+        return (float) ($this->precio_anual_regular ?: ($this->precio_regular ? round($this->precio_regular * self::MESES_ANUAL) : $this->precioAnualBase()));
     }
 
     /** Lo que se cobra hoy al mes: el de lanzamiento durante la oferta, el regular después. */
@@ -88,7 +91,7 @@ class Plan extends Model
         return $this->enOferta($org) || ! $this->precio_regular ? (float) $this->price : $this->precioMensualRegular();
     }
 
-    /** Lo que se cobra hoy al año (dos meses gratis si no tiene precio anual propio). */
+    /** Lo que se cobra hoy al año (un mes gratis si no tiene precio anual propio). */
     public function precioAnual(?Organization $org = null): float
     {
         return $this->enOferta($org) || ! $this->precio_regular ? $this->precioAnualBase() : $this->precioAnualRegular();
@@ -96,7 +99,7 @@ class Plan extends Model
 
     private function precioAnualBase(): float
     {
-        return (float) ($this->precio_anual ?: round($this->price * 10));
+        return (float) ($this->precio_anual ?: round($this->price * self::MESES_ANUAL));
     }
 
     /** % de descuento de la oferta sobre el precio regular, redondeado hacia abajo. */

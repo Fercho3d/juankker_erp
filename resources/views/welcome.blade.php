@@ -469,7 +469,7 @@
                                     @endif
                                 </div>
                                 <p class="lp-plan-iva">@unless($plan->isFree()){{ __('IVA incluido') }}@endunless</p>
-                                <p class="lp-plan-anual">@if(! $plan->isFree() && ! $plan->solo_anual){{ __('o $:monto al año', ['monto' => number_format($plan->precioAnual(), 0)]) }}@if($plan->enOferta()) <em class="lp-descuento">−{{ $plan->descuento() }}%</em>@endif @endif</p>
+                                <p class="lp-plan-anual">@if(! $plan->isFree() && ! $plan->solo_anual){{ __('o $:monto al año, un mes gratis', ['monto' => number_format($plan->precioAnual(), 0)]) }}@if($plan->enOferta()) <em class="lp-descuento">−{{ $plan->descuento() }}%</em>@endif @endif</p>
                             @endif
                             <ul>
                                 <li>{!! $svg('check', 16) !!} {{ trans_choice(':n usuario|:n usuarios', $plan->max_users, ['n' => number_format($plan->max_users)]) }}</li>
@@ -495,7 +495,7 @@
                         <span class="lp-dedicado-icono">{!! $svg('servidor', 26) !!}</span>
                         <h3>{{ __('Servidor dedicado') }}</h3>
                         <p>{{ __('Para empresas grandes o con muchos usuarios que necesitan su propia instalación y controles de seguridad adicionales.') }}</p>
-                        <a href="mailto:{{ $correo }}?subject={{ rawurlencode(__('Cotización de servidor dedicado')) }}" class="lp-btn lp-btn-sec">{{ __('Solicitar cotización') }}</a>
+                        <a href="{{ route('cotizar', ['tipo' => 'servidor']) }}" class="lp-btn lp-btn-sec">{{ __('Solicitar cotización') }}</a>
                     </div>
                     <ul>
                         @foreach([
@@ -505,6 +505,25 @@
                             __('Acceso restringido a la red de su empresa o a su VPN'),
                             __('Usuarios y RFC según lo que necesite'),
                             __('Respaldos, mantenimiento y nivel de servicio por contrato'),
+                        ] as $f)<li>{!! $svg('check', 16) !!} {{ $f }}</li>@endforeach
+                    </ul>
+                </article>
+
+                {{-- Desarrollo a la medida: se cotiza por correo, como el servidor dedicado. --}}
+                <article class="lp-dedicado" id="a-la-medida">
+                    <div>
+                        <span class="lp-dedicado-icono">{!! $svg('codigo', 26) !!}</span>
+                        <h3>{{ __('Desarrollo a la medida') }}</h3>
+                        <p>{{ __('¿Tu empresa necesita algo que ningún sistema trae? Lo desarrollamos, dentro de Juancker o como un sistema aparte, con el mismo equipo que hizo este ERP.') }}</p>
+                        <a href="{{ route('cotizar', ['tipo' => 'desarrollo']) }}" class="lp-btn lp-btn-sec">{{ __('Cotizar un desarrollo') }}</a>
+                    </div>
+                    <ul>
+                        @foreach([
+                            __('Módulos, reportes y pantallas a la medida dentro de Juancker'),
+                            __('Integración con los sistemas que ya usas: API, archivos o bases de datos'),
+                            __('Sistemas y aplicaciones web hechos para tu empresa'),
+                            __('Automatización de procesos, también con inteligencia artificial'),
+                            __('Migración de datos desde tu sistema anterior'),
                         ] as $f)<li>{!! $svg('check', 16) !!} {{ $f }}</li>@endforeach
                     </ul>
                 </article>

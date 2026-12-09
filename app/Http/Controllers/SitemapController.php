@@ -24,6 +24,7 @@ class SitemapController extends Controller
         ['herramientas.tipo-cambio', 'herramientas.tipo-cambio', '0.7'],
         ['herramientas.inpc', 'herramientas.inpc', '0.6'],
         ['directorio.index', 'directorio.index', '0.6'],
+        ['cotizar', 'cotizar', '0.5'],
     ];
 
     public function __invoke()

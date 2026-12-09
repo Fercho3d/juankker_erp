@@ -224,7 +224,7 @@ class StripeSuscripcionTest extends TestCase
     {
         $this->actingAs($this->user)->get(route('subscription.index'))->assertOk()->assertSee(__('IVA incluido'))->assertSee(__('Contratar'));
         $this->actingAs($this->user)->get(route('subscription.upgrade', 'basico'))->assertOk()
-            ->assertSee(__('Pagar con tarjeta'))->assertSee(__('2 meses gratis'))->assertSee(number_format((float) Plan::where('key', 'basico')->value('price'), 2));
+            ->assertSee(__('Pagar con tarjeta'))->assertSee(__('1 mes gratis'))->assertSee(number_format((float) Plan::where('key', 'basico')->value('price'), 2));
     }
 
     public function test_el_correo_de_bienvenida_sale_una_vez_aunque_lleguen_webhook_y_regreso(): void

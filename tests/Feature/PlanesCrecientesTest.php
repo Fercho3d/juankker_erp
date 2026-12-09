@@ -25,4 +25,14 @@ class PlanesCrecientesTest extends TestCase
             }
         }
     }
+
+    public function test_el_anual_es_once_mensualidades(): void
+    {
+        foreach (Plan::where('activo', true)->where('solo_anual', false)->where('price', '>', 0)->get() as $p) {
+            $this->assertEquals(round($p->price * Plan::MESES_ANUAL), (float) $p->precio_anual, "{$p->key}: anual de lanzamiento");
+            if ($p->precio_regular) {
+                $this->assertEquals(round($p->precio_regular * Plan::MESES_ANUAL), (float) $p->precio_anual_regular, "{$p->key}: anual regular");
+            }
+        }
+    }
 }
