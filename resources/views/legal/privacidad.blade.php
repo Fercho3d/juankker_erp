@@ -12,12 +12,14 @@
     <li><b>De facturación:</b> RFC, razón social, régimen fiscal, domicilio fiscal y uso de CFDI, cuando se solicita factura.</li>
     <li><b>De pago:</b> los procesa Stripe. {{ $n }} sólo recibe el tipo y los últimos cuatro dígitos de la tarjeta, nunca el número completo.</li>
     <li><b>De uso:</b> dirección IP, navegador y registros de actividad dentro del sistema, para seguridad y soporte.</li>
+    <li><b>Del calendario fiscal:</b> el correo electrónico de quien pide recibirlo, la fecha en que lo confirmó y la dirección IP desde la que lo pidió.</li>
 </ul>
+<p>Las herramientas gratuitas (lista 69-B, calculadoras de aguinaldo y de declaración anual, INPC y tipo de cambio) no guardan lo que usted escribe: el cálculo se hace al momento y no se asocia a ninguna persona.</p>
 <p>No recabamos datos personales sensibles.</p>
 
 <h2>2. Para qué los usamos</h2>
 <p><b>Finalidades necesarias:</b> crear y administrar la cuenta, prestar el servicio contratado, cobrar las suscripciones, emitir facturas, dar soporte, enviar avisos sobre la cuenta y los pagos, y mantener la seguridad del sistema.</p>
-<p><b>Finalidades adicionales:</b> enviar información de nuevas funciones y promociones, y hacer encuestas de satisfacción. Puede pedirnos en cualquier momento que dejemos de usar sus datos para estas finalidades escribiendo a <a href="mailto:{{ config('legal.correo') }}">{{ config('legal.correo') }}</a>; negarse no afecta el servicio.</p>
+<p><b>Finalidades adicionales:</b> enviar información de nuevas funciones y promociones, y hacer encuestas de satisfacción. El correo del calendario fiscal se usa sólo para mandarle, una vez al mes, las fechas límite y, en ese mismo correo, una mención de nuestros servicios; cada correo trae un enlace para darse de baja. Puede pedirnos en cualquier momento que dejemos de usar sus datos para estas finalidades escribiendo a <a href="mailto:{{ config('legal.correo') }}">{{ config('legal.correo') }}</a>; negarse no afecta el servicio.</p>
 
 <h2>3. Con quién los compartimos</h2>
 <p>Para prestar el servicio usamos proveedores que tratan datos por nuestra cuenta y bajo nuestras instrucciones:</p>
@@ -38,6 +40,8 @@
 <p><b>e.firma (firma electrónica avanzada del SAT).</b> Si usted lo autoriza expresamente, guardamos su certificado (.cer), su llave privada (.key) y la contraseña de ésta con el único fin de descargar del SAT, a su nombre, sus propias facturas. Para usarla o subirla el sistema le exige verificación en dos pasos. Se guarda cifrada con una llave que no se encuentra en la base de datos ni en los respaldos, y nadie de {{ $n }} la consulta ni la usa para ningún otro fin. Guardamos la fecha y la dirección IP de su autorización y le avisamos por correo cada vez que se guarda o se elimina. Puede eliminarla en cualquier momento desde la sección Descarga SAT; al hacerlo se borra del sistema.</p>
 
 <p><b>Respaldos de CONTPAQi.</b> Si un despacho contable nos envía el respaldo de la contabilidad de uno de sus clientes para migrarla a {{ $n }}, lo usamos únicamente para eso: restaurarlo y cargar en el sistema el catálogo de cuentas, los saldos y las pólizas de ese RFC. El despacho debe autorizarlo expresamente al enviarlo, y guardamos la fecha y la dirección IP de esa autorización. El archivo se guarda fuera de las áreas públicas del sistema y sólo lo consulta el personal de soporte de {{ $n }} que hace la migración, que lo trabaja en un equipo protegido y borra su copia al terminar; cada descarga queda registrada. Se elimina del sistema a los {{ \App\Models\MigracionContpaqi::DIAS_ARCHIVO }} días de terminar la migración o de informar que no fue posible hacerla, o de inmediato si el despacho la cancela. No se usa para ningún otro fin ni se comparte con terceros. Respecto de los datos que contiene, el despacho y su cliente son los responsables y {{ $n }} actúa como encargado.</p>
+
+<p><b>Directorio de contadores.</b> Publicamos un directorio de despachos contables con el nombre, el domicilio, el municipio y el tamaño de cada negocio, tomados del Directorio Estadístico Nacional de Unidades Económicas (DENUE) del INEGI, que es una fuente de acceso público. No publicamos correos ni teléfonos. Si su negocio aparece y quiere corregir los datos o que lo quitemos, escríbanos a <a href="mailto:{{ config('legal.correo') }}">{{ config('legal.correo') }}</a> y lo retiramos en un máximo de 2 días hábiles.</p>
 
 <h2>5. Sus derechos (ARCO) y revocación</h2>
 <p>Puede acceder a sus datos, rectificarlos, cancelarlos u oponerse a su tratamiento, así como revocar su consentimiento o limitar su uso, enviando un correo a <a href="mailto:{{ config('legal.correo') }}">{{ config('legal.correo') }}</a> con su nombre, el derecho que quiere ejercer, una identificación y, en su caso, el documento que acredite la representación. Respondemos en un máximo de 20 días hábiles y, si procede, lo hacemos efectivo dentro de los 15 días hábiles siguientes.</p>

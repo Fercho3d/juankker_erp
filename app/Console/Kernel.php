@@ -36,6 +36,8 @@ class Kernel extends ConsoleKernel
         // Resumen de pendientes del despacho a quien lo pidió, antes de que venzan las declaraciones (día 17)
         $schedule->command('despacho:resumen-pendientes')->monthlyOn(10, '08:00')->timezone('America/Mexico_City');
         $schedule->command('despacho:resumen-pendientes')->monthlyOn(15, '08:00')->timezone('America/Mexico_City');
+        $schedule->command('tipo-cambio:traer')->twiceDailyAt(9, 13, 15)->timezone('America/Mexico_City')->withoutOverlapping();
+        $schedule->command('recordatorios:fiscales')->monthlyOn(1, '08:00')->timezone('America/Mexico_City')->withoutOverlapping();
         $schedule->command('inpc:traer')->dailyAt('11:00')->timezone('America/Mexico_City')->withoutOverlapping();
     }
 

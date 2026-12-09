@@ -294,9 +294,11 @@ agrega el enlace al arreglo `$nav` de `layouts/app.blade.php` con esa misma clav
   (`premium:despacho` + `acceso:contabilidad`). Planes (desde 8/12/2026, ver
   `docs/analisis-precios.md`): `despacho_inicial` ($899/$1,149, 2 usuarios, 15
   RFC) y `despacho` ($1,699/$2,299, 10 usuarios, RFC ilimitados), sin prueba,
-  módulos `despacho`, `crm`, `clientes` y `cfdi`; Emprendedor ($799/$1,149, 3
-  usuarios, 500 productos) y Profesional (1 RFC, su propia empresa) y Enterprise
-  (10 RFC) también traen `despacho`. La portada dice "todo en uno desde el plan
+  módulos `despacho`, `crm`, `clientes` y `cfdi`; Emprendedor ($799/$1,149, 8
+  usuarios, 2,500 productos, 10 GB) y Profesional (1 RFC, su propia empresa) y Enterprise
+  (10 RFC) también traen `despacho`. **Los límites crecen de plan a plan**
+  (usuarios, sucursales, productos, GB): un plan más caro nunca trae menos que uno
+  más barato. La portada dice "todo en uno desde el plan
   …" con el primer plan del negocio que trae `crm`, `despacho` y `finanzas`
   (`$planTodo`). El tope es
   `plans.max_rfc` (null = sin tope), se lee vivo del plan
@@ -659,6 +661,28 @@ para redes es `public/og-portada.png` (1200×630). `/sitemap.xml`
 menciona. Prueba en `PortadaSeoTest.php`. **Sólo se anuncia
 lo que el sistema hace**: la lista vieja (`config/erp_features.php`) prometía
 tienda en línea, monedero, autofactura y cotizaciones que no existen.
+
+### Herramientas públicas y directorio (para atraer visitas)
+
+- `/herramientas` (`HerramientasController`, sin cuenta, en el sitemap y en la barra
+  de visitantes): lista 69-B (busca por RFC o nombre en `sat_lista_69b`), calculadora
+  de aguinaldo y de declaración anual (`App\Support\Herramientas\CalculosFiscales`:
+  tarifas de `DeclaracionSat`, UMA en `config/fiscal.php` —**agrega la de cada año**,
+  INEGI la publica en enero—), calendario fiscal (`CalendarioFiscal::delMes`, días
+  inhábiles del art. 12 CFF), tipo de cambio del DOF (`tipo-cambio:traer`, 9:15 y
+  13:15) e INPC con factor de actualización. Los cálculos van por POST para que los
+  montos no queden en la URL ni en Analytics. Cada página cierra con
+  `herramientas._pie` (invitación a Juancker): lo que diga ahí también debe existir.
+- Recordatorio del calendario (`RecordatorioFiscal`, `recordatorios_fiscales`): doble
+  confirmación, `recordatorios:fiscales` el día 1 a las 8:00 (una vez por mes,
+  `ultimo_envio`) y baja con un clic (`List-Unsubscribe`). No crea prospectos.
+- Directorio de contadores (`/directorio/contadores/{estado}/{municipio}`,
+  `App\Support\Herramientas\Directorio`): los leads del CRM de Juancker
+  (`services.crm_envio.organizacion`) con giro de contabilidad, estado por código
+  postal de la dirección del DENUE. Sólo nombre, domicilio y tamaño, nunca correo ni
+  teléfono; fuera los `no_contactar`, `datos_malos` y los que pidieron salir:
+  `php artisan directorio:quitar <id>` (el aviso de privacidad promete 2 días
+  hábiles). Se guarda una hora en caché. Pruebas en `HerramientasTest.php`.
 
 ## Despliegue
 

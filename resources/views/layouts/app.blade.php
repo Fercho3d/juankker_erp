@@ -226,6 +226,7 @@
                 @include('partials.theme-toggle')
             </div>
             <button type="button" class="shell-guest-link" data-instalar hidden>{{ __('Instalar la app') }}</button>
+            <a href="{{ route('herramientas.index') }}" class="shell-guest-link">{{ __('Herramientas') }}</a>
             <a href="{{ route('pricing') }}" class="shell-guest-link">{{ __('Planes') }}</a>
             <a href="{{ route('login') }}" class="shell-guest-link">{{ __('Iniciar sesión') }}</a>
             <a href="{{ route('register') }}" class="shell-guest-cta">{{ __('Prueba gratis') }}</a>

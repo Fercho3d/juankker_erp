@@ -49,6 +49,27 @@ Route::put('/preferencias/idioma', [PreferenceController::class, 'locale'])->nam
 Route::get('/precios', [PricingController::class, 'index'])->name('pricing');
 Route::post('/beta', [BetaRequestController::class, 'store'])->name('beta.store');
 
+// Herramientas fiscales gratuitas y directorio de contadores (públicas, para atraer visitas).
+Route::controller(App\Http\Controllers\HerramientasController::class)->prefix('herramientas')->name('herramientas.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::match(['get', 'post'], 'lista-69b', 'lista69b')->middleware('throttle:30,1')->name('lista69b');
+    Route::get('tipo-de-cambio', 'tipoCambio')->name('tipo-cambio');
+    Route::get('inpc', 'inpc')->name('inpc');
+    Route::get('calendario-fiscal', 'calendario')->name('calendario');
+    Route::match(['get', 'post'], 'calculadora-aguinaldo', 'aguinaldo')->middleware('throttle:30,1')->name('aguinaldo');
+    Route::match(['get', 'post'], 'declaracion-anual', 'anual')->middleware('throttle:30,1')->name('anual');
+});
+Route::controller(App\Http\Controllers\RecordatorioFiscalController::class)->prefix('herramientas/calendario-fiscal')->name('herramientas.recordatorio.')->group(function () {
+    Route::post('recordatorio', 'suscribir')->middleware('throttle:5,60')->name('suscribir');
+    Route::get('confirmar/{token}', 'confirmar')->middleware('throttle:20,15')->name('confirmar');
+    Route::get('baja/{token}', 'baja')->middleware('throttle:20,15')->name('baja');
+});
+Route::controller(App\Http\Controllers\DirectorioController::class)->prefix('directorio/contadores')->name('directorio.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('{estado}', 'estado')->where('estado', '[a-z0-9-]+')->name('estado');
+    Route::get('{estado}/{municipio}', 'municipio')->where(['estado' => '[a-z0-9-]+', 'municipio' => '[a-z0-9-]+'])->name('municipio');
+});
+
 // Páginas legales (Stripe las pide para activar los cobros; la LFPDPPP, el aviso).
 Route::view('/terminos', 'legal.terminos')->name('legal.terminos');
 Route::view('/privacidad', 'legal.privacidad')->name('legal.privacidad');

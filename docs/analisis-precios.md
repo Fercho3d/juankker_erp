@@ -88,7 +88,7 @@ Anuales: 10 meses. Paquete de timbres: $5,899 con IVA. Los precios de abajo son 
 
 ## Propuesta
 
-**Aplicada el 8/12/2026** (tope de RFC en `plans.max_rfc`). El mismo día se agregó **Emprendedor** ($699 de lanzamiento / $999 regular, 3 usuarios, 500 productos, 2 GB, 1 RFC, mismos módulos que Profesional): ERP + CRM + contabilidad por menos de $1,000 al mes, entre Básico y Profesional.
+**Aplicada el 8/12/2026** (tope de RFC en `plans.max_rfc`). El mismo día se agregó **Emprendedor** ($699 de lanzamiento / $999 regular; hoy $799/$1,149 con IVA. Límites corregidos el mismo día para que crezcan de plan a plan: 8 usuarios, 2 sucursales, 2,500 productos, 10 GB, 1 RFC, mismos módulos que Profesional): ERP + CRM + contabilidad por menos de $1,000 al mes, entre Básico y Profesional.
 
 | Plan | Para | Lanzamiento | Regular | Incluye |
 |---|---|---|---|---|

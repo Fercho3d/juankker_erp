@@ -536,6 +536,8 @@
     </section>
 
     <p class="lp-legal">
+        <a href="{{ route('herramientas.index') }}">{{ __('Herramientas fiscales gratis') }}</a> ·
+        <a href="{{ route('directorio.index') }}">{{ __('Directorio de contadores') }}</a> ·
         <a href="{{ route('legal.terminos') }}">{{ __('Términos y condiciones') }}</a> ·
         <a href="{{ route('legal.privacidad') }}">{{ __('Aviso de privacidad') }}</a> ·
         <a href="{{ route('legal.cancelaciones') }}">{{ __('Cancelaciones y reembolsos') }}</a> ·
