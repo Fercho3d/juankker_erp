@@ -118,7 +118,7 @@
             : __('El módulo de despacho contable se activa por solicitud: escríbenos a :correo, te lo dejamos listo y te ayudamos a dar de alta a tus clientes.', ['correo' => $correo])],
         [__('¿Puedo traer mi contabilidad de CONTPAQi?'), __('Sí. Sube los XML de contabilidad electrónica (catálogo, balanza y pólizas) y queda tu historial con sus saldos. Si prefieres, nos mandas el respaldo .bak desde el sistema y nosotros hacemos la migración.')],
         [__('¿Es seguro guardar la e.firma?'), __('Se guarda cifrada con una llave aparte de la base de datos, usarla exige verificación en dos pasos y te avisamos por correo cada vez que se da de alta o se quita. Sólo se usa para descargar las facturas del SAT.')],
-        [__('¿Cómo funciona con Claude?'), __('Agregas el conector en Claude (web, escritorio o celular), autorizas tu cuenta y le preguntas por escrito. Con el CRM consulta prospectos y pendientes; con el despacho, lo que falta por contabilizar, balanzas e impuestos. Puedes desconectarlo cuando quieras.')],
+        [__('¿Cómo funciona con Claude?'), __('Agregas el conector en Claude (web, escritorio o celular), autorizas tu cuenta y le preguntas por escrito. Con el ERP consulta ventas, existencias, clientes, facturas y el CRM, según tu plan; con el despacho, lo que falta por contabilizar, balanzas, impuestos, cartera y DIOT. Puedes desconectarlo cuando quieras.')],
         [__('¿Puedo cambiar de plan o cancelar?'), __('Sí, cuando quieras. Si subes de plan pagas sólo la diferencia por los días que faltan; si cancelas, conservas lo que ya pagaste hasta el final del periodo.')],
         [__('¿Mis datos están seguros?'), __('Cada empresa ve sólo su información, las contraseñas y llaves van cifradas, se respalda todos los días y el sistema corre en servidores de Amazon Web Services. Si hubiera un incidente de seguridad, los términos dicen qué hacemos y en cuánto tiempo te avisamos.')],
         [__('¿Pueden instalarlo en un servidor sólo para nosotros?'), __('Sí. Para empresas grandes lo instalamos en un servidor dedicado, con su propia base de datos, su llave de cifrado, su dominio y acceso restringido a su red. Se cotiza según el tamaño: escríbenos a :correo.', ['correo' => $correo])],
@@ -369,8 +369,8 @@
                 <h2>{{ __('Tu ERP y tu despacho, dentro de Claude') }}</h2>
                 <p class="lp-claude-texto">{{ __('Conecta tu cuenta con Claude como conector y pregúntale por escrito, desde la computadora o el celular. Lee tus datos con los mismos permisos que tienes en el sistema.') }}</p>
                 <ul class="lp-claude-lista">
-                    <li><span style="--c: #ea580c">{!! $svg('crm', 18) !!}</span><div><b>{{ __('CRM') }}</b>{{ __('Tus pendientes del día, el embudo y la ficha de cada prospecto; registra actividades por ti.') }}</div></li>
-                    <li><span style="--c: #059669">{!! $svg('edificio', 18) !!}</span><div><b>{{ __('Despacho') }}</b>{{ __('Qué falta por contabilizar, balanzas, impuestos y reportes; con tu permiso elige cuentas y sube XML.') }}</div></li>
+                    <li><span style="--c: #ea580c">{!! $svg('crm', 18) !!}</span><div><b>{{ __('ERP y CRM') }}</b>{{ __('Ventas del periodo, lo más vendido, lo que se está agotando, clientes, facturas emitidas y tus prospectos; da de alta clientes y registra actividades por ti.') }}</div></li>
+                    <li><span style="--c: #059669">{!! $svg('edificio', 18) !!}</span><div><b>{{ __('Despacho') }}</b>{{ __('Qué falta por contabilizar, balanzas, impuestos, reportes, cartera y DIOT; con tu permiso elige cuentas y sube XML.') }}</div></li>
                     <li><span style="--c: #2563eb">{!! $svg('codigo', 18) !!}</span><div><b>{{ __('API') }}</b>{{ __('Y si tienes sistemas propios, la misma información por API con tokens de sólo lectura o de escritura.') }}</div></li>
                 </ul>
             </div>

@@ -39,6 +39,11 @@ class Client extends Model
         return $this->belongsTo(Organization::class);
     }
 
+    public function sales()
+    {
+        return $this->hasMany(Sale::class);
+    }
+
     public function scopeSearch($query, $term)
     {
         if ($term) {
@@ -48,6 +53,7 @@ class Client extends Model
                     ->orWhere('email', 'like', "%{$term}%");
             });
         }
+
         return $query;
     }
 
@@ -56,6 +62,7 @@ class Client extends Model
         if ($tipo) {
             $query->where('tipo_persona', $tipo);
         }
+
         return $query;
     }
 
@@ -64,6 +71,7 @@ class Client extends Model
         if ($status !== null && $status !== '') {
             $query->where('activo', $status);
         }
+
         return $query;
     }
 }

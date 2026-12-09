@@ -42,19 +42,26 @@ class DashboardController extends Controller
 
     public function index(Request $request)
     {
-        $user = $request->user();
-        $org = $user->organization;
-        abort_unless($org, 404);
-        $plan = fn (?string $modulo) => $org->esPremium() && ($modulo === null || $org->allowsModule($modulo));
+        abort_unless($request->user()->organization, 404);
 
-        return view('dashboard', [
-            'ventas' => ($user->puede('ventas') || $user->puede('pos')) && $plan(null) ? $this->ventas($org) : null,
-            'stock' => $user->puede('productos') || $user->puede('inventario') ? $this->stockBajo($org) : null,
-            'crm' => $user->puede('crm') && $plan('crm') ? $this->crm($user) : null,
-            'facturacion' => $user->puede('cfdi') && $plan('cfdi') ? $this->facturacion($org) : null,
-            'clientes' => $user->puede('clientes') ? $this->clientes($org) : null,
-            'despacho' => $user->puede('contabilidad') && $plan('despacho') ? $this->despacho($org) : null,
-        ]);
+        return view('dashboard', self::datos($request->user()));
+    }
+
+    /** Cada sección sólo si el perfil tiene el módulo y el plan lo incluye (también lo usa el MCP). */
+    public static function datos(User $user): array
+    {
+        $org = $user->organization;
+        $plan = fn (?string $modulo) => $org->esPremium() && ($modulo === null || $org->allowsModule($modulo));
+        $self = new self;
+
+        return [
+            'ventas' => ($user->puede('ventas') || $user->puede('pos')) && $plan(null) ? $self->ventas($org) : null,
+            'stock' => $user->puede('productos') || $user->puede('inventario') ? $self->stockBajo($org) : null,
+            'crm' => $user->puede('crm') && $plan('crm') ? $self->crm($user) : null,
+            'facturacion' => $user->puede('cfdi') && $plan('cfdi') ? $self->facturacion($org) : null,
+            'clientes' => $user->puede('clientes') ? $self->clientes($org) : null,
+            'despacho' => $user->puede('contabilidad') && $plan('despacho') ? $self->despacho($org) : null,
+        ];
     }
 
     private function ventas(Organization $org): array

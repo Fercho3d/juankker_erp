@@ -44,6 +44,7 @@
                 [__('Equipo'), 'team.index', ['team.*'], 'equipo', false, 'equipo'],
                 [__('Mi plan'), 'subscription.index', ['subscription.*'], 'tarjeta', false, 'plan'],
                 [__('Mi contador'), 'mi-contador.index', ['mi-contador.*'], 'libro', false, 'plan'],
+                [__('Conectar con Claude'), 'claude.conectar', ['claude.*'], 'ia', false, null],
                 [__('Mi perfil'), 'profile.edit', ['profile.*'], 'usuario', false, null],
             ],
         ];

@@ -53,12 +53,13 @@ Route::middleware(['auth:sanctum', 'sin.token.despacho', 'acceso:crm'])->prefix(
     });
 });
 
-/* ==================== MCP del CRM ====================
- | Las mismas operaciones, como herramientas para Claude:
- |   claude mcp add --transport http juancker-crm https://erp.juancker.com/api/mcp \
+/* ==================== MCP del ERP y el CRM ====================
+ | Herramientas para Claude; cada una sólo si el plan y el perfil traen su
+ | módulo (HerramientasCrm::disponible), así que aquí no se pide `acceso:crm`:
+ |   claude mcp add --transport http juancker https://erp.juancker.com/api/mcp \
  |     --header "Authorization: Bearer <token de crm:token>"
  */
-Route::middleware(['auth:sanctum', 'sin.token.despacho', 'acceso:crm'])->group(function () {
+Route::middleware(['auth:sanctum', 'sin.token.despacho'])->group(function () {
     Route::post('mcp', \App\Http\Controllers\Api\McpController::class)->name('api.mcp');
     Route::get('mcp', [\App\Http\Controllers\Api\McpController::class, 'sinFlujo']);
 });

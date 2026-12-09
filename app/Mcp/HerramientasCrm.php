@@ -14,7 +14,9 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 /**
- * Herramientas del CRM para el MCP. Cada una llama al método de la API que ya
+ * Servidor MCP de `/api/mcp`: herramientas del CRM (aquí) y del resto del ERP
+ * (`HerramientasNegocio`), filtradas por plan y perfil con `disponible()`.
+ * Las del CRM llaman al método de la API que ya
  * existe, con el usuario del token: el alcance por organización, lo que el
  * perfil puede ver y las validaciones son los mismos que en la API.
  *
@@ -26,17 +28,20 @@ class HerramientasCrm
     public static function info(): array
     {
         return [
-            'serverInfo' => ['name' => 'juancker-crm', 'title' => 'CRM de Juancker', 'version' => '1.0.0'],
-            'instructions' => 'CRM de prospección por correo. Las fechas van en hora de la Ciudad de México. '
-                .'Ninguna herramienta manda correos: los envíos salen solos de lunes a sábado (9:30, 9:45 y 10:15) '
-                .'y dejar_borrador sólo deja el texto para revisarlo. Antes de cambiar algo, revisa la ficha con ver_prospecto.',
+            'serverInfo' => ['name' => 'juancker-crm', 'title' => 'Juancker: ERP y CRM', 'version' => '1.1.0'],
+            'instructions' => 'ERP de una empresa en México: ventas, productos, inventario, clientes, proveedores, facturas emitidas y CRM, '
+                .'según lo que incluyan su plan y el perfil del usuario (sólo verás esas herramientas). Fechas en hora de la Ciudad de México; importes en pesos. '
+                .'Empieza con resumen_del_negocio. Nada timbra, cancela ni cobra. En el CRM, sólo enviar_borrador manda un correo, y sólo el que se le indica: '
+                .'los demás envíos salen solos de lunes a sábado y dejar_borrador sólo deja el texto para revisarlo. Antes de cambiar un prospecto, revisa su ficha con ver_prospecto. '
+                .'La contabilidad de un despacho va en otro conector (/api/despacho/mcp).',
         ];
     }
 
     /** @return array<int, array<string, mixed>> Definiciones para tools/list. */
     public static function lista(User $user): array
     {
-        return collect(self::definiciones())
+        return collect(self::todas())
+            ->filter(fn ($d) => self::disponible($user, $d['modulo']))
             ->reject(fn ($d) => $d['escribe'] && TokenDelCrm::soloLectura($user))
             ->map(fn ($d, $nombre) => [
                 'name' => $nombre,
@@ -48,19 +53,43 @@ class HerramientasCrm
 
     public static function existe(string $nombre): bool
     {
-        return array_key_exists($nombre, self::definiciones());
+        return array_key_exists($nombre, self::todas());
+    }
+
+    /**
+     * El módulo (o alguno de la lista) lo trae el plan y lo tiene el perfil, con
+     * la cuenta al corriente; igual que `premium:<módulo>` + `acceso:<módulo>`.
+     */
+    public static function disponible(User $user, string|array $modulos): bool
+    {
+        $org = $user->organization;
+        if (! $user->activo || ! $org || (! $user->isSuperadmin() && (! $org->isActive() || ! $org->esPremium()))) {
+            return false;
+        }
+
+        return collect((array) $modulos)->contains(fn ($m) => $user->puede($m)
+            && ($user->isSuperadmin() || $org->allowsModule($m === 'pos' ? 'ventas' : $m)));
+    }
+
+    /** Las del CRM y las del resto del ERP, cada una con su módulo. */
+    private static function todas(): array
+    {
+        return array_map(fn ($d) => $d + ['modulo' => 'crm'], self::definiciones()) + HerramientasNegocio::definiciones();
     }
 
     /** Resultado de tools/call: el error de negocio va como isError, no como error del protocolo. */
     public static function llamar(User $user, string $nombre, array $args): array
     {
-        $definicion = self::definiciones()[$nombre];
+        $definicion = self::todas()[$nombre];
+        if (! self::disponible($user, $definicion['modulo'])) {
+            return self::texto('Tu plan o tu perfil no incluye este módulo.', true);
+        }
         if ($definicion['escribe'] && TokenDelCrm::soloLectura($user)) {
             return self::texto('Este token es de solo lectura: no puede hacer cambios.', true);
         }
 
         try {
-            $datos = ($definicion['accion'])($args);
+            $datos = ($definicion['accion'])($args, $user);
 
             return self::texto(json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         } catch (ValidationException $e) {

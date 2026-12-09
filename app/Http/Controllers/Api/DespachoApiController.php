@@ -12,7 +12,10 @@ use App\Models\CuentaContable;
 use App\Models\DeclaracionDespacho;
 use App\Models\Poliza;
 use App\Support\Contable\Balanza;
+use App\Support\Contable\Cartera;
 use App\Support\Contable\Contabilizador;
+use App\Support\Contable\Depreciacion;
+use App\Support\Contable\Diot;
 use App\Support\Contable\Estados;
 use App\Support\Contable\FlujoEfectivo;
 use App\Support\Contable\ImportadorCfdi;
@@ -28,7 +31,7 @@ use Illuminate\Validation\ValidationException;
  */
 class DespachoApiController extends Controller
 {
-    public const REPORTES = ['resultados', 'balance', 'flujo', 'margenes'];
+    public const REPORTES = ['resultados', 'balance', 'flujo', 'margenes', 'centros', 'cartera_clientes', 'cartera_proveedores', 'diot', 'activos'];
 
     public function index()
     {
@@ -150,6 +153,10 @@ class DespachoApiController extends Controller
             'balance' => $estados->balance($ej, $per),
             'flujo' => (new FlujoEfectivo($c))->delEjercicio($ej, min($per, 12)),
             'margenes' => $estados->margenes($ej, min($per, 12)),
+            'centros' => $estados->resultadosPorCentro($ej, $request->boolean('acumulado', true) ? 1 : min($per, 12), $per),
+            'cartera_clientes', 'cartera_proveedores' => (new Cartera($c))->al(substr($reporte, 8), $ej, $per),
+            'diot' => ['proveedores' => $diot = (new Diot($c))->del($ej, min($per, 12)), 'totales' => Diot::totales($diot)],
+            'activos' => (new Depreciacion($c))->resumen($ej, min($per, 12)),
         };
 
         return ['reporte' => $reporte, 'mes' => sprintf('%04d-%02d', $ej, $per), 'data' => $this->limpio($datos)];
@@ -291,6 +298,10 @@ class DespachoApiController extends Controller
     {
         return match (true) {
             $valor instanceof CuentaContable => $this->cuenta($valor),
+            $valor instanceof \DateTimeInterface => $valor->format('Y-m-d'),
+            $valor instanceof CfdiContable => $this->limpio($valor->only(['id', 'uuid', 'tipo_comprobante', 'fecha', 'rfc_emisor', 'nombre_emisor',
+                'rfc_receptor', 'nombre_receptor', 'metodo_pago', 'moneda', 'total', 'estado'])),
+            $valor instanceof \App\Models\ActivoFijo => $this->limpio($valor->only(['id', 'descripcion', 'tipo', 'tasa', 'moi', 'fecha_adquisicion', 'inicio_uso', 'baja_at'])),
             $valor instanceof \Illuminate\Support\Collection => $valor->map(fn ($v) => $this->limpio($v))->all(),
             $valor instanceof \Illuminate\Database\Eloquent\Model => null,
             is_object($valor) => $this->limpio((array) $valor),

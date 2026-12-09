@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 
 /**
  * La pantalla donde el usuario, ya con su sesión del ERP, autoriza a Claude a
- * usar su CRM o su despacho contable (según el recurso que pide). Si no hay sesión, `auth` lo manda al login y lo regresa aquí.
+ * usar su ERP (con el CRM) o su despacho contable (según el recurso que pide). Si no hay sesión, `auth` lo manda al login y lo regresa aquí.
  */
 class OAuthAutorizacionController extends Controller
 {
@@ -21,7 +21,7 @@ class OAuthAutorizacionController extends Controller
             'parametros' => $request->only(['client_id', 'redirect_uri', 'state', 'code_challenge', 'code_challenge_method', 'resource']),
             'alcance' => $alcance = ServidorOAuth::alcancePedido($request->input('resource'), $request->input('scope')),
             'producto' => $producto = str_starts_with($alcance, 'despacho') ? 'despacho' : 'crm',
-            'sinAcceso' => $producto === 'despacho' && ! self::tieneDespacho($request->user()),
+            'sinAcceso' => ! self::tieneAcceso($request->user(), $alcance),
         ]);
     }
 
@@ -35,16 +35,21 @@ class OAuthAutorizacionController extends Controller
         }
 
         $alcance = $request->validate(['alcance' => 'required|in:'.implode(',', array_keys(ServidorOAuth::ALCANCES))])['alcance'];
-        abort_if(str_starts_with($alcance, 'despacho') && ! self::tieneDespacho($request->user()), 403, __('Tu cuenta no tiene el despacho contable.'));
+        abort_unless(self::tieneAcceso($request->user(), $alcance), 403, __('Tu plan o tu perfil no incluye lo que pide esta conexión.'));
         $codigo = ServidorOAuth::emitirCodigo($cliente, $request->user(), $redireccion, $request->input('code_challenge'), $alcance);
 
         return redirect()->away($this->conParametros($redireccion, ['code' => $codigo, 'state' => $request->input('state')]));
     }
 
-    /** El plan trae el despacho y el perfil puede usar la contabilidad. */
-    private static function tieneDespacho(\App\Models\User $user): bool
+    /**
+     * Despacho: el plan lo trae y el perfil puede usar la contabilidad. ERP: hay
+     * al menos una herramienta que su plan y su perfil permiten.
+     */
+    private static function tieneAcceso(\App\Models\User $user, string $alcance): bool
     {
-        return $user->puede('contabilidad') && (bool) $user->organization?->allowsModule('despacho');
+        return str_starts_with($alcance, 'despacho')
+            ? $user->puede('contabilidad') && (bool) $user->organization?->allowsModule('despacho')
+            : \App\Mcp\HerramientasCrm::lista($user) !== [];
     }
 
     /**

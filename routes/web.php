@@ -127,6 +127,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::get('/inicio', [App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/claude', [App\Http\Controllers\ClaudeConectorController::class, 'show'])->name('claude.conectar');
+    Route::post('/claude/desconectar', [App\Http\Controllers\ClaudeConectorController::class, 'desconectar'])->middleware('throttle:10,1')->name('claude.desconectar');
 
     // El despacho de un cliente recibe las facturas y ventas de su ERP sólo si el cliente lo acepta aquí.
     Route::middleware('acceso:plan')->prefix('mi-contador')->name('mi-contador.')->controller(App\Http\Controllers\MiContadorController::class)->group(function () {
@@ -458,7 +460,7 @@ Route::get('/.well-known/oauth-protected-resource', [\App\Http\Controllers\OAuth
 Route::get('/.well-known/oauth-protected-resource/api/mcp', [\App\Http\Controllers\OAuthController::class, 'recursoProtegido']);
 Route::get('/.well-known/oauth-protected-resource/api/despacho/mcp', [\App\Http\Controllers\OAuthController::class, 'recursoProtegido']);
 Route::get('/.well-known/oauth-authorization-server', [\App\Http\Controllers\OAuthController::class, 'servidorAutorizacion']);
-Route::middleware(['auth', 'acceso:crm'])->group(function () {
+Route::middleware('auth')->group(function () {
     Route::get('/oauth/authorize', [\App\Http\Controllers\OAuthAutorizacionController::class, 'mostrar'])->name('oauth.autorizar');
     Route::post('/oauth/authorize', [\App\Http\Controllers\OAuthAutorizacionController::class, 'decidir'])->name('oauth.decidir');
 });

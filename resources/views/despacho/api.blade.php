@@ -12,7 +12,7 @@
         ['GET', '/contribuyentes/{id}/catalogo', __('Catálogo de cuentas con código agrupador.'), ''],
         ['GET', '/contribuyentes/{id}/balanza', __('Balanza de comprobación del mes.'), 'mes'],
         ['GET', '/contribuyentes/{id}/impuestos', __('Papel de trabajo de ISR e IVA del mes.'), 'mes'],
-        ['GET', '/contribuyentes/{id}/reportes/{reporte}', __('resultados, balance, flujo o margenes.'), 'mes, acumulado (resultados: 1 o 0)'],
+        ['GET', '/contribuyentes/{id}/reportes/{reporte}', __('resultados, balance, flujo, margenes, centros, cartera_clientes, cartera_proveedores, diot o activos.'), 'mes, acumulado (resultados y centros: 1 o 0)'],
         ['POST', '/contribuyentes/{id}/cfdi', __('Sube XML o ZIP y contabiliza lo que se pueda. Requiere permiso de escritura.'), 'archivos[] (multipart, hasta 200, 50 MB c/u)'],
         ['GET', '/pendientes', __('Tablero del despacho: declaración y alertas de cada cliente del mes a declarar.'), 'mes'],
         ['POST', '/contribuyentes/{id}/cfdi/{cfdi}/cuenta', __('Contabiliza un CFDI pendiente con la cuenta indicada y, si quieres, deja la regla. Requiere permiso de escritura.'), 'cuenta (código), recordar (tercero|uso), centro_costo'],

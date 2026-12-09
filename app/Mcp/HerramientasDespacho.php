@@ -194,11 +194,12 @@ class HerramientasDespacho
                 'accion' => fn ($a) => self::api('impuestos', self::args($a, ['mes' => 'mes']), [self::id($a)]),
             ],
             'ver_reporte' => [
-                'descripcion' => 'Estados financieros: resultados (acumulado o del mes), balance general, flujo de efectivo o márgenes por mes.',
+                'descripcion' => 'Reportes: resultados (acumulado o del mes), balance general, flujo de efectivo, márgenes por mes, resultados por centro de costo, '
+                    .'cartera de clientes o de proveedores (saldo de facturas PPD por antigüedad), DIOT (papel de trabajo por proveedor) y activos fijos con su depreciación.',
                 'escribe' => false,
                 'campos' => $cliente + $mes + [
                     'reporte' => ['type' => 'string', 'enum' => DespachoApiController::REPORTES],
-                    'acumulado' => ['type' => 'boolean', 'description' => 'Sólo para resultados: acumulado del ejercicio (por omisión) o sólo el mes'],
+                    'acumulado' => ['type' => 'boolean', 'description' => 'Para resultados y centros: acumulado del ejercicio (por omisión) o sólo el mes'],
                 ],
                 'requeridos' => ['cliente_id', 'reporte'],
                 'accion' => fn ($a) => self::api('reporte', self::args($a, ['mes' => 'mes', 'acumulado' => 'acumulado']), [self::id($a), (string) ($a['reporte'] ?? '')]),

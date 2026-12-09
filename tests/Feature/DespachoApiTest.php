@@ -104,7 +104,7 @@ class DespachoApiTest extends TestCase
         $this->assertEqualsWithDelta($mayores->sum('cargos'), $mayores->sum('abonos'), 0.01);
 
         $this->api($t, 'GET', "/contribuyentes/{$this->c->id}/impuestos?mes=2026-11")->assertOk()->assertJsonStructure(['hoja', 'avisos', 'regimen']);
-        foreach (['resultados', 'balance', 'flujo', 'margenes'] as $r) {
+        foreach (\App\Http\Controllers\Api\DespachoApiController::REPORTES as $r) {
             $json = $this->api($t, 'GET', "/contribuyentes/{$this->c->id}/reportes/$r?mes=2026-11")->assertOk()->assertJsonPath('reporte', $r)->getContent();
             $this->assertStringNotContainsString('organization_id', $json, "El reporte $r no debe sacar modelos completos");
         }

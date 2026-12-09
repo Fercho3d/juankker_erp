@@ -7,17 +7,17 @@
         @php($opciones = $producto === 'despacho'
             ? ['despacho' => [__('Consultar y contabilizar'), __('Ver clientes, CFDI, pólizas, balanza, impuestos y reportes; elegir la cuenta de los CFDI pendientes, dejar reglas y subir XML.')],
                'despacho:leer' => [__('Sólo consultar'), __('Ver la contabilidad de tus clientes sin cambiar nada.')]]
-            : ['crm' => [__('Consultar y hacer cambios'), __('Ver prospectos y respuestas, anotar actividades, mover de etapa, dejar borradores y armar muestras web.')],
-               'crm:leer' => [__('Sólo consultar'), __('Ver el embudo, los prospectos y las respuestas, sin cambiar nada.')]])
-        <h1 class="text-2xl font-bold text-gray-900 mb-1">{{ $producto === 'despacho' ? __('Conectar :app con tu despacho contable', ['app' => $cliente->nombre]) : __('Conectar :app con tu CRM', ['app' => $cliente->nombre]) }}</h1>
+            : ['crm' => [__('Consultar y hacer cambios'), __('Ver ventas, productos, existencias, clientes, proveedores, facturas y prospectos; dar de alta clientes y, en el CRM, anotar actividades, mover de etapa y dejar borradores.')],
+               'crm:leer' => [__('Sólo consultar'), __('Ver tus ventas, inventario, clientes, facturas y el embudo, sin cambiar nada.')]])
+        <h1 class="text-2xl font-bold text-gray-900 mb-1">{{ $producto === 'despacho' ? __('Conectar :app con tu despacho contable', ['app' => $cliente->nombre]) : __('Conectar :app con tu ERP', ['app' => $cliente->nombre]) }}</h1>
         <p class="text-sm text-gray-500 mb-6">
             {{ $producto === 'despacho'
                 ? __('Entraste como :nombre. :app podrá usar la contabilidad de los clientes de tu despacho con tus mismos permisos.', ['nombre' => auth()->user()->name, 'app' => $cliente->nombre])
-                : __('Entraste como :nombre. :app podrá usar el CRM de tu empresa con tus mismos permisos.', ['nombre' => auth()->user()->name, 'app' => $cliente->nombre]) }}
+                : __('Entraste como :nombre. :app podrá usar el ERP de tu empresa con tus mismos permisos: sólo los módulos de tu plan y tu perfil.', ['nombre' => auth()->user()->name, 'app' => $cliente->nombre]) }}
         </p>
 
         @if($sinAcceso)
-            <p class="text-sm text-red-600 mb-4">{{ __('Tu cuenta no tiene el despacho contable (revisa tu plan o tu perfil).') }}</p>
+            <p class="text-sm text-red-600 mb-4">{{ $producto === 'despacho' ? __('Tu cuenta no tiene el despacho contable (revisa tu plan o tu perfil).') : __('Tu plan o tu perfil no incluye ningún módulo que se pueda conectar.') }}</p>
         @endif
 
         <form method="POST" action="{{ route('oauth.decidir') }}" class="space-y-5">
@@ -40,7 +40,7 @@
 
             <p class="text-xs text-gray-500">{{ $producto === 'despacho'
                 ? __('No presenta declaraciones ni manda nada al SAT. Al terminar te regresa a :destino.', ['destino' => $destino])
-                : __('Nunca manda correos. Al terminar te regresa a :destino.', ['destino' => $destino]) }}</p>
+                : __('No timbra, no cancela ni cobra, y sólo manda un correo del CRM si se lo pides. Al terminar te regresa a :destino.', ['destino' => $destino]) }}</p>
 
             <div class="flex gap-3">
                 <button name="decision" value="cancelar" class="flex-1 px-4 py-2.5 rounded-xl border border-gray-300 text-gray-700 font-medium">{{ __('Cancelar') }}</button>

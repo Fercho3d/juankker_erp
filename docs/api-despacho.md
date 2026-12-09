@@ -37,7 +37,7 @@ Sin `mes` se usa el del último CFDI del cliente, igual que en las pantallas.
 | GET | `/contribuyentes/{id}/catalogo` | Cuentas: código, nombre, agrupador, padre, nivel, naturaleza, afectable, rol | |
 | GET | `/contribuyentes/{id}/balanza` | Balanza: inicial, cargos, abonos y final por cuenta (las de mayor suman a sus subcuentas) | `mes` |
 | GET | `/contribuyentes/{id}/impuestos` | Papel de trabajo del mes (`hoja`: ISR, IVA, retenciones), `avisos` y `declaracion` | `mes` |
-| GET | `/contribuyentes/{id}/reportes/{reporte}` | `resultados`, `balance`, `flujo` o `margenes` | `mes`, `acumulado` (resultados; 1 por omisión) |
+| GET | `/contribuyentes/{id}/reportes/{reporte}` | `resultados`, `balance`, `flujo`, `margenes`, `centros` (resultados por centro de costo), `cartera_clientes`, `cartera_proveedores` (facturas PPD con saldo, por antigüedad), `diot` (papel de trabajo por proveedor) o `activos` (depreciación fiscal) | `mes`, `acumulado` (resultados y centros; 1 por omisión) |
 | POST | `/contribuyentes/{id}/cfdi` | Sube XML o ZIP y contabiliza lo que se pueda: `nuevos`, `repetidos`, `ajenos`, `contabilizados`, `errores`. 201 si entró algo nuevo | `archivos[]` (multipart, hasta 200, 50 MB c/u). Requiere `despacho:escribir` |
 | GET | `/pendientes` | Tablero del despacho: por cliente, `declaracion_presentada` y `alertas` del mes a declarar, más `vence` | `mes` (por omisión el anterior) |
 | POST | `/contribuyentes/{id}/cfdi/{cfdi}/cuenta` | Contabiliza un CFDI **pendiente** con esa cuenta: `contabilizado`, `poliza`, `motivo` si sigue pendiente, `contabilizados_con_la_regla` | `cuenta` (código de una cuenta afectable), `recordar` (`tercero` o `uso`: deja la regla y reintenta los demás), `centro_costo` (código). Requiere `despacho:escribir` |

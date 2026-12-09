@@ -46,11 +46,19 @@ organización, y las rutas se protegen con `premium:<modulo>`.
 - **API:** `/api/crm/*` con tokens de Sanctum. Genera uno con
   `php artisan crm:token <correo>`; con `--solo-lectura` el token consulta pero
   las rutas de cambios (middleware `crm.escritura`) lo rechazan.
-- **MCP:** `POST /api/mcp` (JSON-RPC, HTTP sin SSE ni sesión, mismo token).
-  `App\Mcp\HerramientasCrm` define las herramientas y cada una llama al método
-  de la API que ya existe, así que hereda el alcance por organización y
-  `visiblesPara`. Ninguna manda correos. Una herramienta nueva va ahí, sobre un
-  método de la API, con su prueba en `tests/Feature/CrmMcpTest.php`.
+- **MCP del ERP:** `POST /api/mcp` (JSON-RPC, HTTP sin SSE ni sesión, mismo token).
+  `App\Mcp\HerramientasCrm` sirve las del CRM (cada una llama al método de la
+  API que ya existe, así que hereda el alcance por organización y `visiblesPara`)
+  y las del resto del ERP de `App\Mcp\HerramientasNegocio` (tablero con
+  `DashboardController::datos`, ventas, productos, existencias, clientes —alta con
+  `ClientController::store`—, proveedores y facturas emitidas, nunca timbra ni
+  cancela). **Cada herramienta lleva su `modulo`** y sólo aparece y corre si
+  `HerramientasCrm::disponible()`: el plan lo trae, el perfil lo tiene y la cuenta
+  está al corriente (por eso la ruta ya no pide `acceso:crm`). Un módulo nuevo del
+  ERP debe sumar aquí sus herramientas. Sólo `enviar_borrador` manda un correo.
+  `/claude` (menú Cuenta, `ClaudeConectorController`) muestra la dirección de cada
+  conector que su plan permite, lo que hará y "Desconectar Claude". Pruebas en
+  `CrmMcpTest.php` y `McpErpTest.php`.
 - **OAuth del MCP** (para Claude web/escritorio/celular como conector
   personalizado): `App\Support\OAuth\ServidorOAuth` con registro dinámico
   (`/api/oauth/register`, sólo redirecciones a claude.ai/claude.com o localhost),
