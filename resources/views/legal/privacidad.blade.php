@@ -1,6 +1,6 @@
 @extends('legal._pagina')
 @section('titulo', 'Aviso de privacidad')
-@section('actualizado', '8 de diciembre de 2026')
+@section('actualizado', '9 de diciembre de 2026')
 
 @section('texto')
 @php($n = config('legal.nombre_comercial'))
@@ -41,7 +41,7 @@
 
 <p><b>Respaldos de CONTPAQi.</b> Si un despacho contable nos envía el respaldo de la contabilidad de uno de sus clientes para migrarla a {{ $n }}, lo usamos únicamente para eso: restaurarlo y cargar en el sistema el catálogo de cuentas, los saldos y las pólizas de ese RFC. El despacho debe autorizarlo expresamente al enviarlo, y guardamos la fecha y la dirección IP de esa autorización. El archivo se guarda fuera de las áreas públicas del sistema y sólo lo consulta el personal de soporte de {{ $n }} que hace la migración, que lo trabaja en un equipo protegido y borra su copia al terminar; cada descarga queda registrada. Se elimina del sistema a los {{ \App\Models\MigracionContpaqi::DIAS_ARCHIVO }} días de terminar la migración o de informar que no fue posible hacerla, o de inmediato si el despacho la cancela. No se usa para ningún otro fin ni se comparte con terceros. Respecto de los datos que contiene, el despacho y su cliente son los responsables y {{ $n }} actúa como encargado.</p>
 
-<p><b>Directorio de contadores.</b> Publicamos un directorio de despachos contables con el nombre, el domicilio, el municipio y el tamaño de cada negocio, tomados del Directorio Estadístico Nacional de Unidades Económicas (DENUE) del INEGI, que es una fuente de acceso público. No publicamos correos ni teléfonos. Si su negocio aparece y quiere corregir los datos o que lo quitemos, escríbanos a <a href="mailto:{{ config('legal.correo') }}">{{ config('legal.correo') }}</a> y lo retiramos en un máximo de 2 días hábiles.</p>
+<p><b>Directorio de contadores.</b> Publicamos un directorio de despachos contables con el nombre, el domicilio y el municipio de cada negocio, tomados del Directorio Estadístico Nacional de Unidades Económicas (DENUE) del INEGI, que es una fuente de acceso público. No publicamos correos ni teléfonos. Si su negocio aparece y quiere corregir los datos o que lo quitemos, escríbanos a <a href="mailto:{{ config('legal.correo') }}">{{ config('legal.correo') }}</a> y lo retiramos en un máximo de 2 días hábiles.</p>
 
 <h2>5. Sus derechos (ARCO) y revocación</h2>
 <p>Puede acceder a sus datos, rectificarlos, cancelarlos u oponerse a su tratamiento, así como revocar su consentimiento o limitar su uso, enviando un correo a <a href="mailto:{{ config('legal.correo') }}">{{ config('legal.correo') }}</a> con su nombre, el derecho que quiere ejercer, una identificación y, en su caso, el documento que acredite la representación. Respondemos en un máximo de 20 días hábiles y, si procede, lo hacemos efectivo dentro de los 15 días hábiles siguientes.</p>

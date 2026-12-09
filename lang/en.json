@@ -3031,5 +3031,7 @@
     "hace cambios": "makes changes",
     "resultados, balance, flujo, margenes, centros, cartera_clientes, cartera_proveedores, diot o activos.": "resultados, balance, flujo, margenes, centros, cartera_clientes, cartera_proveedores, diot or activos.",
     "{0} Claude no está conectado a tu cuenta.|{1} Hay una conexión activa de Claude.|[2,*] Hay :n conexiones activas de Claude.": "{0} Claude is not connected to your account.|{1} There is one active Claude connection.|[2,*] There are :n active Claude connections.",
-    "{1} Ver la herramienta que tendrá Claude|[2,*] Ver las :n herramientas que tendrá Claude": "{1} See the tool Claude will have|[2,*] See the :n tools Claude will have"
+    "{1} Ver la herramienta que tendrá Claude|[2,*] Ver las :n herramientas que tendrá Claude": "{1} See the tool Claude will have|[2,*] See the :n tools Claude will have",
+    "Contadores en :m, :e (página :p) · Juancker": "Accountants in :m, :e (page :p) · Juancker",
+    "Páginas": "Pages"
 }

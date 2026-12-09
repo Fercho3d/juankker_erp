@@ -14,10 +14,10 @@
         @foreach($estados as $slug => $e)
             <div class="rounded-2xl border border-gray-200 bg-white p-5">
                 <h2 class="text-lg font-semibold"><a href="{{ route('directorio.estado', $slug) }}" class="text-gray-900 hover:text-blue-600">{{ $e['nombre'] }}</a>
-                    <span class="text-sm font-normal text-gray-500">· {{ trans_choice('{1} 1 despacho|[2,*] :n despachos', $e['total'], ['n' => $e['total']]) }}</span></h2>
+                    <span class="text-sm font-normal text-gray-500">· {{ trans_choice('{1} 1 despacho|[2,*] :n despachos', $e['total'], ['n' => number_format($e['total'])]) }}</span></h2>
                 <p class="mt-2 text-sm leading-7">
                     @foreach(array_slice($e['municipios'], 0, 8, true) as $mslug => $m)
-                        <a href="{{ route('directorio.municipio', [$slug, $mslug]) }}" class="text-blue-600 hover:underline">{{ $m['nombre'] }}</a><span class="text-gray-400"> ({{ count($m['despachos']) }})</span>@if(! $loop->last) · @endif
+                        <a href="{{ route('directorio.municipio', [$slug, $mslug]) }}" class="text-blue-600 hover:underline">{{ $m['nombre'] }}</a><span class="text-gray-400"> ({{ number_format($m['total']) }})</span>@if(! $loop->last) · @endif
                     @endforeach
                     @if(count($e['municipios']) > 8) · <a href="{{ route('directorio.estado', $slug) }}" class="text-gray-500 hover:underline">{{ __('ver todos') }}</a>@endif
                 </p>

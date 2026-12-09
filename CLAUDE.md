@@ -684,13 +684,17 @@ tienda en línea, monedero, autofactura y cotizaciones que no existen.
 - Recordatorio del calendario (`RecordatorioFiscal`, `recordatorios_fiscales`): doble
   confirmación, `recordatorios:fiscales` el día 1 a las 8:00 (una vez por mes,
   `ultimo_envio`) y baja con un clic (`List-Unsubscribe`). No crea prospectos.
-- Directorio de contadores (`/directorio/contadores/{estado}/{municipio}`,
-  `App\Support\Herramientas\Directorio`): los leads del CRM de Juancker
-  (`services.crm_envio.organizacion`) con giro de contabilidad, estado por código
-  postal de la dirección del DENUE. Sólo nombre, domicilio y tamaño, nunca correo ni
-  teléfono; fuera los `no_contactar`, `datos_malos` y los que pidieron salir:
-  `php artisan directorio:quitar <id>` (el aviso de privacidad promete 2 días
-  hábiles). Se guarda una hora en caché. Pruebas en `HerramientasTest.php`.
+- Directorio de contadores, **nacional** (`/directorio/contadores/{estado}/{municipio}`,
+  `App\Support\Herramientas\Directorio`): tabla `directorio_despachos`, que llena
+  `directorio:traer` (día 5, 03:30) con todos los despachos del DENUE (clases 541211
+  y 541219, todos los tamaños, estado por estado por la API; borra los que ya no
+  aparecen en un estado leído completo). Sólo nombre y domicilio: **nunca correo,
+  teléfono ni tamaño** (no se guardan). Fuera los `oculto_at` y los que en el CRM
+  de Juancker son `no_contactar`, `datos_malos` o `fuera_del_directorio_at` (por
+  nombre + CP). Baja: `php artisan directorio:quitar "<nombre>"` para ver el número
+  y luego `directorio:quitar <número>` (el aviso de privacidad promete 2 días
+  hábiles). Caché: el índice y cada municipio en su llave; municipios de 100 en 100
+  (`?pagina=`). Pruebas en `HerramientasTest.php`.
 
 ## Despliegue
 

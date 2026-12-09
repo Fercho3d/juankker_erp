@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\DirectorioController;
 use App\Mail\RecordatorioFiscalMail;
 use App\Models\CrmStage;
+use App\Models\DirectorioDespacho;
 use App\Models\Lead;
 use App\Models\RecordatorioFiscal;
 use App\Models\User;
@@ -14,6 +16,7 @@ use App\Support\Herramientas\Directorio;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -149,28 +152,65 @@ class HerramientasTest extends TestCase
         Mail::assertSent(RecordatorioFiscalMail::class, 2);
     }
 
+    private function despacho(string $nombre, string $municipio = 'Zapopan', string $cp = '45110'): DirectorioDespacho
+    {
+        return DirectorioDespacho::create(['clee' => uniqid('14120'), 'nombre' => $nombre, 'direccion' => "AV PATRIA 100, JARDINES, {$cp}", 'cp' => $cp,
+            'municipio' => $municipio, 'estado' => 'Jalisco', 'entidad' => '14', 'visto_at' => now()]);
+    }
+
     public function test_directorio_por_estado_y_municipio_sin_datos_de_contacto(): void
     {
-        $etapa = CrmStage::paraOrganizacion($this->org)->first()->id;
-        $base = ['organization_id' => $this->org, 'stage_id' => $etapa, 'origen' => 'prospeccion', 'giro' => 'Servicios de contabilidad y auditoría', 'municipio' => 'Zapopan'];
-        $visible = Lead::create($base + ['nombre' => 'x', 'empresa' => 'CONTADORES ZETA DE OCCIDENTE SC', 'email' => 'privado@zeta.test', 'telefono' => '3311112222',
-            'notas' => "Personal: 6 a 10 personas\nDirección: AV PATRIA 100 JARDINES 45110, Zapopan\nFuente: DENUE / INEGI"]);
-        Lead::create($base + ['nombre' => 'y', 'empresa' => 'NO ME BUSQUEN SC', 'motivo_descarte' => 'no_contactar', 'notas' => 'Dirección: CALLE 1 45110, Zapopan']);
-        $fuera = Lead::create($base + ['nombre' => 'z', 'empresa' => 'YA ME FUI SC', 'notas' => 'Dirección: CALLE 2 45110, Zapopan']);
-        $fuera->forceFill(['fuera_del_directorio_at' => now()])->save();
-        Lead::create(['giro' => 'Comercio de refacciones'] + $base + ['nombre' => 'w', 'empresa' => 'REFACCIONARIA OMEGA', 'notas' => 'Dirección: CALLE 3 45110, Zapopan']);
+        $visible = $this->despacho('CONTADORES ZETA DE OCCIDENTE SC');
+        $this->despacho('NO ME BUSQUEN SC');
+        // Pidió en el CRM que no lo contactaran: tampoco sale aquí
+        Lead::create(['organization_id' => $this->org, 'stage_id' => CrmStage::paraOrganizacion($this->org)->first()->id, 'origen' => 'prospeccion',
+            'giro' => 'Servicios de contabilidad y auditoría', 'municipio' => 'Zapopan', 'nombre' => 'y', 'empresa' => 'NO ME BUSQUEN SC',
+            'motivo_descarte' => 'no_contactar', 'notas' => 'Dirección: CALLE 1 45110, Zapopan']);
+        $this->despacho('YA ME FUI SC')->update(['oculto_at' => now()]);
+        Directorio::olvidar();
 
         $this->get(route('directorio.index'))->assertOk()->assertSee('Jalisco')->assertSee('Zapopan');
         $this->get(route('directorio.estado', 'jalisco'))->assertOk()->assertSee('Zapopan');
         $this->get(route('directorio.municipio', ['jalisco', 'zapopan']))->assertOk()
-            ->assertSee('Contadores Zeta de Occidente SC')->assertSee('Av Patria 100 Jardines 45110, Zapopan')->assertSee('6 a 10 personas')
-            ->assertDontSee('privado@zeta.test')->assertDontSee('3311112222')
-            ->assertDontSee('No Me Busquen')->assertDontSee('Ya Me Fui')->assertDontSee('Refaccionaria Omega');
+            ->assertSee('Contadores Zeta de Occidente SC')->assertSee('Av Patria 100, Jardines, 45110')
+            ->assertDontSee('No Me Busquen')->assertDontSee('Ya Me Fui');
         $this->get(route('directorio.municipio', ['jalisco', 'no-existe']))->assertNotFound();
         $this->get(route('sitemap'))->assertSee(route('directorio.municipio', ['jalisco', 'zapopan']));
 
-        $this->artisan('directorio:quitar', ['id' => $visible->id])->assertSuccessful();
+        $this->artisan('directorio:quitar', ['despacho' => 'ZETA'])->expectsOutputToContain((string) $visible->id)->assertSuccessful();
+        $this->artisan('directorio:quitar', ['despacho' => (string) $visible->id])->assertSuccessful();
         $this->get(route('directorio.municipio', ['jalisco', 'zapopan']))->assertNotFound();
+    }
+
+    public function test_los_municipios_grandes_van_por_paginas(): void
+    {
+        foreach (range(1, DirectorioController::POR_PAGINA + 1) as $i) {
+            $this->despacho(sprintf('DESPACHO %03d', $i), 'Guadalajara', '44100');
+        }
+        Directorio::olvidar();
+
+        $this->get(route('directorio.municipio', ['jalisco', 'guadalajara']))->assertOk()->assertSee('Despacho 001')->assertDontSee('Despacho 101');
+        $this->get(route('directorio.municipio', ['jalisco', 'guadalajara', 'pagina' => 2]))->assertOk()->assertSee('Despacho 101')->assertSee('(página 2)', false);
+        $this->get(route('directorio.municipio', ['jalisco', 'guadalajara', 'pagina' => 3]))->assertNotFound();
+    }
+
+    public function test_trae_los_despachos_del_denue_y_borra_los_que_cerraron(): void
+    {
+        config(['services.denue.token' => 'prueba']);
+        $cerrado = $this->despacho('CERRADO SC');
+        $cerrado->update(['entidad' => '01', 'estado' => 'Aguascalientes', 'visto_at' => now()->subMonth()]);
+        $fila = ['CLEE' => '01001541211000001', 'Nombre' => 'DESPACHO NUEVO', 'Tipo_vialidad' => 'CALLE', 'Calle' => '5 DE MAYO', 'Num_Exterior' => '205',
+            'Colonia' => 'ZONA CENTRO', 'CP' => '20000', 'Ubicacion' => 'AGUASCALIENTES,Aguascalientes,AGUASCALIENTES', 'Telefono' => '4491112222',
+            'Correo_e' => 'privado@nuevo.test', 'Latitud' => '21.88', 'Longitud' => '-102.29'];
+        Http::fake(['*541211/0/1/5000/0/1/*' => Http::response([$fila]), '*' => Http::response('No hay resultados.')]);
+
+        $this->artisan('directorio:traer', ['--entidad' => ['01']])->assertSuccessful();
+
+        $nuevo = DirectorioDespacho::where('clee', '01001541211000001')->firstOrFail();
+        $this->assertSame('Aguascalientes', $nuevo->municipio);
+        $this->assertSame('CALLE 5 DE MAYO 205, ZONA CENTRO, 20000', $nuevo->direccion);
+        $this->assertStringNotContainsString('privado', json_encode($nuevo->getAttributes()));
+        $this->assertNull($cerrado->fresh());
     }
 
     public function test_estado_por_codigo_postal(): void
