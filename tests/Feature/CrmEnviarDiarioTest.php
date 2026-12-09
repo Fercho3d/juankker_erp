@@ -230,8 +230,8 @@ class CrmEnviarDiarioTest extends TestCase
         $this->assertStringContainsString('empresas de Guadalajara en línea', $primero->cuerpo);
         $this->assertStringContainsString('concentra la contabilidad de todos sus clientes', Campanas::seguimiento($primero, 2));
 
-        // Pasada la oferta, el correo dice el precio regular y no promete la fecha.
-        config(['planes.oferta_hasta' => now()->subDay()->toDateString()]);
+        // Pasada la oferta (dos días: vence al final del día en hora de México), el correo dice el precio regular y no promete la fecha.
+        config(['planes.oferta_hasta' => now()->subDays(2)->toDateString()]);
         $despues = Campanas::primerCorreo('despachos', $sinSector)['cuerpo'];
         $this->assertStringContainsString('Desde $999 al mes con IVA incluido', $despues);
         $this->assertStringNotContainsString('conserva ese precio', $despues);
