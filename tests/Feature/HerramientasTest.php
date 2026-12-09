@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\DirectorioController;
+use App\Mail\DirectorioSolicitudMail;
+use App\Mail\DirectorioSolicitudResueltaMail;
 use App\Mail\RecordatorioFiscalMail;
 use App\Models\CrmStage;
 use App\Models\DirectorioDespacho;
+use App\Models\DirectorioSolicitud;
 use App\Models\Lead;
 use App\Models\RecordatorioFiscal;
 use App\Models\User;
@@ -211,6 +214,57 @@ class HerramientasTest extends TestCase
         $this->assertSame('CALLE 5 DE MAYO 205, ZONA CENTRO, 20000', $nuevo->direccion);
         $this->assertStringNotContainsString('privado', json_encode($nuevo->getAttributes()));
         $this->assertNull($cerrado->fresh());
+    }
+
+    public function test_solicitud_de_baja_con_motivo_aviso_y_resolucion(): void
+    {
+        Mail::fake();
+        $d = $this->despacho('CONTADORES ZETA DE OCCIDENTE SC');
+        Directorio::olvidar();
+        $this->get(route('directorio.municipio', ['jalisco', 'zapopan']))->assertSee(route('directorio.baja', $d->id));
+        $this->get(route('directorio.baja', $d->id))->assertOk()->assertSee('Contadores Zeta de Occidente SC')->assertSee('noindex', false);
+
+        $datos = ['tipo' => 'eliminar', 'motivo' => 'no_aparecer', 'motivo_detalle' => 'Ya no queremos salir', 'solicitante_nombre' => 'Laura Zeta',
+            'solicitante_correo' => 'laura@zeta.test'];
+        $this->post(route('directorio.baja.store', $d->id), $datos)->assertRedirect(route('directorio.index'));
+        $this->post(route('directorio.baja.store', $d->id), $datos)->assertRedirect(); // repetida: no duplica
+        $s = DirectorioSolicitud::where('directorio_despacho_id', $d->id)->sole();
+        $this->assertSame('pendiente', $s->estado);
+        Mail::assertSent(DirectorioSolicitudMail::class, 1);
+        $this->assertTrue($s->vence()->isFuture());
+        $this->assertNull($d->fresh()->oculto_at); // aún no: la revisa soporte
+
+        // Nadie la atendió: al vencer se aplica sola, se borran los datos y se avisa
+        $this->travelTo($s->vence()->addHour());
+        $this->artisan('directorio:solicitudes')->assertSuccessful();
+        $this->assertSame('aprobada', $s->fresh()->estado);
+        $this->assertNotNull($d->fresh()->eliminado_at);
+        $this->assertSame('(eliminado)', $d->fresh()->nombre);
+        Mail::assertSent(DirectorioSolicitudResueltaMail::class, fn ($m) => $m->hasTo('laura@zeta.test'));
+        $this->get(route('directorio.municipio', ['jalisco', 'zapopan']))->assertNotFound();
+        $this->get(route('directorio.baja', $d->id))->assertNotFound();
+    }
+
+    public function test_el_superadmin_rechaza_u_oculta(): void
+    {
+        Mail::fake();
+        $admin = \App\Models\User::where('is_superadmin', true)->firstOrFail();
+        $d = $this->despacho('DESPACHO RIVAL SC');
+        $s = DirectorioSolicitud::create(['directorio_despacho_id' => $d->id, 'despacho' => $d->nombre, 'tipo' => 'ocultar', 'motivo' => 'otro',
+            'solicitante_nombre' => 'Competidor', 'solicitante_correo' => 'otro@rival.test']);
+
+        $this->actingAs($admin)->get(route('superadmin.directorio'))->assertOk()->assertSee('DESPACHO RIVAL SC')->assertSee('otro@rival.test');
+        $this->actingAs($admin)->post(route('superadmin.directorio.resolver', $s), ['accion' => 'rechazar'])->assertSessionHasErrors('resolucion');
+        $this->actingAs($admin)->post(route('superadmin.directorio.resolver', $s), ['accion' => 'rechazar', 'resolucion' => 'No eres el titular.'])->assertRedirect();
+        $this->assertSame('rechazada', $s->fresh()->estado);
+        $this->assertNull($d->fresh()->oculto_at);
+        Mail::assertSent(DirectorioSolicitudResueltaMail::class, fn ($m) => $m->hasTo('otro@rival.test'));
+
+        $otra = DirectorioSolicitud::create(['directorio_despacho_id' => $d->id, 'despacho' => $d->nombre, 'tipo' => 'eliminar', 'motivo' => 'cerrado',
+            'solicitante_nombre' => 'Dueño', 'solicitante_correo' => 'dueno@rival.test']);
+        $this->actingAs($admin)->post(route('superadmin.directorio.resolver', $otra), ['accion' => 'ocultar'])->assertRedirect();
+        $this->assertNotNull($d->fresh()->oculto_at);
+        $this->assertNull($d->fresh()->eliminado_at);
     }
 
     public function test_estado_por_codigo_postal(): void

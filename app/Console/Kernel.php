@@ -38,6 +38,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('despacho:resumen-pendientes')->monthlyOn(15, '08:00')->timezone('America/Mexico_City');
         $schedule->command('tipo-cambio:traer')->twiceDailyAt(9, 13, 15)->timezone('America/Mexico_City')->withoutOverlapping();
         // Directorio de contadores: el DENUE cambia poco; una vez al mes, de madrugada
+        $schedule->command('directorio:solicitudes')->hourly()->withoutOverlapping();
         $schedule->command('directorio:traer')->monthlyOn(5, '03:30')->timezone('America/Mexico_City')->withoutOverlapping(720)->runInBackground();
         $schedule->command('recordatorios:fiscales')->monthlyOn(1, '08:00')->timezone('America/Mexico_City')->withoutOverlapping();
         $schedule->command('inpc:traer')->dailyAt('11:00')->timezone('America/Mexico_City')->withoutOverlapping();

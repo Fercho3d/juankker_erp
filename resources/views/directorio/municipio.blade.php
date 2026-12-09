@@ -30,6 +30,7 @@
                     <p class="text-sm text-gray-600 mt-1">📍 {{ $d['direccion'] }}</p>
                     <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($d['nombre'].', '.$d['direccion'].', '.$municipio['nombre'].', '.$estado['nombre']) }}" target="_blank" rel="noopener nofollow" class="text-sm text-blue-600 hover:underline">{{ __('Ver en el mapa') }}</a>
                 @endif
+                <a href="{{ route('directorio.baja', $d['id']) }}" rel="nofollow" class="block text-xs text-gray-400 hover:text-gray-600 mt-1">{{ __('¿Es tu despacho? Corregir o quitar') }}</a>
             </li>
         @endforeach
     </ul>

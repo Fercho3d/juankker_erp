@@ -44,6 +44,7 @@
                 ['superadmin.invitations', ['superadmin.invitations*'], 'Invitaciones', 0],
                 ['superadmin.timbrado.solicitudes', ['superadmin.timbrado.solicitudes'], 'Solicitudes de facturación', \App\Models\PacSolicitud::pendientes()->count()],
                 ['superadmin.contpaqi', ['superadmin.contpaqi*'], 'Migraciones de CONTPAQi', \App\Models\MigracionContpaqi::whereIn('estado', ['recibida', 'en_proceso'])->count()],
+                ['superadmin.directorio', ['superadmin.directorio*'], 'Bajas del directorio', \App\Models\DirectorioSolicitud::pendientes()->count()],
             ],
             'Datos' => [
                 ['superadmin.uso', ['superadmin.uso'], 'Estadísticas de uso', 0],

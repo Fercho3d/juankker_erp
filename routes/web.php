@@ -64,6 +64,10 @@ Route::controller(App\Http\Controllers\RecordatorioFiscalController::class)->pre
     Route::get('confirmar/{token}', 'confirmar')->middleware('throttle:20,15')->name('confirmar');
     Route::get('baja/{token}', 'baja')->middleware('throttle:20,15')->name('baja');
 });
+// Baja del directorio (ARCO): antes de {estado}/{municipio}, que la confundiría con un municipio
+Route::get('directorio/contadores/baja/{despacho}', [App\Http\Controllers\DirectorioBajaController::class, 'create'])->whereNumber('despacho')->name('directorio.baja');
+Route::post('directorio/contadores/baja/{despacho}', [App\Http\Controllers\DirectorioBajaController::class, 'store'])->whereNumber('despacho')
+    ->middleware('throttle:5,60')->name('directorio.baja.store');
 Route::controller(App\Http\Controllers\DirectorioController::class)->prefix('directorio/contadores')->name('directorio.')->group(function () {
     Route::get('/', 'index')->name('index');
     Route::get('{estado}', 'estado')->where('estado', '[a-z0-9-]+')->name('estado');
@@ -415,6 +419,8 @@ Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmi
     Route::post('/org/{organization}/trial', [SuperadminController::class, 'activateTrial'])->name('subscription.trial');
     Route::get('/timbrado/solicitudes', [App\Http\Controllers\SuperadminPacController::class, 'solicitudes'])->name('timbrado.solicitudes');
     Route::get('/contpaqi', [App\Http\Controllers\SuperadminContpaqiController::class, 'index'])->name('contpaqi');
+    Route::get('/directorio', [App\Http\Controllers\SuperadminDirectorioController::class, 'index'])->name('directorio');
+    Route::post('/directorio/{solicitud}', [App\Http\Controllers\SuperadminDirectorioController::class, 'resolver'])->whereNumber('solicitud')->name('directorio.resolver');
     Route::get('/contpaqi/{migracion}/descargar', [App\Http\Controllers\SuperadminContpaqiController::class, 'descargar'])->name('contpaqi.descargar');
     Route::put('/contpaqi/{migracion}', [App\Http\Controllers\SuperadminContpaqiController::class, 'update'])->name('contpaqi.update');
     Route::delete('/contpaqi/{migracion}/archivo', [App\Http\Controllers\SuperadminContpaqiController::class, 'borrarArchivo'])->name('contpaqi.archivo');

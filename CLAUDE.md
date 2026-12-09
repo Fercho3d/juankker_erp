@@ -691,9 +691,16 @@ tienda en línea, monedero, autofactura y cotizaciones que no existen.
   aparecen en un estado leído completo). Sólo nombre y domicilio: **nunca correo,
   teléfono ni tamaño** (no se guardan). Fuera los `oculto_at` y los que en el CRM
   de Juancker son `no_contactar`, `datos_malos` o `fuera_del_directorio_at` (por
-  nombre + CP). Baja: `php artisan directorio:quitar "<nombre>"` para ver el número
-  y luego `directorio:quitar <número>` (el aviso de privacidad promete 2 días
-  hábiles). Caché: el índice y cada municipio en su llave; municipios de 100 en 100
+  nombre + CP). **Bajas (ARCO)**: cada ficha enlaza a `/directorio/contadores/baja/{id}`
+  (`DirectorioBajaController`, Turnstile): ocultar o eliminar, motivo, detalle,
+  nombre y correo; queda en `directorio_solicitudes` (acuse con IP), avisa a
+  `legal.correo` y se resuelve en `/superadmin/directorio` (ocultar, eliminar o
+  rechazar con nota; el solicitante recibe correo). Si nadie la atiende en
+  `DirectorioSolicitud::DIAS_HABILES` (2, lo que promete el aviso de privacidad),
+  `directorio:solicitudes` (cada hora) la aplica sola. Eliminar deja sólo la clave
+  del DENUE (`eliminado_at`) para que `directorio:traer` no lo vuelva a publicar.
+  A mano: `php artisan directorio:quitar "<nombre>"` para ver el número y luego
+  `directorio:quitar <número>` (`--regresar` lo vuelve a mostrar). Caché: el índice y cada municipio en su llave; municipios de 100 en 100
   (`?pagina=`). Pruebas en `HerramientasTest.php`.
 
 ## Despliegue

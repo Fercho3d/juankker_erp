@@ -23,6 +23,9 @@ class DirectorioTraer extends Command
 
     private const LOTE = 5000;
 
+    /** Claves de los que pidieron borrar sus datos: se quedan como están. */
+    private array $eliminados = [];
+
     public function handle(): int
     {
         $token = config('services.denue.token');
@@ -33,6 +36,7 @@ class DirectorioTraer extends Command
         }
 
         $fallas = 0;
+        $this->eliminados = DirectorioDespacho::whereNotNull('eliminado_at')->pluck('clee')->flip()->all();
         foreach ($this->option('entidad') ?: array_keys(Directorio::ENTIDADES) as $entidad) {
             $entidad = str_pad((string) $entidad, 2, '0', STR_PAD_LEFT);
             if (! isset(Directorio::ENTIDADES[$entidad])) {
@@ -49,7 +53,7 @@ class DirectorioTraer extends Command
 
                 continue;
             }
-            $cerrados = DirectorioDespacho::where('entidad', $entidad)->where(fn ($q) => $q->whereNull('visto_at')->orWhere('visto_at', '<', $inicio))->delete();
+            $cerrados = DirectorioDespacho::where('entidad', $entidad)->whereNull('eliminado_at')->where(fn ($q) => $q->whereNull('visto_at')->orWhere('visto_at', '<', $inicio))->delete();
             $this->info(Directorio::ENTIDADES[$entidad].": {$n} despachos".($cerrados ? ", {$cerrados} ya no están" : '').'.');
         }
         Directorio::olvidar();
@@ -95,6 +99,9 @@ class DirectorioTraer extends Command
         $direccion = implode(', ', array_filter([$calle, trim((string) ($r['Colonia'] ?? '')), $cp]));
         $coordenada = fn ($v) => is_numeric($v) && (float) $v != 0.0 ? (float) $v : null;
 
+        if (isset($this->eliminados[$clee])) {
+            return false; // pidió que se borraran sus datos
+        }
         DirectorioDespacho::updateOrCreate(['clee' => $clee], [
             'nombre' => mb_substr(trim($r['Nombre']), 0, 255), 'direccion' => $direccion !== '' ? mb_substr($direccion, 0, 255) : null,
             'cp' => $cp, 'municipio' => mb_substr($municipio, 0, 120), 'estado' => Directorio::ENTIDADES[$entidad],

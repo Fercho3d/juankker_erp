@@ -7,6 +7,7 @@
 @section('content')
 <div class="max-w-5xl mx-auto px-5 py-10">
     @include('herramientas._migas', ['actual' => __('Directorio de contadores')])
+    @if(session('status'))<div class="mb-6 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-3">{{ session('status') }}</div>@endif
     <h1 class="text-3xl md:text-4xl font-bold text-gray-900">{{ __('Directorio de contadores y despachos contables') }}</h1>
     <p class="text-gray-500 mt-3">{{ __(':n despachos en :e estados. Elige tu estado o tu municipio.', ['n' => number_format(array_sum(array_column($estados, 'total'))), 'e' => count($estados)]) }}</p>
 
