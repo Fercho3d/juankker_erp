@@ -652,8 +652,11 @@ y `@push('seo')` (canonical, Open Graph, JSON-LD), y pone `noindex` a todo lo
 que se ve con sesión. La portada trae Organization, WebSite, SoftwareApplication
 (precios de `plans` si se muestran) y FAQPage de sus mismas preguntas; la imagen
 para redes es `public/og-portada.png` (1200×630). `/sitemap.xml`
-(`SitemapController::PAGINAS`) y `public/robots.txt`. Prueba en
-`PortadaSeoTest.php`. **Sólo se anuncia
+(`SitemapController::PAGINAS`) y `public/robots.txt`. **Google Analytics 4**: `partials.analytics` con `GOOGLE_ANALYTICS_ID`
+(`services.google.analytics`, sólo formato `G-…`), únicamente para visitantes (`@guest` en
+`layouts.app`; dentro del ERP no se mide), sin señales de publicidad, y los clics a
+`/register` mandan `begin_sign_up` con el plan; el aviso de privacidad (sección 6) lo
+menciona. Prueba en `PortadaSeoTest.php`. **Sólo se anuncia
 lo que el sistema hace**: la lista vieja (`config/erp_features.php`) prometía
 tienda en línea, monedero, autofactura y cotizaciones que no existen.
 

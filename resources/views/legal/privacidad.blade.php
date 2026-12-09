@@ -25,6 +25,7 @@
     <li><b>Stripe</b>, para procesar los pagos.</li>
     <li><b>Amazon Web Services</b>, para hospedar el sistema y sus respaldos.</li>
     <li><b>Resend</b>, para enviar correos.</li>
+    <li><b>Google (Google Analytics)</b>, para medir las visitas a nuestras páginas públicas.</li>
     <li><b>Anthropic</b> y, en su caso, otros proveedores de modelos de inteligencia artificial, cuando el Cliente usa funciones de inteligencia artificial.</li>
     <li><b>Meta (WhatsApp)</b>, cuando el Cliente conecta su número de WhatsApp Business.</li>
     <li>El proveedor autorizado de certificación (PAC), para timbrar facturas.</li>
@@ -42,7 +43,7 @@
 <p>Puede acceder a sus datos, rectificarlos, cancelarlos u oponerse a su tratamiento, así como revocar su consentimiento o limitar su uso, enviando un correo a <a href="mailto:{{ config('legal.correo') }}">{{ config('legal.correo') }}</a> con su nombre, el derecho que quiere ejercer, una identificación y, en su caso, el documento que acredite la representación. Respondemos en un máximo de 20 días hábiles y, si procede, lo hacemos efectivo dentro de los 15 días hábiles siguientes.</p>
 
 <h2>6. Cookies</h2>
-<p>Usamos cookies necesarias para mantener la sesión, recordar el idioma y el tema, y proteger los formularios. No usamos cookies de publicidad. Puede borrarlas desde su navegador, aunque sin ellas no podrá iniciar sesión.</p>
+<p>Usamos cookies necesarias para mantener la sesión, recordar el idioma y el tema, y proteger los formularios. En las páginas públicas (como la portada, los precios, el registro y el inicio de sesión), y sólo mientras no haya iniciado sesión, usamos cookies de Google Analytics para saber cuántas personas nos visitan, desde dónde llegan y qué páginas ven; dentro del sistema no se usan. No usamos cookies de publicidad ni compartimos esta información para anuncios. Puede bloquear Google Analytics con el complemento de inhabilitación de Google (tools.google.com/dlpage/gaoptout) o con las opciones de su navegador. Puede borrarlas desde su navegador, aunque sin ellas no podrá iniciar sesión.</p>
 
 <h2>7. Seguridad</h2>
 <p>Protegemos los datos con conexiones cifradas, contraseñas cifradas, control de accesos por empresa y por usuario, verificación en dos pasos opcional (obligatoria para usar la e.firma) y respaldos diarios. La e.firma y los certificados de sello digital se cifran con una llave independiente que se guarda fuera de la base de datos.</p>

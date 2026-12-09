@@ -87,6 +87,7 @@
     @hasSection('seo_descripcion')<meta name="description" content="@yield('seo_descripcion')">@endif
     @auth<meta name="robots" content="noindex, nofollow">@endauth
     @stack('seo')
+    @guest @include('partials.analytics') @endguest
     @include('partials.theme-script')
     @include('partials.pwa', ['colorBarra' => $temaResuelto === \App\Support\Theme::Dark ? '#0b0f17' : '#ffffff'])
     <link rel="preconnect" href="https://fonts.googleapis.com">

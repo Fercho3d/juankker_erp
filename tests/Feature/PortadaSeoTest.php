@@ -40,4 +40,22 @@ class PortadaSeoTest extends TestCase
         $this->actingAs(\App\Models\User::whereNotNull('organization_id')->firstOrFail())
             ->get('/profile')->assertSee('noindex, nofollow', false);
     }
+
+    public function test_analytics_solo_en_paginas_publicas_y_con_id_valido(): void
+    {
+        $this->get('/')->assertDontSee('googletagmanager.com', false);
+
+        config(['services.google.analytics' => 'G-PRUEBA123']);
+        $this->get('/')->assertSee('gtag/js?id=G-PRUEBA123', false)->assertSee('allow_google_signals: false', false);
+        $this->get(route('pricing'))->assertSee('G-PRUEBA123', false);
+
+        // Dentro del ERP no se mide nada
+        $this->actingAs(\App\Models\User::whereNotNull('organization_id')->firstOrFail())
+            ->get(route('pricing'))->assertDontSee('googletagmanager.com', false);
+        auth()->logout();
+
+        // Un valor raro en el .env no llega a la página
+        config(['services.google.analytics' => "G-X'</script><script>alert(1)"]);
+        $this->get('/')->assertDontSee('googletagmanager.com', false);
+    }
 }

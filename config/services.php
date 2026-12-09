@@ -2,6 +2,11 @@
 
 return [
 
+    // Google Analytics 4 (sólo páginas públicas, sin sesión). Vacío = no se carga.
+    'google' => [
+        'analytics' => env('GOOGLE_ANALYTICS_ID'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services
