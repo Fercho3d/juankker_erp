@@ -71,6 +71,8 @@ class CrmEnviarDiario extends Command
             ->whereDoesntHave('activities')
             ->whereNotExists(fn ($q) => $q->from('crm_borradores')->whereColumn('crm_borradores.lead_id', 'leads.id'))
             ->when($campana['excluir_municipios'] ?? [], fn ($q, $fuera) => $q->where(fn ($q) => $q->whereNull('municipio')->orWhereNotIn('municipio', $fuera)))
+            ->when($campana['primero'] ?? [], fn ($q, $zona) => $q->orderByRaw(
+                'CASE WHEN municipio IN ('.implode(',', array_fill(0, count($zona), '?')).') THEN 0 ELSE 1 END', $zona))
             ->when($campana['locales_primero'] ?? false, fn ($q) => $q->orderByRaw(
                 'CASE WHEN municipio IS NULL OR municipio IN ('.implode(',', array_fill(0, count(Lead::MUNICIPIOS_LOCALES), '?')).') THEN 0 ELSE 1 END',
                 Lead::MUNICIPIOS_LOCALES))

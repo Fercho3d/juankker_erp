@@ -19,6 +19,13 @@ $girosAutotransporte = ['autotransporte', 'mudanzas', 'grúa'];
 $girosAgentesDeCarga = ['intermediación para el transporte de carga', 'agencias aduanales'];
 $girosContables = ['contabilidad'];
 
+/*
+| Enfoque: la zona de Guadalajara contesta unas diez veces más que
+| Aguascalientes (dic 2026), así que las campañas con `primero` le escriben
+| antes que a nadie; después van los locales si la campaña los pone primero.
+*/
+$zonaGuadalajara = ['Guadalajara', 'Zapopan', 'San Pedro Tlaquepaque', 'Tlaquepaque', 'Tonalá', 'Tlajomulco de Zúñiga', 'El Salto'];
+
 /** Firma del primer correo: se sustituye en `:firma`. */
 $firma = <<<'TXT'
     Saludos,
@@ -43,8 +50,9 @@ return [
             'por_dia' => (int) env('CRM_AUTOENVIO_POR_DIA', 5),
             'publico' => 'con_web',
             'excluir_giros' => [...$girosAutotransporte, ...$girosAgentesDeCarga, ...$girosContables],
-            // Se ofrece atención en persona: primero Aguascalientes, y no a donde
-            // queda demasiado lejos para ir.
+            // Primero la zona de Guadalajara, luego Aguascalientes (atención en
+            // persona), y no a donde queda demasiado lejos para ir.
+            'primero' => $zonaGuadalajara,
             'locales_primero' => true,
             'excluir_municipios' => ['Puerto Vallarta'],
             'asunto' => 'Juancker · Desarrollo de software a la medida',
@@ -110,6 +118,7 @@ return [
             'publico' => 'todos',
             'giros' => $girosContables,
             'plan' => 'despacho_inicial',
+            'primero' => $zonaGuadalajara,
             'locales_primero' => true,
             'asunto' => 'Juancker · Contabilidad de sus clientes en la nube',
             'cuerpo' => <<<'TXT'
@@ -223,11 +232,13 @@ return [
                     TXT,
             ],
         ],
-        // Transportistas: lo terrestre de CargoSuite (viajes, operadores, flota).
+        // Transportistas: se les ofrece el desarrollo a la medida (no un producto
+        // con nombre), con ejemplos de lo que se les puede construir.
         'transporte_carga' => [
             'por_dia' => (int) env('CRM_TRANSPORTE_POR_DIA', 3),
             'publico' => 'todos',
             'giros' => $girosAutotransporte,
+            'primero' => $zonaGuadalajara,
             'locales_primero' => true,
             'asunto' => 'Juancker · Sistema para empresas de autotransporte',
             'cuerpo' => <<<'TXT'
@@ -235,20 +246,20 @@ return [
 
                 Soy Fernando Salas, desarrollador de software; actualmente estoy liderando mi empresa Juancker.
 
-                Tenemos en producción un sistema hecho para empresas de autotransporte. En un solo lugar llevan :lista:
+                Desarrollamos sistemas a la medida para empresas de autotransporte, hechos sobre su forma de trabajar para concentrar :lista en un solo lugar. Por ejemplo:
 
                 - Viajes y cotizaciones sobre sus rutas, con tarifa, costos y diésel
                 - Operadores, tractores y cajas, con la liquidación de cada operador
                 - Mantenimiento de las unidades en taller
                 - La factura CFDI 4.0 de cada viaje y su cobranza
 
-                Lo adaptamos a su forma de trabajar, sin que tengan que cambiar todo de golpe.
+                Empezamos por lo que hoy más les cuesta y lo vamos ampliando, sin que tengan que cambiar todo de golpe.
 
                 Además, lo potenciamos con inteligencia artificial: un asistente al que su equipo le pregunta por escrito («¿qué viajes faltan de facturar?») y contesta con los datos del sistema, y un chatbot de WhatsApp que atiende a sus clientes a cualquier hora.
 
                 :atencion
 
-                ¿Les parece una reunión breve, en sus oficinas o en línea, para enseñarles cómo funciona con un viaje de ejemplo?
+                ¿Les parece una reunión breve, en sus oficinas o en línea, para conocer cómo controlan hoy sus viajes y ver qué les conviene automatizar?
 
                 Quedo atento a sus comentarios.
 
@@ -261,9 +272,9 @@ return [
                 2 => <<<'TXT'
                     Buen día, equipo :empresa:
 
-                    Les escribí hace unos días: soy Fernando Salas, de Juancker. Tenemos un sistema para empresas de autotransporte que concentra :lista en un solo lugar, y lo adaptamos a cómo trabajan.
+                    Les escribí hace unos días: soy Fernando Salas, de Juancker. Desarrollamos sistemas a la medida para empresas de autotransporte que concentran :lista en un solo lugar.
 
-                    ¿Tendrían un espacio esta semana o la siguiente para enseñárselo con un viaje de ejemplo, en persona o en línea?
+                    ¿Tendrían un espacio esta semana o la siguiente para platicar cómo trabajan hoy, en persona o en línea?
 
                     Quedo atento a sus comentarios.
 
@@ -277,7 +288,7 @@ return [
 
                     Este es mi último correo, no quiero ser insistente.
 
-                    Si más adelante quieren llevar :lista en un solo sistema, con gusto se lo enseño: basta con responder este correo o llamar al 449 932 6936.
+                    Si más adelante quieren llevar :lista en un solo sistema hecho a su medida, basta con responder este correo o llamar al 449 932 6936.
 
                     Que tengan buena semana.
 
@@ -287,11 +298,12 @@ return [
             ],
         ],
 
-        // Agentes de carga y agencias aduanales: para lo que nació CargoSuite.
+        // Agentes de carga y agencias aduanales: también desarrollo a la medida.
         'agentes_carga' => [
             'por_dia' => (int) env('CRM_AGENTES_CARGA_POR_DIA', 2),
             'publico' => 'todos',
             'giros' => $girosAgentesDeCarga,
+            'primero' => $zonaGuadalajara,
             'locales_primero' => true,
             'asunto' => 'Juancker · Sistema para agentes de carga',
             'cuerpo' => <<<'TXT'
@@ -299,20 +311,20 @@ return [
 
                 Soy Fernando Salas, desarrollador de software; actualmente estoy liderando mi empresa Juancker.
 
-                Tenemos en producción un sistema para agentes de carga y agencias aduanales. En un solo lugar llevan :lista:
+                Desarrollamos sistemas a la medida para agentes de carga y agencias aduanales, hechos sobre su forma de trabajar para concentrar :lista en un solo lugar. Por ejemplo:
 
                 - Embarques y contenedores, con su lista de continuidad
                 - Costos por proveedor y utilidad de cada embarque
                 - Facturación CFDI 4.0 con timbrado, solicitudes de pago y cobranza
                 - Un portal donde sus clientes y proveedores consultan lo suyo
 
-                Lo adaptamos a su forma de trabajar, sin que tengan que cambiar todo de golpe.
+                Empezamos por lo que hoy más les cuesta y lo vamos ampliando, sin que tengan que cambiar todo de golpe.
 
                 Además, lo potenciamos con inteligencia artificial: un asistente al que su equipo le pregunta por escrito («¿qué embarques siguen sin cobrar?») y contesta con los datos del sistema, y un chatbot de WhatsApp que atiende a sus clientes a cualquier hora.
 
                 :atencion
 
-                ¿Les parece una reunión breve, en sus oficinas o en línea, para enseñarles cómo funciona con un embarque de ejemplo?
+                ¿Les parece una reunión breve, en sus oficinas o en línea, para conocer cómo controlan hoy sus embarques y ver qué les conviene automatizar?
 
                 Quedo atento a sus comentarios.
 
@@ -325,9 +337,9 @@ return [
                 2 => <<<'TXT'
                     Buen día, equipo :empresa:
 
-                    Les escribí hace unos días: soy Fernando Salas, de Juancker. Tenemos un sistema para agentes de carga que concentra :lista en un solo lugar, y lo adaptamos a cómo trabajan.
+                    Les escribí hace unos días: soy Fernando Salas, de Juancker. Desarrollamos sistemas a la medida para agentes de carga que concentran :lista en un solo lugar.
 
-                    ¿Tendrían un espacio esta semana o la siguiente para enseñárselo con un embarque de ejemplo, en persona o en línea?
+                    ¿Tendrían un espacio esta semana o la siguiente para platicar cómo trabajan hoy, en persona o en línea?
 
                     Quedo atento a sus comentarios.
 
@@ -341,7 +353,7 @@ return [
 
                     Este es mi último correo, no quiero ser insistente.
 
-                    Si más adelante quieren llevar :lista en un solo sistema, con gusto se lo enseño: basta con responder este correo o llamar al 449 932 6936.
+                    Si más adelante quieren llevar :lista en un solo sistema hecho a su medida, basta con responder este correo o llamar al 449 932 6936.
 
                     Que tengan buena semana.
 
@@ -356,6 +368,7 @@ return [
         'pagina_web' => [
             'por_dia' => (int) env('CRM_PAGINA_WEB_POR_DIA', 20),
             'publico' => 'sin_web',
+            'primero' => $zonaGuadalajara,
             'excluir_giros' => [...$girosAutotransporte, ...$girosAgentesDeCarga, ...$girosContables],
             'asunto' => 'Una página web para :empresa',
             'cuerpo' => <<<'TXT'

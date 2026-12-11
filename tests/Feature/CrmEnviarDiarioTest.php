@@ -41,6 +41,11 @@ class CrmEnviarDiarioTest extends TestCase
             'crm.campanas.despachos.por_dia' => 50,
             'services.crm_envio.por_dia' => 50,
         ]);
+        // La base local trae prospectos reales de la zona de Guadalajara: sin
+        // enfoque, para que no les ganen a los de la prueba.
+        foreach (array_keys(config('crm.campanas')) as $clave) {
+            config(["crm.campanas.{$clave}.primero" => []]);
+        }
         RateLimiter::clear('crm-envio:'.$this->org);
         // Sin DNS en las pruebas: todo dominio recibe, salvo los marcados.
         CorreoEntregable::$dns = fn (string $dominio) => ! str_starts_with($dominio, 'noexiste');
@@ -182,6 +187,20 @@ class CrmEnviarDiarioTest extends TestCase
         $this->assertSame([$local->id], CrmBorrador::whereIn('lead_id', [$lejos->id, $leon->id, $local->id])->pluck('lead_id')->all());
     }
 
+    public function test_la_zona_de_guadalajara_va_antes_que_aguascalientes(): void
+    {
+        // Tonalá: de la zona, sin prospectos pendientes en la base local.
+        config(['crm.campanas.software.por_dia' => 1, 'crm.campanas.software.primero' => ['Tonalá']]);
+        $local = $this->prospecto('Local');
+        $local->update(['municipio' => 'Aguascalientes', 'personal_min' => 500]);
+        $tonala = $this->prospecto('Tonalteca');
+        $tonala->update(['municipio' => 'Tonalá', 'personal_min' => 6]);
+
+        $this->artisan('crm:enviar-diario', ['--campana' => ['software']]);
+
+        $this->assertSame([$tonala->id], CrmBorrador::whereIn('lead_id', [$local->id, $tonala->id])->pluck('lead_id')->all());
+    }
+
     public function test_a_cada_tipo_de_transporte_le_toca_su_oferta(): void
     {
         $base = ['organization_id' => $this->org, 'stage_id' => CrmStage::paraOrganizacion($this->org)->first()->id,
@@ -204,6 +223,12 @@ class CrmEnviarDiarioTest extends TestCase
         $this->assertSame('software', $campana($camiones), 'Pasajeros sigue con la oferta genérica.');
         $this->assertStringContainsString('liquidación de cada operador', CrmBorrador::where('lead_id', $fletes->id)->value('cuerpo'));
         $this->assertStringContainsString('Embarques y contenedores', CrmBorrador::where('lead_id', $agente->id)->value('cuerpo'));
+        // A carga se le ofrece el desarrollo a la medida, no un sistema ya hecho.
+        foreach ([$fletes, $agente] as $lead) {
+            $cuerpo = CrmBorrador::where('lead_id', $lead->id)->value('cuerpo');
+            $this->assertStringContainsString('Desarrollamos sistemas a la medida', $cuerpo);
+            $this->assertStringNotContainsString('en producción', $cuerpo);
+        }
     }
 
     public function test_a_los_despachos_les_toca_su_oferta_con_el_precio_del_plan(): void
