@@ -9,10 +9,12 @@
 | diferencia entre lo cobrado y el costo es la ganancia (superadmin → IA).
 */
 return [
-    // bedrock: Claude por la API de Bedrock (Mantle) con una llave de Bedrock
+    // bedrock: Claude por bedrock-runtime con una llave de Bedrock
     // (AWS_BEARER_TOKEN_BEDROCK). anthropic: la API de Anthropic (ANTHROPIC_API_KEY).
     'proveedor' => env('IA_PROVEEDOR', 'bedrock'),
     'region' => env('IA_AWS_REGION', 'us-west-2'),
+    // Perfil de inferencia de Bedrock: us (centros de datos de EE. UU.) o global.
+    'perfil' => env('IA_PERFIL', 'us'),
     'bedrock_api_key' => env('AWS_BEARER_TOKEN_BEDROCK'),
 
     // Haiku 5.5: el más económico (US$0.10 / US$0.50 por millón). Para más

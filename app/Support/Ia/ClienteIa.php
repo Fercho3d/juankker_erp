@@ -2,11 +2,15 @@
 
 namespace App\Support\Ia;
 
-use Anthropic\Bedrock\MantleClient;
+use Anthropic\Bedrock\Client as BedrockClient;
 use Anthropic\Client;
 use RuntimeException;
 
-/** El cliente de Claude: Bedrock (Mantle) o la API de Anthropic, según `ia.proveedor`. */
+/**
+ * El cliente de Claude: Bedrock (bedrock-runtime, con llave de Bedrock) o la
+ * API de Anthropic, según `ia.proveedor`. Los modelos 5.x en Bedrock sólo
+ * se llaman por perfil de inferencia: `us.anthropic.claude-haiku-5-5`.
+ */
 class ClienteIa
 {
     public static function configurado(): bool
@@ -16,22 +20,24 @@ class ClienteIa
             : (bool) config('services.anthropic.key');
     }
 
-    /** El id del modelo como lo pide el proveedor (Bedrock lleva el prefijo `anthropic.`). */
+    /** El id del modelo como lo pide el proveedor (en Bedrock, con el perfil de inferencia). */
     public static function modelo(): string
     {
         $modelo = (string) config('ia.modelo');
 
-        return config('ia.proveedor') === 'bedrock' && ! str_contains($modelo, 'anthropic.') ? 'anthropic.'.$modelo : $modelo;
+        return config('ia.proveedor') === 'bedrock' && ! str_contains($modelo, 'anthropic.')
+            ? config('ia.perfil').'.anthropic.'.$modelo
+            : $modelo;
     }
 
-    public static function crear(): MantleClient|Client
+    public static function crear(): Client
     {
         if (! self::configurado()) {
             throw new RuntimeException('Falta la llave de IA (AWS_BEARER_TOKEN_BEDROCK o ANTHROPIC_API_KEY).');
         }
 
         return config('ia.proveedor') === 'bedrock'
-            ? new MantleClient(apiKey: config('ia.bedrock_api_key'), awsRegion: config('ia.region'))
+            ? BedrockClient::withApiKey(config('ia.bedrock_api_key'), config('ia.region'))
             : new Client(apiKey: config('services.anthropic.key'));
     }
 }

@@ -101,7 +101,7 @@ class AsistenteIaTest extends TestCase
         $resultado = $this->pedidos[1]['messages'][2]['content'][0];
         $this->assertSame('tu_1', $resultado['toolUseID']);
         $this->assertFalse($resultado['isError']);
-        $this->assertSame('anthropic.claude-opus-5-5', $this->pedidos[0]['model']);
+        $this->assertSame('us.anthropic.claude-opus-5-5', $this->pedidos[0]['model']);
     }
 
     public function test_sin_saldo_no_llama_a_la_ia(): void
