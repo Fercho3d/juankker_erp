@@ -130,7 +130,7 @@ class Agente
         $contexto = 'Empresa: '.($user->organization->name ?? '').'. Usuario: '.$user->name
             .'. Hoy es '.now(SaldoIa::ZONA)->locale('es')->isoFormat('dddd D [de] MMMM [de] YYYY, HH:mm').' (hora de la Ciudad de México).';
 
-        return [
+        $parametros = [
             'model' => ClienteIa::modelo(),
             'maxTokens' => (int) config('ia.max_tokens'),
             'system' => [
@@ -141,6 +141,12 @@ class Agente
             'tools' => $herramientas,
             'messages' => $mensajes,
         ];
+        // Haiku 4.5 no acepta el nivel de esfuerzo.
+        if (str_contains($parametros['model'], 'haiku-4')) {
+            unset($parametros['outputConfig']);
+        }
+
+        return $parametros;
     }
 
     /** @return array{0: string, 1: bool} */

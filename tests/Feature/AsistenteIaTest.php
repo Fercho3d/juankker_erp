@@ -68,6 +68,9 @@ class AsistenteIaTest extends TestCase
     {
         $this->assertEqualsWithDelta(0.00035, SaldoIa::costoUsd('claude-haiku-5-5', 1000, 500), 1e-12);
         $this->assertEqualsWithDelta(0.1, SaldoIa::costoUsd('claude-haiku-5-5', 200_000, 0), 1e-12);
+        // Haiku 4.5 tiene su propia tarifa y no cambia con prompts largos.
+        $this->assertEqualsWithDelta(0.0035, SaldoIa::costoUsd('us.anthropic.claude-haiku-4-5-20251001-v1:0', 1000, 500), 1e-12);
+        $this->assertEqualsWithDelta(0.2, SaldoIa::costoUsd('claude-haiku-4-5-20251001-v1:0', 200_000, 0), 1e-12);
     }
 
     public function test_el_cupo_del_mes_se_usa_antes_que_el_saldo_y_no_se_acumula(): void
