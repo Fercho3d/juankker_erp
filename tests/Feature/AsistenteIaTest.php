@@ -64,6 +64,12 @@ class AsistenteIaTest extends TestCase
         $this->assertEqualsWithDelta(0.84, SaldoIa::precioMxn(0.014, 20), 1e-9);
     }
 
+    public function test_haiku_cobra_tarifa_larga_arriba_de_100_mil_tokens(): void
+    {
+        $this->assertEqualsWithDelta(0.00035, SaldoIa::costoUsd('claude-haiku-5-5', 1000, 500), 1e-12);
+        $this->assertEqualsWithDelta(0.1, SaldoIa::costoUsd('claude-haiku-5-5', 200_000, 0), 1e-12);
+    }
+
     public function test_el_cupo_del_mes_se_usa_antes_que_el_saldo_y_no_se_acumula(): void
     {
         $this->assertEqualsWithDelta(10, SaldoIa::disponible($this->org), 1e-9);

@@ -15,7 +15,9 @@ return [
     'region' => env('IA_AWS_REGION', 'us-west-2'),
     'bedrock_api_key' => env('AWS_BEARER_TOKEN_BEDROCK'),
 
-    'modelo' => env('IA_MODELO', 'claude-opus-5-5'),
+    // Haiku 5.5: el más económico (US$0.10 / US$0.50 por millón). Para más
+    // razonamiento: claude-sonnet-5-5 (US$2 / US$10) o claude-opus-5-5.
+    'modelo' => env('IA_MODELO', 'claude-haiku-5-5'),
     'esfuerzo' => env('IA_ESFUERZO', 'medium'), // low | medium | high
     'max_tokens' => 16000,
     'vueltas' => 12, // llamadas a herramientas por mensaje, como tope
@@ -26,6 +28,11 @@ return [
         'opus' => [4.00, 20.00, 0.20, 5.00],
         'sonnet' => [2.00, 10.00, 0.10, 2.50],
         'haiku' => [0.10, 0.50, 0.01, 0.125],
+    ],
+    // Haiku cobra más cuando la petición pasa de 100 mil tokens de entrada.
+    'umbral_largo' => 100_000,
+    'precios_usd_largo' => [
+        'haiku' => [0.50, 2.50, 0.05, 0.625],
     ],
 
     // Lo que se cobra = costo en pesos × margen (IVA incluido en el saldo).

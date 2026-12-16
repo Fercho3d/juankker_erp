@@ -54,8 +54,13 @@ class SaldoIa
     }
 
     /** Precios en dólares por millón de tokens del modelo: entrada, salida, caché leída, caché escrita. */
-    public static function precios(string $modelo): array
+    public static function precios(string $modelo, bool $largo = false): array
     {
+        foreach ($largo ? (array) config('ia.precios_usd_largo') : [] as $familia => $precio) {
+            if (str_contains($modelo, $familia)) {
+                return $precio;
+            }
+        }
         foreach (config('ia.precios_usd') as $familia => $precio) {
             if (str_contains($modelo, $familia)) {
                 return $precio;
@@ -68,7 +73,8 @@ class SaldoIa
     /** Lo que AWS cobra por una respuesta, en dólares. */
     public static function costoUsd(string $modelo, int $entrada, int $salida, int $cacheLeida = 0, int $cacheEscrita = 0): float
     {
-        [$pe, $ps, $pcl, $pce] = self::precios($modelo);
+        $largo = $entrada + $cacheLeida + $cacheEscrita > (int) config('ia.umbral_largo', PHP_INT_MAX);
+        [$pe, $ps, $pcl, $pce] = self::precios($modelo, $largo);
 
         return ($entrada * $pe + $salida * $ps + $cacheLeida * $pcl + $cacheEscrita * $pce) / 1_000_000;
     }
