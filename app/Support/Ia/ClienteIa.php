@@ -40,4 +40,14 @@ class ClienteIa
             ? BedrockClient::withApiKey(config('ia.bedrock_api_key'), config('ia.region'))
             : new Client(apiKey: config('services.anthropic.key'));
     }
+
+    /** «Claude Haiku 4.5» a partir de un id como us.anthropic.claude-haiku-4-5-20251001-v1:0. */
+    public static function nombre(?string $modelo): string
+    {
+        if ($modelo && preg_match('/claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?!\d)/', $modelo, $m)) {
+            return 'Claude '.ucfirst($m[1]).' '.$m[2].(isset($m[3]) && $m[3] !== '' ? '.'.$m[3] : '');
+        }
+
+        return (string) $modelo;
+    }
 }

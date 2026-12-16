@@ -27,7 +27,28 @@ class AsistenteController extends Controller
             'saldo' => SaldoIa::disponible($user->organization),
             'configurado' => ClienteIa::configurado(),
             'herramientas' => count(app(Agente::class)->herramientas($user, false)),
+            'total' => $conversacion ? $this->totales($conversacion) : null,
+            'mes' => $this->delMes($user),
         ]);
+    }
+
+    /** Lo que lleva gastado una conversación. */
+    private function totales(IaConversacion $conversacion): array
+    {
+        $fila = $conversacion->mensajes()->where('rol', 'assistant')
+            ->selectRaw('COALESCE(SUM(costo),0) costo, COALESCE(SUM(tokens_entrada + tokens_salida + tokens_cache),0) tokens, COUNT(*) respuestas')->first();
+
+        return ['costo' => round((float) $fila->costo, 2), 'tokens' => (int) $fila->tokens, 'respuestas' => (int) $fila->respuestas];
+    }
+
+    /** Lo que el usuario lleva gastado en el chat este mes. */
+    private function delMes(\App\Models\User $user): array
+    {
+        $fila = IaMovimiento::where('organization_id', $user->organization_id)->where('user_id', $user->id)->where('tipo', 'consumo')
+            ->where('created_at', '>=', now(SaldoIa::ZONA)->startOfMonth()->utc())
+            ->selectRaw('COALESCE(-SUM(monto),0) costo, COALESCE(SUM(tokens_entrada + tokens_salida + tokens_cache),0) tokens')->first();
+
+        return ['costo' => round((float) $fila->costo, 2), 'tokens' => (int) $fila->tokens];
     }
 
     public function mensaje(Request $request, Agente $agente)
@@ -50,13 +71,16 @@ class AsistenteController extends Controller
         $conversacion->mensajes()->create(['rol' => 'user', 'texto' => $datos['texto']]);
 
         $r = $agente->correr($user, $historial, false, 'chat:'.$conversacion->id);
-        $mensaje = $conversacion->mensajes()->create(['rol' => 'assistant', 'texto' => $r['texto'], 'herramientas' => $r['herramientas'], 'costo' => $r['costo']]);
+        $mensaje = $conversacion->mensajes()->create(['rol' => 'assistant', 'texto' => $r['texto'], 'herramientas' => $r['herramientas'], 'costo' => $r['costo']] + $r['uso']);
         $conversacion->touch();
 
         return response()->json([
             'conversacion_id' => $conversacion->id,
             'url' => route('asistente.index', $conversacion),
             'html' => Str::markdown($mensaje->texto, ['html_input' => 'escape', 'allow_unsafe_links' => false]),
+            'burbuja' => view('asistente._mensaje', ['m' => $mensaje])->render(),
+            'total' => $this->totales($conversacion),
+            'mes' => $this->delMes($user),
             'herramientas' => $r['herramientas'],
             'costo' => $r['costo'],
             'saldo' => SaldoIa::disponible($user->organization),

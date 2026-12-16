@@ -105,6 +105,23 @@ class AsistenteIaTest extends TestCase
         $this->assertSame('tu_1', $resultado['toolUseID']);
         $this->assertFalse($resultado['isError']);
         $this->assertSame('us.anthropic.claude-opus-5-5', $this->pedidos[0]['model']);
+
+        // Cada respuesta muestra lo que costó, sus tokens y el modelo; arriba, el total.
+        $this->assertStringContainsString('$1.68', $r->json('burbuja'));
+        $this->assertStringContainsString('3,000 tokens', $r->json('burbuja'));
+        $this->assertStringContainsString('Claude Opus 5.5', $r->json('burbuja'));
+        $this->assertSame(['costo' => 1.68, 'tokens' => 3000, 'respuestas' => 1], $r->json('total'));
+        $this->assertEqualsWithDelta(1.68, $r->json('mes.costo'), 1e-6);
+        $this->actingAs($this->user)->get($r->json('url'))->assertOk()
+            ->assertSee('Esta conversación')->assertSee('$1.68')->assertSee('Claude Opus 5.5');
+    }
+
+    public function test_nombre_legible_del_modelo(): void
+    {
+        $this->assertSame('Claude Haiku 4.5', \App\Support\Ia\ClienteIa::nombre('us.anthropic.claude-haiku-4-5-20251001-v1:0'));
+        $this->assertSame('Claude Sonnet 4.6', \App\Support\Ia\ClienteIa::nombre('anthropic.claude-sonnet-4-6'));
+        $this->assertSame('Claude Opus 4.6', \App\Support\Ia\ClienteIa::nombre('us.anthropic.claude-opus-4-6-v1'));
+        $this->assertSame('Claude Haiku 5.5', \App\Support\Ia\ClienteIa::nombre('claude-haiku-5-5'));
     }
 
     public function test_sin_saldo_no_llama_a_la_ia(): void

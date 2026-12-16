@@ -13,6 +13,7 @@
         <a href="{{ route('asistente.saldo') }}" class="block rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm">
             <span class="text-gray-500">{{ __('Saldo de IA') }}</span>
             <span id="ia-saldo" class="block text-lg font-semibold {{ $saldo <= 0 ? 'text-red-600' : 'text-gray-900' }}">${{ number_format($saldo, 2) }}</span>
+            <span class="block text-xs text-gray-500 mt-0.5">{{ __('Tu uso este mes') }}: <span id="ia-mes">${{ number_format($mes['costo'], 2) }} · {{ number_format($mes['tokens']) }} tokens</span></span>
         </a>
         <a href="{{ route('tareas.index') }}" class="block rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700">⏱ {{ __('Tareas programadas') }}</a>
         <nav class="space-y-1 text-sm">
@@ -26,6 +27,7 @@
         <header class="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
             <div>
                 <h1 class="font-semibold text-gray-900">{{ __('Asistente IA') }}</h1>
+                <p id="ia-total" class="text-xs text-gray-500 {{ $total ? '' : 'hidden' }}">@if ($total){{ __('Esta conversación') }}: ${{ number_format($total['costo'], 2) }} · {{ number_format($total['tokens']) }} tokens · {{ trans_choice('{1} 1 respuesta|[2,*] :n respuestas', $total['respuestas'], ['n' => $total['respuestas']]) }}@endif</p>
                 <p class="text-xs text-gray-500">{{ trans_choice('{0} Sin acceso a módulos del ERP|{1} Con 1 herramienta del ERP|[2,*] Con :n herramientas del ERP, según tu plan y tu perfil', $herramientas, ['n' => $herramientas]) }}</p>
             </div>
             @if ($conversacion)
@@ -93,9 +95,14 @@
             document.getElementById('ia-pensando')?.remove();
             if (!r.ok) { agregar(`<div class="text-sm text-red-600">${esc(d.message || {{ Js::from(__('No se pudo enviar.')) }})}</div>`); return; }
             if (!conversacion) { conversacion = d.conversacion_id; history.replaceState(null, '', d.url); }
-            const usadas = d.herramientas.length ? `<div class="mt-1 text-xs text-gray-400">🔧 ${d.herramientas.map(esc).join(', ')}</div>` : '';
-            agregar(`<div class="flex"><div class="max-w-[85%] rounded-2xl bg-gray-50 border border-gray-100 px-4 py-2 text-sm text-gray-800 ia-md">${d.html}${usadas}</div></div>`);
-            saldo.textContent = '$' + Number(d.saldo).toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            agregar(d.burbuja);
+            const pesos = n => '$' + Number(n).toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            const num = n => Number(n).toLocaleString('es-MX');
+            saldo.textContent = pesos(d.saldo);
+            document.getElementById('ia-mes').textContent = `${pesos(d.mes.costo)} · ${num(d.mes.tokens)} tokens`;
+            const total = document.getElementById('ia-total');
+            total.textContent = `{{ __('Esta conversación') }}: ${pesos(d.total.costo)} · ${num(d.total.tokens)} tokens · ${d.total.respuestas} ${d.total.respuestas === 1 ? {{ Js::from(__('respuesta')) }} : {{ Js::from(__('respuestas')) }}}`;
+            total.classList.remove('hidden');
         } catch (err) {
             document.getElementById('ia-pensando')?.remove();
             agregar(`<div class="text-sm text-red-600">{{ __('Se perdió la conexión. Intenta de nuevo.') }}</div>`);

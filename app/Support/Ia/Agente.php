@@ -17,6 +17,9 @@ use Throwable;
  */
 class Agente
 {
+    /** Tokens y modelo de la última respuesta. */
+    private array $uso = ['modelo' => null, 'tokens_entrada' => 0, 'tokens_salida' => 0, 'tokens_cache' => 0];
+
     private const INSTRUCCIONES = <<<'TXT'
         Eres el asistente del ERP Juancker de una empresa en México. Ayudas a su
         equipo con ventas, productos, inventario, clientes, proveedores, facturas y
@@ -64,6 +67,7 @@ class Agente
         $nombres = collect($herramientas)->pluck('name')->all();
         $usadas = [];
         $costo = 0.0;
+        $this->uso = ['modelo' => null, 'tokens_entrada' => 0, 'tokens_salida' => 0, 'tokens_cache' => 0];
         if (Auth::id() !== $user->id) {
             Auth::setUser($user);
         }
@@ -81,6 +85,7 @@ class Agente
                 return $this->fin(__('No pude conectarme con la IA. Intenta de nuevo en un momento.'), $usadas, $costo, 'conexion');
             }
 
+            $this->sumarUso($respuesta);
             $costo += SaldoIa::cobrar($org, $user, (string) ($respuesta->model ?? ClienteIa::modelo()), $respuesta->usage, $esTarea ? 'tarea' : 'chat', $referencia);
 
             if (($respuesta->stopReason ?? null) === 'refusal') {
@@ -167,8 +172,17 @@ class Agente
         return [mb_substr($r['content'][0]['text'] ?? '', 0, 60000), (bool) $r['isError']];
     }
 
+    private function sumarUso(object $respuesta): void
+    {
+        $uso = $respuesta->usage;
+        $this->uso['modelo'] = (string) ($respuesta->model ?? ClienteIa::modelo());
+        $this->uso['tokens_entrada'] += (int) ($uso->inputTokens ?? 0) + (int) ($uso->cacheCreationInputTokens ?? 0);
+        $this->uso['tokens_salida'] += (int) ($uso->outputTokens ?? 0);
+        $this->uso['tokens_cache'] += (int) ($uso->cacheReadInputTokens ?? 0);
+    }
+
     private function fin(string $texto, array $usadas, float $costo, ?string $error): array
     {
-        return ['texto' => $texto, 'herramientas' => array_values(array_unique($usadas)), 'costo' => round($costo, 4), 'error' => $error];
+        return ['texto' => $texto, 'herramientas' => array_values(array_unique($usadas)), 'costo' => round($costo, 4), 'error' => $error, 'uso' => $this->uso];
     }
 }
