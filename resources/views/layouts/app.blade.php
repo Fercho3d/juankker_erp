@@ -10,6 +10,8 @@
         $secciones = [
             '' => [
                 [__('Inicio'), 'dashboard', ['dashboard'], 'casa', false, null],
+                [__('Asistente IA'), 'asistente.index', ['asistente.*'], 'ia', false, null],
+                [__('Tareas programadas'), 'tareas.index', ['tareas.*'], 'agenda', false, null],
             ],
             __('Ventas') => [
                 [__('Pendientes'), 'crm.pendientes', ['crm.pendientes'], 'agenda', true, 'crm'],

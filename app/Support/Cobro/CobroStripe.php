@@ -146,6 +146,44 @@ class CobroStripe
         return $sesion->url;
     }
 
+    /** Checkout de pago único de una recarga de saldo de IA (pesos, IVA incluido). */
+    public function checkoutRecargaIa(Organization $org, int $monto, User $usuario): string
+    {
+        $datos = ['tipo' => 'recarga_ia', 'organization_id' => (string) $org->id, 'monto' => (string) $monto, 'user_id' => (string) $usuario->id];
+        $sesion = $this->cliente()->checkout->sessions->create([
+            'mode' => 'payment',
+            'customer' => $this->clienteDe($org, $usuario),
+            'client_reference_id' => (string) $org->id,
+            'line_items' => [['quantity' => 1, 'price_data' => [
+                'currency' => config('services.stripe.moneda'),
+                'unit_amount' => $monto * 100,
+                'product_data' => ['name' => 'ERP Juancker · Saldo para el asistente de IA: $'.number_format($monto).' MXN (IVA incluido)'],
+            ]]],
+            'metadata' => $datos,
+            'payment_intent_data' => ['metadata' => $datos],
+            'locale' => 'es',
+            'success_url' => route('asistente.saldo.pagado').'?session_id={CHECKOUT_SESSION_ID}',
+            'cancel_url' => route('asistente.saldo'),
+        ]);
+
+        return $sesion->url;
+    }
+
+    /** Recarga pagada (webhook o regreso del Checkout): suma el saldo una sola vez. */
+    public function registrarRecargaIa(StripeObject $sesion): bool
+    {
+        $meta = $sesion->metadata ?? null;
+        if (($sesion->mode ?? null) !== 'payment' || ($meta->tipo ?? null) !== 'recarga_ia' || ($sesion->payment_status ?? null) !== 'paid') {
+            return false;
+        }
+        $org = Organization::find((int) ($meta->organization_id ?? 0));
+        if (! $org) {
+            return false;
+        }
+
+        return \App\Support\Ia\SaldoIa::abonar($org, ($sesion->amount_total ?? 0) / 100, 'stripe:'.$sesion->id, User::find((int) ($meta->user_id ?? 0)));
+    }
+
     /**
      * Pago del paquete confirmado (webhook o regreso del Checkout): marca la
      * solicitud pagada y avisa a soporte una sola vez.

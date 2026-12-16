@@ -138,6 +138,23 @@ Route::middleware('auth')->group(function () {
     Route::get('/claude', [App\Http\Controllers\ClaudeConectorController::class, 'show'])->name('claude.conectar');
     Route::post('/claude/desconectar', [App\Http\Controllers\ClaudeConectorController::class, 'desconectar'])->middleware('throttle:10,1')->name('claude.desconectar');
 
+    // Asistente de IA (Claude en Bedrock) con saldo por empresa, y tareas programadas.
+    Route::controller(App\Http\Controllers\AsistenteController::class)->name('asistente.')->group(function () {
+        Route::get('/ia/saldo', 'saldo')->name('saldo');
+        Route::post('/ia/saldo/recargar', 'recargar')->middleware('throttle:10,1')->name('saldo.recargar');
+        Route::get('/ia/saldo/pagado', 'pagado')->name('saldo.pagado');
+        Route::post('/asistente/mensaje', 'mensaje')->middleware('throttle:20,1')->name('mensaje');
+        Route::delete('/asistente/{conversacion}', 'borrar')->name('borrar');
+        Route::get('/asistente/{conversacion?}', 'index')->name('index');
+    });
+    Route::controller(App\Http\Controllers\TareaProgramadaController::class)->prefix('tareas')->name('tareas.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('throttle:30,1')->name('store');
+        Route::post('/{tarea}/alternar', 'alternar')->name('alternar');
+        Route::post('/{tarea}/ejecutar', 'ejecutar')->middleware('throttle:10,1')->name('ejecutar');
+        Route::delete('/{tarea}', 'destroy')->name('destroy');
+    });
+
     // El despacho de un cliente recibe las facturas y ventas de su ERP sólo si el cliente lo acepta aquí.
     Route::middleware('acceso:plan')->prefix('mi-contador')->name('mi-contador.')->controller(App\Http\Controllers\MiContadorController::class)->group(function () {
         Route::get('/', 'index')->name('index');
@@ -418,6 +435,7 @@ Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmi
     Route::get('/', [SuperadminController::class, 'dashboard'])->name('dashboard');
     Route::get('/organizaciones', [SuperadminController::class, 'index'])->name('index');
     Route::get('/uso', [SuperadminController::class, 'uso'])->name('uso');
+    Route::get('/ia', [App\Http\Controllers\SuperadminIaController::class, 'index'])->name('ia');
     Route::get('/org/{organization}', [SuperadminController::class, 'show'])->name('show');
     Route::put('/org/{organization}/suscripcion', [SuperadminController::class, 'updateSubscription'])->name('subscription.update');
     Route::post('/org/{organization}/trial', [SuperadminController::class, 'activateTrial'])->name('subscription.trial');

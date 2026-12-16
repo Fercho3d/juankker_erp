@@ -12,6 +12,13 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
+        // Tareas programadas: cada minuto se encolan las que tocan y dos
+        // trabajadores las corren a la vez (sin supervisor: viven ~1 minuto).
+        $schedule->command('tareas:despachar')->everyMinute()->withoutOverlapping(5);
+        foreach ([1, 2] as $n) {
+            $schedule->command('queue:work '.config('queue.tareas')." --queue=tareas --stop-when-empty --max-time=55 --timeout=600 --name=tareas-{$n}")
+                ->everyMinute()->withoutOverlapping(15)->runInBackground();
+        }
         $schedule->command('crm:leer-respuestas')->everyTenMinutes()->withoutOverlapping(15); // un candado colgado no frena más de 15 min
         $schedule->command('cfdi:revisar-cancelaciones')->hourly()->withoutOverlapping();
         // Lista 69-B del SAT (EFOS): el SAT la publica cada pocas semanas

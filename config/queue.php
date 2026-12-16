@@ -15,6 +15,10 @@ return [
 
     'default' => env('QUEUE_CONNECTION', 'sync'),
 
+    // Las tareas programadas van siempre a una cola de verdad, para que corran
+    // aparte y varias a la vez (los trabajadores los arranca el programador).
+    'tareas' => env('TAREAS_QUEUE_CONNECTION', 'database'),
+
     /*
     |--------------------------------------------------------------------------
     | Queue Connections

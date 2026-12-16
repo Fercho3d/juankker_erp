@@ -101,6 +101,11 @@ class AislamientoEntreEmpresasTest extends TestCase
         $atributo = ProductAttribute::create(['organization_id' => $org, 'nombre' => $this->secreto('atributo')]);
         $this->blancos['atributo'] = $atributo;
         $this->blancos['valor'] = ProductAttributeValue::create(['product_attribute_id' => $atributo->id, 'valor' => $this->secreto('valor')]);
+        $this->blancos['conversacion'] = \App\Models\IaConversacion::create(['organization_id' => $org, 'user_id' => $this->blancos['miembro']->id, 'titulo' => $this->secreto('conversacion')]);
+        $this->blancos['tarea'] = \App\Models\TareaProgramada::create([
+            'organization_id' => $org, 'user_id' => $this->blancos['miembro']->id, 'nombre' => $this->secreto('tarea'),
+            'tipo' => 'recordatorio', 'instrucciones' => 'x', 'frecuencia' => 'diaria', 'hora' => '08:00',
+        ]);
         $etapa = CrmStage::paraOrganizacion($org)->first();
         $this->blancos['lead'] = Lead::create([
             'organization_id' => $org, 'stage_id' => $etapa->id, 'owner_id' => $this->blancos['miembro']->id,

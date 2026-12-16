@@ -49,6 +49,7 @@
             ],
             'Datos' => [
                 ['superadmin.uso', ['superadmin.uso'], 'Estadísticas de uso', 0],
+                ['superadmin.ia', ['superadmin.ia'], 'IA: consumo y ganancia', 0],
             ],
         ];
     @endphp

@@ -34,6 +34,7 @@ class StripeWebhookController extends Controller
         try {
             if ($evento->type === 'checkout.session.completed' && ($objeto->mode ?? null) === 'payment') {
                 $stripe->registrarPagoPaquete($objeto); // paquete de facturación
+                $stripe->registrarRecargaIa($objeto); // saldo del asistente de IA
             } elseif (str_starts_with($evento->type, 'customer.subscription.')) {
                 $stripe->sincronizar($objeto);
             } elseif ($id = $this->suscripcionDe($evento->type, $objeto)) {
