@@ -35,7 +35,7 @@ class AsistenteIaTest extends TestCase
         parent::setUp();
         $this->user = User::find(1);
         $this->org = $this->user->organization;
-        config(['ia.proveedor' => 'bedrock', 'ia.bedrock_api_key' => 'prueba', 'ia.modelo' => 'claude-opus-5-5', 'ia.margen' => 3, 'ia.cupo_mensual' => [$this->org->plan => 10]]);
+        config(['ia.proveedor' => 'bedrock', 'ia.bedrock_api_key' => 'prueba', 'ia.modelo' => 'claude-opus-5-5', 'ia.margen' => 3, 'ia.iva' => 1, 'ia.cupo_mensual' => [$this->org->plan => 10]]);
         Cache::put('ia-tipo-cambio:'.now(SaldoIa::ZONA)->toDateString(), 20.0);
         $this->org->forceFill(['ia_saldo' => 0, 'ia_cupo' => 0, 'ia_cupo_periodo' => null])->save();
     }
@@ -114,6 +114,13 @@ class AsistenteIaTest extends TestCase
         $this->assertEqualsWithDelta(1.68, $r->json('mes.costo'), 1e-6);
         $this->actingAs($this->user)->get($r->json('url'))->assertOk()
             ->assertSee('Esta conversación')->assertSee('$1.68')->assertSee('Claude Opus 5.5');
+    }
+
+    public function test_por_omision_cobra_30_por_ciento_mas_iva(): void
+    {
+        config(['ia.margen' => 1.3, 'ia.iva' => 1.16]);
+        // US$0.01 a $20: costo $0.20, más 30 % = $0.26, más IVA = $0.3016.
+        $this->assertEqualsWithDelta(0.3016, SaldoIa::precioMxn(0.01, 20), 1e-9);
     }
 
     public function test_nombre_legible_del_modelo(): void

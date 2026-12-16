@@ -39,6 +39,7 @@ class SuperadminIaController extends Controller
             'configurado' => ClienteIa::configurado(),
             'modelo' => ClienteIa::modelo(),
             'margen' => config('ia.margen'),
+            'iva' => (float) config('ia.iva', 1),
             'tipoCambio' => SaldoIa::tipoCambio(),
             'organizaciones' => Organization::orderBy('name')->get(['id', 'name', 'plan']),
         ]);

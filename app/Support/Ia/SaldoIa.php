@@ -89,7 +89,7 @@ class SaldoIa
     /** Lo que se le cobra a la empresa por ese costo, en pesos. */
     public static function precioMxn(float $costoUsd, ?float $tipoCambio = null): float
     {
-        return round($costoUsd * ($tipoCambio ?? self::tipoCambio()) * (float) config('ia.margen'), 4);
+        return round($costoUsd * ($tipoCambio ?? self::tipoCambio()) * (float) config('ia.margen') * (float) config('ia.iva', 1), 4);
     }
 
     /**

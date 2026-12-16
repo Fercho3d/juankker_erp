@@ -43,8 +43,11 @@ return [
         'haiku-5' => [0.50, 2.50, 0.05, 0.625],
     ],
 
-    // Lo que se cobra = costo en pesos × margen (IVA incluido en el saldo).
-    'margen' => (float) env('IA_MARGEN', 3),
+    // Lo que se cobra = costo de AWS en pesos × margen × IVA. Con 1.3 la ganancia
+    // es 30 % sobre lo que cobra AWS (cubre el servidor, la base de datos y el
+    // sistema); el IVA se suma aparte porque el saldo se vende con IVA incluido.
+    'margen' => (float) env('IA_MARGEN', 1.3),
+    'iva' => (float) env('IA_IVA', 1.16),
     // Si el DOF no tiene el del día.
     'tipo_cambio' => (float) env('IA_TIPO_CAMBIO', 18.5),
 
