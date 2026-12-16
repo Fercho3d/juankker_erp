@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\IaMovimiento;
+use App\Models\Organization;
 use App\Support\Ia\ClienteIa;
 use App\Support\Ia\SaldoIa;
 use Illuminate\Http\Request;
@@ -39,6 +40,20 @@ class SuperadminIaController extends Controller
             'modelo' => ClienteIa::modelo(),
             'margen' => config('ia.margen'),
             'tipoCambio' => SaldoIa::tipoCambio(),
+            'organizaciones' => Organization::orderBy('name')->get(['id', 'name', 'plan']),
         ]);
+    }
+
+    /** Regala o descuenta saldo de IA a una empresa (cortesía, corrección). */
+    public function ajuste(Request $request)
+    {
+        $v = $request->validate([
+            'organization_id' => 'required|integer|exists:organizations,id',
+            'monto' => 'required|numeric|between:-100000,100000|not_in:0',
+        ]);
+        $org = Organization::findOrFail($v['organization_id']);
+        SaldoIa::abonar($org, (float) $v['monto'], 'ajuste:'.now()->format('YmdHisu'), $request->user(), 'ajuste');
+
+        return back()->with('status', 'Saldo de IA de '.$org->name.': $'.number_format((float) $org->fresh()->ia_saldo, 2));
     }
 }

@@ -202,6 +202,11 @@ class AsistenteIaTest extends TestCase
         SaldoIa::cobrar($this->org, $this->user, 'claude-opus-5-5', (object) ['inputTokens' => 1000, 'outputTokens' => 500], 'chat');
 
         $this->actingAs($admin)->get(route('superadmin.ia'))->assertOk()->assertSee('Ganancia')->assertSee('$0.56');
+
+        $this->actingAs($admin)->post(route('superadmin.ia.ajuste'), ['organization_id' => $this->org->id, 'monto' => 200])->assertRedirect();
+        $this->assertEqualsWithDelta(200, (float) $this->org->fresh()->ia_saldo, 1e-9);
+        $this->actingAs($this->user)->post(route('superadmin.ia.ajuste'), ['organization_id' => $this->org->id, 'monto' => 200]);
+        $this->assertEqualsWithDelta(200, (float) $this->org->fresh()->ia_saldo, 1e-9);
     }
 
     public function test_no_ve_tareas_de_otro_usuario(): void

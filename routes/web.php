@@ -436,6 +436,7 @@ Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmi
     Route::get('/organizaciones', [SuperadminController::class, 'index'])->name('index');
     Route::get('/uso', [SuperadminController::class, 'uso'])->name('uso');
     Route::get('/ia', [App\Http\Controllers\SuperadminIaController::class, 'index'])->name('ia');
+    Route::post('/ia/ajuste', [App\Http\Controllers\SuperadminIaController::class, 'ajuste'])->name('ia.ajuste');
     Route::get('/org/{organization}', [SuperadminController::class, 'show'])->name('show');
     Route::put('/org/{organization}/suscripcion', [SuperadminController::class, 'updateSubscription'])->name('subscription.update');
     Route::post('/org/{organization}/trial', [SuperadminController::class, 'activateTrial'])->name('subscription.trial');

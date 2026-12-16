@@ -19,6 +19,20 @@
         @endforeach
     </div>
 
+    @if (session('status'))
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-3 mb-4">{{ session('status') }}</div>
+    @endif
+    <form method="POST" action="{{ route('superadmin.ia.ajuste') }}" class="bg-white rounded-2xl border border-slate-200 p-5 mb-8 flex flex-wrap items-end gap-3 text-sm">
+        @csrf
+        <label class="space-y-1"><span class="block text-slate-500">Empresa</span>
+            <select name="organization_id" class="px-3 py-2 rounded-xl border border-slate-200">
+                @foreach ($organizaciones as $o)<option value="{{ $o->id }}">{{ $o->name }} ({{ $o->plan }})</option>@endforeach
+            </select></label>
+        <label class="space-y-1"><span class="block text-slate-500">Pesos (negativo para descontar)</span>
+            <input type="number" name="monto" step="0.01" required class="px-3 py-2 rounded-xl border border-slate-200 w-40"></label>
+        <button class="px-4 py-2 rounded-xl bg-navy text-white font-medium" style="background:#1e3a8a">Ajustar saldo de IA</button>
+    </form>
+
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
         <table class="w-full text-sm">
             <thead class="bg-slate-50 text-slate-500 text-left">

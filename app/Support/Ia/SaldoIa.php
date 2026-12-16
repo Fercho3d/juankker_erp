@@ -100,6 +100,7 @@ class SaldoIa
      */
     public static function cobrar(Organization $org, ?User $user, string $modelo, object $uso, string $origen, ?string $referencia = null): float
     {
+        self::renovarCupo($org);
         $entrada = (int) ($uso->inputTokens ?? 0);
         $salida = (int) ($uso->outputTokens ?? 0);
         $leida = (int) ($uso->cacheReadInputTokens ?? 0);

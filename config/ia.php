@@ -50,6 +50,7 @@ return [
         'profesional' => 150,
         'despacho' => 150,
         'enterprise' => 500,
+        'interno' => 1000, // Juancker
     ],
 
     // Recargas en pesos, IVA incluido. El saldo recargado no vence.
