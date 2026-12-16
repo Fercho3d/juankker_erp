@@ -6,8 +6,10 @@ use App\Models\CrmBorrador;
 use App\Models\CrmStage;
 use App\Models\Lead;
 use App\Models\User;
+use App\Support\EnvioDeCorreos;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -79,6 +81,23 @@ class CrmCorreosTest extends TestCase
         $this->actingAs($this->user)->post(route('crm.correos.enviado', $borrador));
 
         $this->assertDatabaseHas('crm_activities', ['lead_id' => $borrador->lead_id, 'tipo' => 'email', 'descripcion' => "Asunto de prueba\n\nCuerpo de prueba"]);
+    }
+
+    public function test_con_el_cupo_de_campanas_lleno_aun_se_puede_mandar_a_mano(): void
+    {
+        $org = $this->user->organization_id;
+        RateLimiter::clear('crm-envio:'.$org.':'.now('America/Mexico_City')->toDateString());
+        config(['services.crm_envio.por_dia' => 2, 'services.crm_envio.reserva_manual' => 1]);
+
+        $this->assertTrue(EnvioDeCorreos::cupoDelDia($org));
+        $this->assertTrue(EnvioDeCorreos::cupoDelDia($org));
+        $this->assertFalse(EnvioDeCorreos::cupoDelDia($org));
+
+        $borrador = $this->borrador();
+        $this->actingAs($this->user)->post(route('crm.correos.enviar', $borrador));
+        $this->assertNotNull($borrador->fresh()->enviado_at);
+
+        $this->assertFalse(EnvioDeCorreos::cupoDelDia($org, true));
     }
 
     public function test_enviar_lo_manda_por_el_buzon_de_la_empresa(): void

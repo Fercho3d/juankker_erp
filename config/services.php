@@ -92,6 +92,7 @@ return [
         'remitente' => env('CRM_MAIL_USERNAME'),
         'nombre' => env('CRM_MAIL_NOMBRE'),
         'por_dia' => env('CRM_ENVIOS_POR_DIA', 90),
+        'reserva_manual' => env('CRM_ENVIOS_MANUALES', 15),
         'imap_host' => env('CRM_IMAP_HOST', 'imap.migadu.com'),
         'imap_password' => env('CRM_MAIL_PASSWORD'),
     ],

@@ -273,7 +273,7 @@ class CrmApiController extends Controller
         $lead = $modelo->lead;
         abort_unless($lead?->visiblePara($request->user()), 404);
         abort_unless($lead->email, 422, 'El prospecto no tiene correo.');
-        abort_unless(EnvioDeCorreos::cupoDelDia($modelo->organization_id), 429, 'Ya se mandaron los correos de hoy. Mañana hay más.');
+        abort_unless(EnvioDeCorreos::cupoDelDia($modelo->organization_id, true), 429, 'Ya se mandaron los correos de hoy. Mañana hay más.');
 
         if (! EnvioDeCorreos::mandar($modelo, strtolower($lead->email), true, $request->user())) {
             abort(502, 'No se pudo enviar el correo. Intenta en un momento.');

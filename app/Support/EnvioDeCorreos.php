@@ -66,13 +66,19 @@ class EnvioDeCorreos
      * comparten el envío diario, el seguimiento y la bandeja. Cuenta por día
      * calendario en hora de México: con una ventana de 24 h, el cupo lleno de
      * ayer a las 9:30 seguía vigente hoy a las 9:30 y bloqueaba el envío.
+     *
+     * Lo que se manda a mano (bandeja o enviar_borrador) tiene además unos
+     * lugares de reserva (`CRM_ENVIOS_MANUALES`): las campañas llenaban el cupo
+     * temprano y ya no se podía contestar a un prospecto que sí pidió algo.
      */
-    public static function cupoDelDia(int $organizationId): bool
+    public static function cupoDelDia(int $organizationId, bool $manual = false): bool
     {
         $hoy = now('America/Mexico_City');
         $clave = 'crm-envio:'.$organizationId.':'.$hoy->toDateString();
+        $tope = (int) config('services.crm_envio.por_dia')
+            + ($manual ? (int) config('services.crm_envio.reserva_manual') : 0);
 
-        return RateLimiter::attempt($clave, (int) config('services.crm_envio.por_dia'), fn () => true, $hoy->secondsUntilEndOfDay() + 60);
+        return RateLimiter::attempt($clave, $tope, fn () => true, $hoy->secondsUntilEndOfDay() + 60);
     }
 
     /**

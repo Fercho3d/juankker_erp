@@ -30,7 +30,7 @@ class CrmCorreoController extends Controller
         if (! $lead->email) {
             abort(403);
         }
-        if (! EnvioDeCorreos::cupoDelDia($borrador->organization_id)) {
+        if (! EnvioDeCorreos::cupoDelDia($borrador->organization_id, true)) {
             return back()->withErrors(['envio' => __('Ya se mandaron los correos de hoy. Mañana hay más.')]);
         }
 
